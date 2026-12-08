@@ -1,0 +1,10 @@
+# Used by BuildKit for backend/Dockerfile, whose build context is the repository root.
+# Ignore everything, then allow what the image copies.
+*
+!backend/pyproject.toml
+!backend/alembic.ini
+!backend/app
+!backend/migrations
+!data
+**/__pycache__
+**/*.pyc

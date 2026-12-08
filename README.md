@@ -37,11 +37,9 @@ The EU's deforestation regulation applies to large and medium EU operators from 
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Weekly plan, metrics, risks |
 | [docs/USER_FLOWS.md](docs/USER_FLOWS.md) | 7 user journeys |
 | [docs/LOOPHOLE_ANALYSIS.md](docs/LOOPHOLE_ANALYSIS.md) | The review behind v1.1 |
-| [docs/BRAND_IDENTITY.md](docs/BRAND_IDENTITY.md) | Logo, color, type, component tokens |
-| [docs/brand-assets/](docs/brand-assets/) | Logo SVGs, favicons, tokens |
 | [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) | Repo layout and ownership |
 | [docs/NAME_CHECK.md](docs/NAME_CHECK.md) | Name availability research |
-| [docs/SUMMARY_REPORT.md](docs/SUMMARY_REPORT.md) | Findings, fixes, brand decisions, build progress |
+| [docs/SUMMARY_REPORT.md](docs/SUMMARY_REPORT.md) | Findings, fixes, build progress |
 
 ## Quick Start
 
@@ -50,7 +48,7 @@ The EU's deforestation regulation applies to large and medium EU operators from 
 docker compose up -d db redis
 
 # API
-cd apps/api
+cd backend
 python -m venv .venv
 .venv/Scripts/activate            # Windows. On macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
@@ -58,10 +56,29 @@ alembic upgrade head
 uvicorn app.main:app --reload     # http://localhost:8000/docs
 
 # web
-cd apps/web && npm install
+cd frontend && npm install
 npm run dev                                  # http://localhost:3000
 ```
+
+Sign-in needs the backend running. The web app sends the phone number to the API, so start the database with Docker and then the API, as above, before you open `/login`. Without the API, the public pages (`/`, `/market-board`) still open, but no code is sent and nobody can sign in. The sign-in code is printed in the API console until an SMS provider is set.
 
 With no provider keys set, the API logs SMS to the console, uses a stub deforestation screener and returns placeholder AI results, so the whole flow can be exercised locally.
 
 The backend runs on Railway or Render in Docker, not on Cloudflare Workers, because Workers cannot load the Python geometry libraries.
+
+## Repository layout
+
+- `frontend/` is the web app: Next.js 16, React 19, Tailwind 4, Dexie for offline storage, and Motion (`motion/react`) for animation.
+- `backend/` is the API: FastAPI, SQLAlchemy 2, Alembic.
+- `docs/` holds the plans and reports. `data/` holds message templates and agronomy notes.
+
+The full tree is in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md).
+
+## Design
+
+The design rules are in [frontend/DESIGN.md](frontend/DESIGN.md). In short:
+
+- **Palette:** cream ground and espresso ink, with milk for panels and sand for quiet areas. Three state colours carry meaning: verdigris for proven, ochre for waiting, cherry for refused. The values are tokens in `frontend/src/app/tokens.css`.
+- **Layout, "the branch":** a screen is an open cream ground with a line drawing of a coffee branch, and the content hangs from it. Each screen has one filled espresso shape, which is the main thing to do. There are no card grids, and a drawing never touches or covers text.
+- **Motion:** things arrive once, in under 300 ms, one after another. Nothing loops, and nothing moves for a person who has asked their device for less motion.
+- **Drawings:** the line drawings are in `frontend/src/components/illustrations.tsx`. There are no photographs yet.

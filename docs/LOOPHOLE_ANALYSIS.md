@@ -244,7 +244,7 @@ Prices stay as hypotheses to validate with the three pilot partners before any i
 
 **Why it matters.** Three builders working in parallel will drift on field names within a week, and two migration homes guarantee a schema fork.
 
-**Fix.** One migration source: Alembic in `apps/api`. The API publishes OpenAPI, and the web app's types are generated from it. npm workspaces at the root. CI runs lint, type-check and tests for both apps. Remove `apps/mobile` until it is real. Add CODEOWNERS that mirrors the team split.
+**Fix.** One migration source: Alembic in `backend`. The API publishes OpenAPI, and the web app's types are generated from it. npm workspaces at the root. CI runs lint, type-check and tests for both apps. Remove `apps/mobile` until it is real. Add CODEOWNERS that mirrors the team split.
 
 *Applied in: PROJECT_STRUCTURE.md.*
 

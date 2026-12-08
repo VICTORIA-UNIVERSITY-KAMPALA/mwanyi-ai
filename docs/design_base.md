@@ -3,7 +3,6 @@
 Design and vibe-coding resources: sites from the four videos plus my bookmarks. The rules and checklists learned from 13 reels (2026-11-26) are in "Lessons from Reels" at the end.
 
 ## Design Inspiration
-- [Horizon](https://horizonx.so)
 - [Godly](https://godly.design)
 - [Inspora](https://inspora.design)
 - [SiteReel](https://sitereel.ai)
@@ -58,10 +57,10 @@ Design and vibe-coding resources: sites from the four videos plus my bookmarks. 
 - [Radix UI](https://www.radix-ui.com)
 - [Headless UI](https://headlessui.com)
 - [Mantine](https://mantine.dev)
-- [Frappe UI](https://ui.frappe.io)
 
 ## AI Design Prompts & Design Systems
 - [Design Prompts](https://designprompts.dev)
+- [Websiteprompts.ai](https://websiteprompts.ai) — free full-site prompts with layouts, sections, colour tokens and type, ready for Claude Code, Cursor, Lovable, Bolt or v0
 - [awesome-design-md](https://github.com/VoltAgent/awesome-design-md)
 - [awesome-claude-design](https://github.com/VoltAgent/awesome-claude-design)
 - [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
@@ -108,7 +107,8 @@ Design and vibe-coding resources: sites from the four videos plus my bookmarks. 
 - [Vectary](https://vectary.com)
 - [Unicorn Studio](https://unicorn.studio)
 - [Theatre JS](https://theatrejs.com)
-- [GSAP](https://gsap.com)
+- [GSAP](https://gsap.com) — scroll storytelling (ScrollTrigger), text reveals (SplitText) and UI interactions
+- [Lenis](https://lenis.darkroom.engineering) — "buttery" smooth scrolling: `npm i lenis`, then `new Lenis({ autoRaf: true })` ([GitHub](https://github.com/darkroomengineering/lenis))
 - [Motion](https://motion.dev)
 - [Barba JS](https://barba.js.org)
 - [SVGator](https://svgator.com)
@@ -205,6 +205,22 @@ Name the thing and Claude builds it right.
 | Stagger | Items enter one after another |
 | Interruptible animation | Can be reversed mid-flight |
 | Shared element transition | The same element morphs between two screens |
+
+### Named website effects
+AI won't add these unless you name them. Put the name in the prompt.
+| Effect | What it does |
+|---|---|
+| Exploded view | Scrolling breaks a product or dish apart into labelled components |
+| Before/after hero | Drag a slider across the hero to reveal a completely different image (sketch to photo) |
+| Liquid distortion | Image warps like liquid under the cursor and as the next section scrolls in |
+| Venom button | A button grows tendrils toward the cursor as it gets close |
+| Spiral gallery | Project images arranged in a spiral that turns as you scroll |
+| Particle portrait | A portrait made of particles that scatter and re-form in 3D with the cursor |
+| Image accordion | Hover one photo and it expands while the rest compress into strips |
+| ASCII animation | An image or video redrawn live in text characters |
+| 3D parallax | One flat photo split into depth layers so it moves with the cursor or scroll |
+| Dither explosion | A dithered dot pattern that bursts outward into rays of light on scroll |
+| Smooth scroll | Eased, momentum scrolling (Lenis) that premium sites use, often synced with GSAP ScrollTrigger |
 
 ### Motion and interaction rules
 | Rule | What to do |

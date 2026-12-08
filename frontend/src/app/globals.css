@@ -1,0 +1,567 @@
+@import "tailwindcss";
+/* Brand tokens. See frontend/DESIGN.md. */
+@import "./tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-stone: var(--stone);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand-text: var(--brand-text);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-on-subtle: var(--success-on-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-on-subtle: var(--warning-on-subtle);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-on-subtle: var(--danger-on-subtle);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-proven: var(--proven);
+  --color-waiting: var(--waiting);
+  --color-refused: var(--refused);
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-stencil), "Impact", "Haettenschweiler", sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+
+/* The wide layout starts at 960 px, not Tailwind's 640. A tablet held upright gets the phone layout,
+     scaled up, because three columns scaled down to fit it are too small to read. */
+  --breakpoint-sm: 60rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: var(--radius-panel);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+@layer base {
+  /* The display face is a stencil and is always set in capitals. The capitals come from here, so the words in
+     the source stay in sentence case for screen readers and for copying. */
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Every price, weight and count lines up. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* In the components layer, so Tailwind utilities on an element can still override these. */
+@layer components {
+  /* ---- Shape: soft cards. See DESIGN.md, section 5. ---- */
+
+  /* A panel: a rounded card with a hairline and a milk fill. No shadow. */
+  .panel {
+    --edge: var(--border);
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    padding: 16px;
+    background-color: var(--card);
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Pressable panels: a 135° wipe on hover, and a focus ring drawn inside the rounded edge. */
+  a.panel:not(.panel-priority, .panel-attention, .panel-refused) {
+    background-image: linear-gradient(135deg, var(--accent) 50%, transparent 50.1%);
+    background-position: 100% 100%;
+    background-size: 300% 300%;
+    transition: background-position var(--t-press) var(--ease);
+  }
+  a.panel:not(.panel-priority, .panel-attention, .panel-refused):hover {
+    background-position: 0 0;
+  }
+  .panel:focus-visible {
+    outline-offset: -8px;
+  }
+  /* The one thing to do on this screen. */
+  .panel-priority,
+  a.panel-priority:hover {
+    --edge: var(--primary);
+    --muted-foreground: #c4b29c;
+    --proven: #5fc2ae;
+    --waiting: #e0b550;
+    --refused: #f08a6e;
+    --ring: #5fc2ae;
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .dark .panel-priority {
+    --muted-foreground: #6b5a4b;
+    --proven: #17695c;
+    --waiting: #7a5a0e;
+    --refused: #a8361f;
+    --ring: #17695c;
+  }
+  a.panel-priority:hover {
+    background-color: var(--primary-hover);
+  }
+  /* Not yet proven: dashed and hatched. */
+  .panel-attention {
+    --edge: var(--waiting);
+    border: 1px dashed var(--waiting);
+    background-color: transparent;
+    background-image: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--waiting) 16%, transparent) 8px 9px);
+  }
+  .panel-refused {
+    --edge: var(--refused);
+    border: 1px dashed var(--refused);
+    background-color: transparent;
+    background-image: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--refused) 16%, transparent) 8px 9px);
+  }
+  .panel-proven {
+    --edge: var(--proven);
+    border-color: var(--proven);
+    background-color: color-mix(in srgb, var(--proven) 9%, var(--background));
+  }
+
+  /* The hub is a stage and a branch. The main thing lies on the open ground and takes the room.
+     Under it runs one branch, and the four other things hang from it, each on a cherry with a leaf.
+     Nothing sits in a box. See DESIGN.md, sections 4 and 5. Phones hang two to a twig. */
+  .hub {
+    --twig: color-mix(in srgb, var(--foreground) 60%, transparent);
+    position: relative;
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding: 0 6px 4px;
+  }
+  .hub > .panel {
+    border: 0;
+    border-radius: var(--radius-panel);
+    background-color: transparent;
+    background-image: none;
+  }
+  .hub > .hub-c {
+    position: relative;
+    z-index: 1;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding: 10px 14px 14px;
+  }
+  /* Each hanging thing: a length of branch above it, a cherry on the branch, a leaf beside the cherry. */
+  .hub > .panel:not(.hub-c) {
+    --cherry: var(--foreground);
+    --cherry-fill: var(--background);
+    position: relative;
+    overflow: visible;
+    align-items: flex-start !important;
+    justify-content: flex-start;
+    gap: 4px;
+    border-top: 1.5px solid var(--twig);
+    border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+    padding: 26px 14px 12px;
+    text-align: left !important;
+  }
+  .hub > .panel:not(.hub-c)::before,
+  .hub > .panel:not(.hub-c)::after {
+    position: absolute;
+    z-index: 3;
+    content: "";
+    pointer-events: none;
+  }
+  .hub > .panel:not(.hub-c)::before {
+    top: -7.5px;
+    left: 14px;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--cherry);
+    border-radius: 50%;
+    background: var(--cherry-fill);
+  }
+  .hub > .panel:not(.hub-c)::after {
+    top: -15px;
+    left: 30px;
+    width: 24px;
+    height: 12px;
+    border-radius: 100% 0 100% 0;
+    background: var(--proven);
+  }
+  .hub > .panel-proven:not(.hub-c) {
+    --cherry: var(--proven);
+    --cherry-fill: var(--proven);
+  }
+  .hub > .panel-attention:not(.hub-c) {
+    --cherry: var(--waiting);
+  }
+  .hub > .panel-refused:not(.hub-c) {
+    --cherry: var(--refused);
+    --cherry-fill: var(--refused);
+  }
+  /* The one filled shape on a screen is a leaf: two corners full, two tight. */
+  .hub > .panel-priority,
+  .hub > a.panel-priority:hover,
+  .hub > button.panel-priority:hover {
+    --cherry: var(--primary);
+    --cherry-fill: var(--primary);
+    background-color: var(--primary);
+  }
+  .hub > .panel-priority:not(.hub-c) {
+    margin: 10px 6px 4px;
+    border-top: 0;
+    border-radius: var(--leaf);
+    padding: 18px 22px 16px;
+  }
+  .hub > .panel-priority:not(.hub-c)::before,
+  .hub > .panel-priority:not(.hub-c)::after {
+    content: none;
+  }
+  .hub > .hub-c.panel-priority {
+    margin: 8px;
+    border-radius: var(--leaf);
+  }
+  .hub > a.panel-priority:hover,
+  .hub > button.panel-priority:hover {
+    background-color: var(--primary-hover);
+  }
+  .hub > a.panel:not(.panel-priority),
+  .hub > button.panel:not(.panel-priority) {
+    transition: background-color var(--t-quick) var(--ease);
+  }
+  .hub > a.panel:not(.panel-priority):hover,
+  .hub > button.panel:not(.panel-priority):hover {
+    background-color: var(--accent);
+  }
+  /* The leaf and cherry mark what can be pressed; the old arrow is not drawn. */
+  .panel-arrow {
+    display: none;
+  }
+
+  /* Stone grain. Hub screens only, never on Buy. */
+  .hub::after {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .08 0 0 0 0 .07 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    content: "";
+    mix-blend-mode: multiply;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .dark .hub::after {
+    mix-blend-mode: screen;
+    opacity: 0.12;
+  }
+
+  /* The mark, large and faint, behind the centre of a home screen. Its leaves keep their colour. */
+  .watermark {
+    position: absolute;
+    right: -36%;
+    bottom: -22%;
+    z-index: -1;
+    width: auto;
+    height: 128%;
+    pointer-events: none;
+  }
+
+  @media (min-width: 960px) {
+    :root {
+      --radius-panel: 12px;
+      --leaf: 48px 10px 48px 10px;
+    }
+    .panel {
+      padding: 28px;
+    }
+    .hub {
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      padding: 0 28px 6px;
+    }
+    .hub > .hub-c {
+      padding: 20px 20px 24px;
+    }
+    .hub > .panel:not(.hub-c) {
+      gap: 6px;
+      padding: 32px 20px 16px;
+    }
+    .hub > .panel:not(.hub-c)::before {
+      left: 20px;
+    }
+    .hub > .panel:not(.hub-c)::after {
+      left: 37px;
+    }
+    .hub > .panel-priority:not(.hub-c) {
+      margin: 14px 10px 6px;
+      border-radius: 36px 10px 36px 10px;
+      padding: 22px 30px 18px;
+    }
+  }
+
+  /* A pop-up is not a floating box: it takes the centre and the rest dims. */
+  .pop {
+    margin: auto;
+    width: min(92vw, 640px);
+    max-height: 86dvh;
+    overflow: auto;
+    border: 0;
+    border-radius: 14px;
+    padding: 28px 24px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    --muted-foreground: #c4b29c;
+    --ring: #5fc2ae;
+  }
+  .dark .pop {
+    --muted-foreground: #6b5a4b;
+    --ring: #17695c;
+  }
+  .pop::backdrop {
+    background: color-mix(in srgb, var(--background) 70%, transparent);
+  }
+  @media (min-width: 960px) {
+    .pop {
+      padding: 40px 48px;
+    }
+  }
+
+  /* Screens not yet rebuilt as hubs keep a readable column inside the shell. */
+  .shell-main:not(:has(> .hub, > .full)) {
+    padding: 24px max(16px, calc((100% - 64rem) / 2));
+  }
+}
+
+/* ---- Splash: the mark grows. Once, never looping. ---- */
+
+@keyframes splash-draw {
+  /* A little past the start, so the round line end is hidden too until the line begins. */
+  from { stroke-dashoffset: 1.05; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes splash-leaf {
+  from { transform: scale(0); }
+  to { transform: none; }
+}
+@keyframes splash-grow {
+  from { clip-path: inset(100% 0 0 0); transform: scale(0.55); }
+  to { clip-path: inset(0); transform: none; }
+}
+@keyframes splash-sway {
+  0%, 100% { rotate: 0deg; }
+  35% { rotate: -5deg; }
+  70% { rotate: 3deg; }
+}
+/* --splash-at is zero or negative: a splash that takes over from another starts that far along. */
+.splash-ground {
+  /* One dash, then a gap longer than the line, so no second dash can show at the far end. */
+  stroke-dasharray: 1 2;
+  animation: splash-draw var(--t-press) var(--ease) calc(150ms + var(--splash-at, 0ms)) both;
+}
+/* The plant rises out of the ground line, from the foot of its stem, then sways once and stands still. */
+.splash-plant {
+  transform-box: view-box;
+  transform-origin: 128px 232px;
+  animation:
+    splash-grow var(--t-reveal) var(--ease) calc(350ms + var(--splash-at, 0ms)) both,
+    splash-sway var(--t-move) ease-in-out calc(1250ms + var(--splash-at, 0ms)) both;
+}
+/* The wave: a ring that starts at the plant and flows outwards past the edges of the screen, fading as it goes. */
+@keyframes splash-wave {
+  from { opacity: 0.55; scale: 0.2; }
+  to { opacity: 0; scale: 9; }
+}
+.splash-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30vmin;
+  height: 30vmin;
+  margin: -15vmin 0 0 -15vmin;
+  border: 2px solid var(--proven);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: splash-wave 900ms cubic-bezier(0.2, 0.6, 0.3, 1) calc(1700ms + var(--splash-at, 0ms)) both;
+}
+.splash-wave-2 {
+  animation-delay: calc(1900ms + var(--splash-at, 0ms));
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-wave { display: none; }
+}
+/* A wait that goes on must say so: one line, hidden from everyone for six seconds. */
+@keyframes splash-late {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+.splash-late {
+  animation: splash-late var(--t-press) linear calc(6s + var(--splash-at, 0ms)) both;
+}
+/* The app is ready under the splash: the splash fades away over it. */
+@keyframes splash-leave {
+  to { opacity: 0; }
+}
+.splash-leave {
+  pointer-events: none;
+  animation: splash-leave var(--t-quick) linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash *:not(.splash-late) {
+    animation-delay: 0s !important;
+  }
+}
+
+/* The app never waits for the splash: when it is ready, it simply arrives. */
+@keyframes arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.arrive {
+  animation: arrive var(--t-quick) linear both;
+}
+
+/* A home screen arrives: the centre card grows in, the side cards settle after it. */
+@keyframes hub-open {
+  from { opacity: 0; scale: 0.96; }
+}
+@keyframes hub-side {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.hub-in > .hub-c {
+  animation: hub-open var(--t-move) var(--ease) both;
+}
+.hub-in > .panel:not(.hub-c) {
+  animation: hub-side var(--t-move) var(--ease) both;
+}
+.hub-in > :nth-child(2) { animation-delay: 80ms; }
+.hub-in > :nth-child(3) { animation-delay: 140ms; }
+.hub-in > :nth-child(4) { animation-delay: 200ms; }
+.hub-in > :nth-child(5) { animation-delay: 260ms; }
+.hub-in .wm-leaves {
+  transform-box: view-box;
+  transform-origin: 24px 12px;
+  animation: splash-leaf var(--t-press) var(--ease) 520ms both;
+}
+
+/* A boundary draws itself closed. A day's receipts rise like marks in a margin. */
+.plot-draw {
+  stroke-dasharray: 1 2;
+  animation: splash-draw var(--t-reveal) var(--ease) 300ms both;
+}
+@keyframes tick-grow {
+  from { transform: scaleY(0); }
+}
+.tick {
+  transform-origin: bottom;
+  animation: tick-grow var(--t-move) var(--ease) both;
+}
+
+/* Receipt saved: the tick draws itself, once. */
+.tick-draw {
+  stroke-dasharray: 1 2;
+  animation: splash-draw var(--t-press) var(--ease) 150ms both;
+}
+
+/* A refusal shakes once when it appears, and never repeats. Not a hub tile, and not on Buy (.still). */
+@keyframes refused-shake {
+  20% { translate: -6px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 2px 0; }
+}
+.panel-refused:not(.hub > *, .still) {
+  animation: refused-shake var(--t-press) var(--ease);
+}
+
+/* ---- The frame scales to the window. See useFitScale in components/app-shell.tsx. ---- */
+.fit {
+  zoom: var(--fit, 1);
+  /* Zoom also scales the height, so ask for the window height before scaling. */
+  height: calc(100dvh / var(--fit, 1));
+}
+
+/* A long list still scrolls inside its panel. Its bar is a hairline, never the grey system bar. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* ---- Every press is answered. See components/press.tsx. ---- */
+
+/* The thing pressed sinks one pixel, at once. */
+:where(a[href], button, summary, [role="button"]):active {
+  translate: 0 1px;
+}
+
+/* A ring opens where the press landed, then it is gone. */
+@keyframes press-mark {
+  from { opacity: 0.9; scale: 0.3; }
+  to { opacity: 0; scale: 1; }
+}
+.press-mark {
+  position: fixed;
+  z-index: 60;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  /* Difference makes the one mark read on limestone and on ink alike. */
+  mix-blend-mode: difference;
+  animation: press-mark var(--t-move) var(--ease) both;
+}
+

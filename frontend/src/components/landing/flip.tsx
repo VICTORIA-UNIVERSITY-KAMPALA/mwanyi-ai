@@ -1,0 +1,81 @@
+"use client";
+
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import { useRef, useState, type ReactNode } from "react";
+
+export interface Stage {
+  /** One short word, set huge behind the record. */
+  word: string;
+  title: string;
+  caption: string;
+  record: ReactNode;
+  /** The ground of the stage while this record shows. */
+  tone: "cream" | "sand" | "green" | "ink";
+}
+
+/**
+ * The record flip. The screen stays still while the page scrolls past: the record in the middle swaps,
+ * the giant word behind it changes, and the ground changes colour. One delivery, four records.
+ *
+ * Cost: one scroll listener that Motion runs off the main layout, one state change per stage (four in all),
+ * and only transform and opacity animate. Nothing here measures or lays out the page while it scrolls.
+ */
+export function Flip({ stages }: { stages: Stage[] }) {
+  const track = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
+  const [at, setAt] = useState(0);
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    const next = Math.min(stages.length - 1, Math.max(0, Math.floor(v * stages.length)));
+    setAt((was) => (was === next ? was : next));
+  });
+  const stage = stages[at];
+
+  return (
+    <section
+      ref={track} id="story" aria-labelledby="story-title" className="lp-flip"
+      style={{ height: `${stages.length * 85 + 15}dvh` }}
+    >
+      <div className="lp-flip-stage" data-tone={stage.tone}>
+        <div className="lp-flip-top">
+          <h2 id="story-title" className="lp-kicker">One delivery, four records</h2>
+          {/* A short stem with one cherry for each record. A cherry ripens when its record has been reached. */}
+          <p className="lp-flip-stem" aria-hidden="true">
+            {stages.map((st, i) => <i key={st.title} data-ripe={i <= at ? "" : undefined} />)}
+          </p>
+        </div>
+
+        {/* The word stands behind the record. The record is a solid slip, so no letter shows through it. */}
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.p
+            key={stage.word} aria-hidden="true" className="lp-flip-word font-display"
+            initial={{ opacity: 0, y: "18%" }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: "-18%" }}
+            transition={{ duration: 0.32, ease: [0.2, 0.7, 0.1, 1] }}
+          >
+            {stage.word}
+          </motion.p>
+        </AnimatePresence>
+
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={stage.title} aria-hidden="true" className="lp-slip lp-flip-record"
+            initial={{ opacity: 0, scale: 0.86, rotate: 5, y: 40 }} animate={{ opacity: 1, scale: 1, rotate: -2, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, rotate: -8, y: -40 }}
+            transition={{ type: "spring", stiffness: 240, damping: 24 }}
+          >
+            {stage.record}
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="lp-flip-foot" aria-hidden="true">
+          <p className="font-display text-[26px] leading-none lg:text-[34px]">{stage.title}</p>
+          <p className="max-w-[34rem] text-[15px] leading-[1.45] lg:text-[17px]">{stage.caption}</p>
+        </div>
+
+        {/* Everything above changes as the page moves, so it is hidden from a screen reader. This is the same story, whole. */}
+        <ol className="sr-only">
+          {stages.map((s) => <li key={s.title}><strong>{s.title}.</strong> {s.caption}</li>)}
+        </ol>
+      </div>
+    </section>
+  );
+}
