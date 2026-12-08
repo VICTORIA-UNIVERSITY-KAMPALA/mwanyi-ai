@@ -1,6 +1,6 @@
 # Mwanyi Ai — User Flows
 
-**Version 1.1.** Amended after the loophole review. References like (T1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
+**Version 1.3.** Amended December 8, 2026: the sample receipt follows the form and grade rules in [FEATURES.md](FEATURES.md), and the farmer flow shows what comes after the pilot. References like (D5) point to [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md). Version 1.1 was amended after the loophole review; references like (T1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
 
 Example prices in this file are illustrative only.
 
@@ -38,7 +38,7 @@ Example prices in this file are illustrative only.
 4. **Record waits in the outbox** until the phone finds network.
 5. **On sync** the server:
    - Sends the SMS receipt in the farmer's language, from a reviewed template:
-     "Mwanyi Ai: 48.0 kg red cherry, grade FAQ. UGX 79,200. Receipt MBL-7K2Q."
+     "Mwanyi Ai: 48.0 kg kiboko, grade Premium. UGX 276,000. Receipt MBL-7K2Q." (D5)
    - Runs the AI defect scan on the photo and stores it beside the clerk's grade. A large gap is flagged to the manager. The payout does not change.
 6. **End of day** → manager groups receipts into a collection batch in `/lots`. Segregated and conventional receipts go to separate batches. The system refuses to mix them into a segregated batch.
 
@@ -87,6 +87,11 @@ No login is needed in the pilot. (C3)
 6. **Can ask for a copy** of their own profile and plot data from their organization. (C4)
 
 Sell Ready by SMS and WhatsApp advice come after the pilot. (T3)
+
+**After the pilot (v1.3):**
+7. **Gets weather and dry-season alerts by SMS** for their plot's location, such as a rain warning while kiboko is drying. (Phase 2)
+8. **Gets quality advice tied to their own receipts**, such as how to cut moisture deductions. (Phase 3)
+9. **Sees nearby collection centers on a public map**, only for centers whose organization has opted in. (Phase 3)
 
 ---
 
