@@ -1,0 +1,18 @@
+{
+  // Cloudflare Workers settings for the frontend. The build output comes from the OpenNext adapter
+  // (`npm run deploy`), so "main" and "assets" must stay as they are.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "mwanyi-ai",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Must match "name" above.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "mwanyi-ai" }
+  ],
+  "observability": { "enabled": true }
+}
