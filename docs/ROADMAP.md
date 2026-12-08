@@ -1,6 +1,10 @@
 # Mwanyi Ai — Execution Roadmap
 
-**Version 1.1.** Amended after the loophole review. References like (P1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
+**Version 1.3.** Amended December 8, 2026 after the Uganda research and documentation audit; references like (F9) point to [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md). Version 1.1 was amended after the loophole review; references like (P1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
+
+## Status on December 8, 2026 (D9)
+
+The week dates below are the original plan and have slipped. Week 1's field milestone (mapper on agents' phones at partner 1) was not reached: the scaffold is written and unit-tested, but it has never run against PostgreSQL or on a phone ([SUMMARY_REPORT.md](SUMMARY_REPORT.md)). The weeks are re-dated once the migration runs against PostGIS. The EUDR applies from December 30, 2026, so the first evidence pack will arrive after enforcement starts; the customers to target are smaller cooperatives, washing stations and mid-size exporters, and EU small operators from June 30, 2027.
 
 ## Phase 1 — Uganda Beachhead
 
@@ -24,6 +28,8 @@
 
 These have lead times longer than the build. (T3, R1, P3)
 
+- [ ] Ask MAAIF's coffee department whether exporters must use an approved traceability provider, and what approval takes. Five providers are approved today. (F9)
+- [ ] Choose pilot partners that are buying in December and January: Central and Eastern Robusta, and Bugisu Arabica. Masaka and Western Robusta's main season is May to August. (F10)
 - [ ] Submit SMS sender ID application through Africa's Talking (two to three weeks)
 - [ ] Start Personal Data Protection Office registration
 - [ ] Send consent wording and a data processing agreement to a Ugandan lawyer
@@ -84,14 +90,16 @@ These have lead times longer than the build. (T3, R1, P3)
 - [ ] ≥5,000 MT traced
 - [ ] ≥$7,500 subscription MRR, usage reported separately
 
-### Feature expansion, in order
+### Feature expansion, in order (v1.3, follows the phases in [PRODUCT_PLAN.md](PRODUCT_PLAN.md#phased-build-v13))
+- [ ] MAAIF registry import and data exchange, so plots are imported before they are walked
+- [ ] Phase 1 buyer utility: moisture and payable weight, out-turn by species, itemized receipts, purchasing ledger, agent price limits and cash float, export-parity calculator
 - [ ] P1 items not shipped in the pilot
-- [ ] Harvest readiness estimator, agronomy copilot
+- [ ] Phase 2: weather and dry-season alerts by SMS; agents' plant photos labelled by an agronomist to build the Ugandan training set
+- [ ] Phase 3: Plant & Cherry Doctor retrained on Ugandan photos, quality coach, opt-in center map, Sell Ready by SMS
 - [ ] WhatsApp and inbound SMS, once business verification and a shortcode are in place
 - [ ] Dry-mill out-turn analytics
 - [ ] Mobile money bulk disbursement
-- [ ] Bluetooth scale and moisture meter integrations
-- [ ] MAAIF registry data exchange
+- [ ] Bluetooth scale and moisture meter integrations, only when a paying customer asks
 
 ### Farmer impact
 - [ ] ≥40% of registered farmers have received an SMS receipt
@@ -145,7 +153,11 @@ These have lead times longer than the build. (T3, R1, P3)
 | **Receipts in the wrong language or with errors** (P3) | Template catalogue with native review flag. Unreviewed languages are not sent. |
 | **Wrong AI advice** (T8) | Advisory label, confidence threshold, approved-products list |
 | **Farmer data misuse or breach** (R1) | Consent records, row-level security, encryption of national ID, audit log, processing agreements |
-| **Side-selling concerns** (C5) | Farmers see only their own organizations' centers. Public board shows no organization names. |
+| **Side-selling concerns** (C5) | In the pilot, centers are visible only to their own organization's staff. After the pilot, a center appears on the public map only if its organization opts in. The public board shows no organization names. (D4) |
+| **Exporters must use an approved traceability provider** (F9) | Ask MAAIF on day 1. Apply for approval or partner with an approved provider before the first paid pack. |
+| **Government registry makes mapping free** (F9) | Import MAAIF plots first. Sell the transaction layer: buying, receipts, lots, evidence packs. |
+| **Buyers reject a public price map** | Opt-in listing only. Marketplace waits until about 50 buyers use the app daily. |
+| **Scope overrun after the pilot** | One phase at a time. Nothing starts until the phase before it is in daily use. |
 | **Model retirement** (T8) | Model IDs in configuration. Deprecation page checked before go-live. |
 | **National registry overlap** (P8) | MAAIF number stored, CSV import, positioned as the commercial layer |
 

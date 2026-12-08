@@ -1,16 +1,20 @@
 # Mwanyi Ai — Product Plan
 
-**Version 1.1.** Amended November 30, 2026 after the loophole review. Every change traces to an item in [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md), cited as (C1), (P2) and so on.
+**Version 1.3.** Amended December 8, 2026 after the Uganda research and documentation audit in [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md), cited as (F1), (D1) and so on. v1.3 adds the national-registry position, the phased build, the hard problems and the open decisions. v1.2 (same day) added the buyer-utility positioning. Version 1.1 traced every change to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md), cited as (C1), (P2) and so on.
+
+## In one paragraph
+
+Mwanyi Ai is a phone app for the people who buy coffee in Uganda. It does their daily coffee math (moisture, out-turn, price, receipts, cash) and, as a side effect, records which farm every kilo came from. That record lets an exporter keep EU-bound coffee separate and hand its EU buyer the proof the EUDR requires. Once buyers use it daily, the same records power free help for farmers: weather and drying alerts, crop advice, and a map of buyers who choose to be listed.
 
 ## Positioning Statement
 
-**For Ugandan coffee exporters, cooperatives, washing stations, and dry mills** who lose margin and risk losing EU buyers because intake is on paper, field tools are disconnected, and no lot can be traced back to mapped plots, **Mwanyi Ai** is a coffee supply chain intelligence platform that turns first-mile buying into segregated, plot-linked lots and a buyer-ready EUDR evidence pack, with an in-app AI planting hub for the agronomists and field agents who serve the same farmers.
+**For Ugandan coffee buyers — exporters, cooperative unions, washing stations, dry mills, and the village agents and hulleries who trade at the farm gate** who lose margin to manual out-turn and moisture math, disputed deductions, and paper records, **Mwanyi Ai** is a two-sided coffee trade and agronomy platform. It starts with transparent farm-gate pricing and a buyer ledger, adds plot-linked traceability and a buyer-ready EUDR evidence pack, and gives farmers an AI agronomy assistant from planting to harvest.
 
-Mwanyi Ai sells to the economic buyer (exporters and cooperatives). Farmers pay nothing and get a receipt they can keep, a public price board, and crop health support through their field agent.
+Mwanyi Ai sells to the economic buyer (exporters, cooperatives, washing stations and dry mills). Village agents and hulleries can use the pricing, out-turn and ledger utility standalone. Farmers pay nothing and get a receipt they can keep, a public price board, a verified collection-center map, and crop advice through their field agent.
 
 ## Vision
 
-Every coffee lot leaving a Mwanyi Ai customer for the EU carries a geolocation file and chain-of-custody record its importer can upload and defend, traced from farm receipt to export container. Every farmer in the supply shed gets a receipt for every delivery and crop advice in a language they read.
+Every buyer on the platform knows what a kilo of coffee is worth at the farm gate. Every lot leaving a Mwanyi Ai customer for the EU carries a geolocation file and chain-of-custody record its importer can upload and defend, traced from farm receipt to export container. Every farmer in the supply shed gets a receipt for every delivery, a fair-price explanation, and agronomy advice in a language they read, from planting to the buyer's scale.
 
 ## Founding Team & Role Alignment
 
@@ -23,17 +27,19 @@ Every coffee lot leaving a Mwanyi Ai customer for the EU carries a geolocation f
 
 ## Status
 
-**LOCKED FOR 30-DAY PILOT.** Date locked: November 30, 2026. Amended the same day (v1.1). Scope is tiered P0/P1/P2 in [FEATURES.md](FEATURES.md).
+**LOCKED FOR 30-DAY PILOT.** Date locked: November 30, 2026. Amended the same day (v1.1). v1.2 changes positioning and the post-pilot roadmap; the 30-day P0/P1/P2 set is unchanged. The pricing and buyer ledger engine is the first build after the pilot. Scope is tiered in [FEATURES.md](FEATURES.md).
 
 ## The Locked-In Problem
 
-Ugandan coffee exporters, cooperatives, and washing stations lose margin and risk EU market lockout because they rely on:
+Ugandan coffee buyers — exporters, cooperatives, washing stations, dry mills, village agents and hulleries — lose margin and risk EU market lockout because they rely on:
 
 - Paper receipts that can be altered
 - Field tools that do not talk to each other
 - No unified digital intake across thousands of smallholders
 - No lot segregation at the dry mill
 - No pre-harvest agronomic support
+- No shared view of a fair farm-gate price between buyer, agent and farmer
+- Manual out-turn and moisture math, and deductions the farmer cannot check
 - No coordination with farmers on buying days
 
 The result: they cannot stop moisture and defect downgrades at the mill, cannot prove which plots a lot came from, and cannot give an EU buyer the plot-level geolocation that buyer must file.
@@ -42,10 +48,12 @@ The "15 to 30 percent margin loss" figure from v1.0 is an unverified estimate. T
 
 ### EUDR timeline and what it requires
 
-- Large and medium EU operators and traders: **December 30, 2026**
+- Large and medium EU operators and traders: **December 30, 2026**. The Commission's simplification package of May 4, 2026 kept this date and did not reopen the regulation's text.
 - Micro and small EU operators: **June 30, 2027**
-- Soluble coffee and coffee extracts come into scope on December 30, 2027
-- Europe is the main destination for Ugandan coffee
+- Soluble coffee and coffee extracts: sources disagree on whether they apply from December 30, 2026 or December 30, 2027. Check the final delegated act before quoting a date. (F8)
+- The EU buys about 65% of Uganda's coffee. Uganda exported about 8.8 million bags in the twelve months to early 2026.
+- **Uganda is rated "standard risk"** in the EU country benchmarking, not low risk. EU importers buying Ugandan coffee must do full due diligence, including a risk assessment. This makes plot-level evidence from the exporter more valuable. (F7)
+- **Regulation (EU) 2025/2650** removed the duty for downstream EU operators and traders to file their own statements. Only the operator who first places the coffee on the EU market files. (F7)
 
 Three points the v1.0 plan had wrong or incomplete:
 
@@ -59,24 +67,61 @@ The split below is an internal resourcing rule. It does not appear in user-facin
 
 | Engine | Focus | What It Solves | Who Pays |
 |--------|-------|---------------|----------|
-| **Primary (70%)** | Market Side | First-mile intake accuracy, sample defect screening, segregated lot tracking with weight reconciliation, buyer-ready EUDR evidence packs | Exporters, cooperative unions, washing stations |
-| **Secondary (30%)** | Planting Side | Pre-harvest crop loss from CLR, CBD, BCTB. Premature green-cherry picking. Poor drying practice. | Included in the subscription |
-| **Bridge** | Farmer Directory | National indicative farmgate prices, collection centers of the farmer's own organizations, "Sell Ready" ping | Free |
+| **Primary (70%)** | Buyer Utility & Trade | Farm-gate pricing, moisture and out-turn math, export-parity support, buyer purchasing ledger, first-mile intake, segregated lot tracking, EUDR evidence packs | Exporters, cooperative unions, washing stations, dry mills; village agents and hulleries via a standalone utility |
+| **Secondary (30%)** | Farmer AI & Agronomy | Planting windows, weather and drying alerts, leaf and berry diagnosis, harvest timing, verified center map | Included in the subscription; free to farmers |
+| **Bridge** | Farmer Directory | National indicative prices, verified public collection centers, "Sell Ready" ping | Free |
+
+## Phased build (v1.3)
+
+Buyers come first because they feel the pain every day and they pay. Farmer features come second and are fed by the buyer records.
+
+| Phase | What ships | Why in this order |
+|-------|-----------|-------------------|
+| **Pilot (locked)** | P0 in [FEATURES.md](FEATURES.md): farmer and plot registry, offline intake and receipts, segregated lots, evidence pack, org admin | Already scaffolded. Proves the evidence pack. |
+| **1. Buyer utility** | Moisture and payable weight, out-turn by species, itemized receipts, purchasing ledger, agent price limits and cash float, export-parity calculator | Daily use at the hullery and buying post. This is where segregation fails today, so recording it here is what makes traceability real. |
+| **2. Farmer alerts and data** | Weather and dry-season alerts by SMS to farmers already in buyers' records. Agents' plant photos collected and labelled. | Cheap, real-time, no hardware. Builds the Ugandan dataset the crop doctor needs. |
+| **3. Farmer AI and buyer map** | Crop doctor trained on Ugandan photos. Opt-in map of buyers and collection centers. Sell Ready by SMS. | Needs the data from Phase 2 and enough buyers on the platform to be worth showing. |
+| **Hardware** | Bluetooth scales and moisture meters, field sensors | Only when a paying customer asks for it. |
+
+## Hard problems we have not solved (v1.3)
+
+These came out of the December 8 strategy discussion. Each needs an answer before the phase it affects.
+
+1. **The buyer map can work against the people who pay.** Middlemen earn partly because farmers do not know prices, and exporters do not want rivals' prices shown beside theirs. A public map helps farmers but can push away buyers. Proposed answer: buyers and centers are listed only if they opt in, as free advertising for supply.
+2. **Village agents rarely pay for software.** The payer is the hullery or exporter. Agents use the app because their buyer requires it for cash control and EUDR records.
+3. **Two-sided marketplaces are hard to start.** Neither side joins without the other. The marketplace waits until about 50 buyers use the app daily.
+4. **Many farmers do not use smartphone apps.** Farmer features go through SMS, voice or the agent's phone first.
+5. **The scope is too big for four people.** The concept holds nine or more products. The phases above are the order; nothing starts before the phase before it is in daily use.
+6. **The government is building the registry.** See "Relationship to the national registry" below.
 
 ## How the Platform Serves Both Audiences
 
 ### Smallholder farmers (free)
 - **A receipt they keep.** An SMS receipt for every delivery in English or Luganda, with Lumasaba added for the Mbale partner after native review. Sent when the agent's phone syncs. The agent's screen shows a receipt code at the scale.
-- **Price clarity.** A public price board with indicative farmgate ranges, source and date shown.
-- **Crop health.** AI leaf and berry scans through their field agent, labelled advisory.
+- **A fair-price explanation.** A public price board with indicative farmgate ranges, source and date shown, and a receipt that itemizes moisture and conversion deductions instead of hiding them.
+- **A verified center map (Phase 3).** Locations, buying days, accepted forms and posted prices for collection centers whose organization has opted in.
+- **An AI agronomy assistant.** Weather, dry-season and drying alerts by SMS (Phase 2), then leaf and berry diagnosis and harvest timing through their field agent (Phase 3). Farmers do not sign in to the app in the pilot. (D8)
+- **A quality coach (Phase 3).** Advice tied to the farmer's own receipts: "your last three deliveries lost weight to moisture; dry two more days". No standalone farmer app has these records, which is why this is the farmer feature we can do better than others.
 
-### Exporters, cooperative unions and mill managers (paid)
+### Exporters, cooperative unions, mill managers and hulleries (paid)
+- **Pricing and margin control.** Farm-gate pricing, moisture-to-weight deductions, two-stage out-turn, export-parity support and a purchasing ledger with weighted average cost, agent float and price limits.
 - **Buyer-ready EUDR evidence.** Plot geolocation, deforestation risk screening, legality checklist and chain of custody per lot, exported as a file the EU importer can load.
 - **Margin protection.** Moisture and defect capture at intake, and a guard that stops unmapped coffee entering an EU-bound lot.
 - **Supply-shed visibility.** Buying volumes by agent, mapping progress, and disease reports across the farmer network.
 
+### Village agents and hulleries (standalone utility)
+- The pricing, out-turn, receipt and purchasing-ledger tools can be used without the full EUDR lot workflow. This is a candidate entry tier; packaging and price are to be tested with pilot partners.
+
 ### EU importers (not a customer, a beneficiary)
 - A read-only link to the evidence pack for the lots they buy. They are the reason the exporter pays. (P6)
+
+## Go-to-market and marketplace boundary (v1.2)
+
+- **Primary paying customers stay the B2B trade:** exporters, cooperative unions, washing stations and dry mills. They pay for pricing control, traceability and evidence.
+- **Village agents and hulleries get standalone pricing utility.** They can use the pricing, out-turn, receipt and ledger tools without managing EUDR lots. This is how the platform earns daily use at the farm gate before the full compliance workflow.
+- **Farmers can see verified nearby collection centers on a map (Phase 3, opt-in).** A center appears only if its organization opts in. The map shows center name, location, buying days, accepted forms and posted prices. It does not show organization identity, farmer records, plot data or another organization's lots. In the pilot, centers are visible only to signed-in staff of their own organization. (D1)
+- **EUDR sourcing stays restricted.** Only coffee from registered, mapped, consented plots can enter a segregated lot. The map is a directory, not an open marketplace: no bidding, no cross-organization selling, no anonymous offers.
+- **This amends the v1.1 C5 invariant.** Center locations and posted prices become public; organization identity, farmer records and Sell Ready stay restricted.
 
 ## Farmer data position (C4, R1)
 
@@ -84,7 +129,7 @@ The split below is an internal resourcing rule. It does not appear in user-facin
 - Consent is recorded at registration, read out in the farmer's language.
 - A farmer can get a copy of their own profile and plot data from their organization on request.
 - Farmer data is never sold and never shown to another organization.
-- A farmer sees prices and centers only for organizations they are registered with. (C5)
+- A farmer sees national prices and verified public center locations. Personal records, plot data, organization identity and Sell Ready stay limited to the organization(s) the farmer is registered with. (C5, v1.2)
 
 ## Pricing (hypotheses to validate with pilot partners) (P4)
 
@@ -98,6 +143,7 @@ The split below is an internal resourcing rule. It does not appear in user-facin
 Rules:
 - Annual contract, invoiced in the customer's harvest months, in UGX or USD.
 - **Sponsored plan:** an exporter can pay for the cooperatives and washing stations that supply it.
+- **Standalone buyer utility:** village agents and hulleries can buy the pricing, out-turn and ledger tools without the full compliance workflow. Price and packaging are to be tested with pilot partners.
 - SMS beyond the allowance is billed at cost. Receipts are never cut off.
 - Pilot partners pay nothing for 30 days and are asked for a signed intent to convert on first accepted pack.
 
@@ -138,20 +184,46 @@ Each phase opens on a gate, not a date.
 
 ## Relationship to the national registry (P8)
 
-MAAIF has run a national coffee farmer registration and plot mapping programme since October 2024. Mwanyi Ai is the commercial layer above it: intake, segregated lots and evidence packs. The MAAIF registration number is a first-class field, existing farmer lists can be imported by CSV, and data exchange with MAAIF is a partnership goal for the pilot.
+UCDA was dissolved into MAAIF, whose coffee department now licenses buyers, processors and exporters and publishes prices as the Coffee Directorate. MAAIF has registered coffee farmers and mapped plots since October 2024 and has tendered a second phase to map 1.2 million coffee farms for a national EUDR traceability system. The Commissioner for Coffee Development has said Uganda approved **five traceability service providers** and called approval a requirement for exporters selling to the EU. (F9)
+
+What this means for Mwanyi Ai:
+
+- **We do not compete on mapping.** Import MAAIF farmer and plot data first. Walk a plot only where MAAIF has none.
+- **We are the transaction layer above the registry:** buying, receipts, moisture and out-turn, segregated lots and the evidence pack. The registry does none of these.
+- **Approval is a gate.** Before the first paid evidence pack we must know whether exporters must use an approved provider. If they must, Mwanyi Ai applies for approval or partners with an approved provider. This is the most important open question in the plan.
+- The MAAIF registration number stays a first-class field, CSV import stays, and data exchange with MAAIF stays a partnership goal.
+
+Registration counts are uncertain: sources give between about 500,000 and 1.25 million farmers registered in 2026.
 
 ## Regulatory checklist before the first farmer is registered (R1)
 
+- [ ] Ask MAAIF's coffee department whether exporters must use an approved traceability provider, and what approval takes (F9)
 - [ ] Consent wording reviewed by a Ugandan lawyer and translated
-- [ ] Mwanyi Ai registered with the Personal Data Protection Office
+- [ ] Mwanyi Ai registered with the Personal Data Protection Office. The application needs a cross-border transfer undertaking (hosting is in the EU) and an information security policy. The fee is about UGX 100,000 a year and approval takes 4–7 working days. (F11)
 - [ ] Data processing agreement signed with each pilot partner
 - [ ] Partner's MAAIF licence number on file
 - [ ] SMS sender ID application submitted through Africa's Talking
 
 ## Out of Scope for MVP
 
-- Open farmer-to-buyer marketplace. Farmers never see organizations they are not registered with. (C5)
+- Open farmer-to-buyer marketplace, bidding or cross-organization selling. The verified center map is a directory, not a marketplace. Farmers never see another organization's farmer or lot data. (C5, v1.2)
 - Payment escrow and mobile money disbursement (Phase 2+)
 - Physical logistics and warehousing (Phase 3+)
 - Consumer retail app (Phase 4+)
 - Filing a Due Diligence Statement on anyone's behalf
+
+---
+
+## Open decisions for the founders (v1.3)
+
+1. Apply to become an approved traceability provider, or partner with one?
+2. Should the buyer map be opt-in only, as proposed?
+3. Move moisture and payable weight and the itemized receipt into the pilot? They reuse the intake form and are the daily-use features. (D7)
+4. Pause the planting hub beyond the photo queue until a buyer is paying?
+5. Which pilot partners? Pick from Central and Eastern Robusta and Bugisu Arabica, which are harvesting in December and January. Masaka and Western Robusta's main season is May to August. (F10)
+
+## Changelog
+
+- **v1.3 — December 8, 2026:** Added the one-paragraph summary, the phased build, the hard problems and the open decisions. Rewrote the national registry section (approved providers, UCDA in MAAIF). Added standard-risk benchmarking and Regulation 2025/2650. Marked the soluble-coffee date as unverified. Made the center map opt-in and post-pilot. Added the approval question and PDPO documents to the regulatory checklist. Sources are in [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md).
+- **v1.2 — December 8, 2026:** Repositioned around buyer utility and pricing; added the pricing and buyer ledger direction; set the go-to-market boundary (B2B customers, standalone agent/hullery utility, public verified center map, restricted EUDR sourcing); expanded Phase 2 farmer scope.
+- **v1.1 — November 30, 2026:** Loophole review amendments.

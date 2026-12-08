@@ -1,6 +1,6 @@
 # Mwanyi Ai — Tech Stack
 
-**Version 1.1.** Amended after the loophole review. References like (T5) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). The canonical schema is the migration in `backend/migrations/`. The SQL below is a copy for reading.
+**Version 1.3.** December 8, 2026: weather, training data and hardware rows added to the stack table. Version 1.1 was amended after the loophole review. References like (T5) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). The canonical schema is the migration in `backend/migrations/`. The SQL below is a copy for reading.
 
 ## Architecture Overview
 
@@ -33,6 +33,9 @@ Monorepo with two apps (root `package.json` scripts delegate to each):
 | **Deforestation screening** | FAO Whisp API, behind a provider interface | Risk screening with stored evidence. (T7) |
 | **API contract** | OpenAPI from FastAPI, TypeScript types generated into `frontend` | (T10) |
 | **Payments** | MTN Mobile Money / Airtel Money (Phase 2+) | Signed, idempotent callbacks when built. |
+| **Weather (post-pilot)** | Provider not chosen, behind an interface | UNMA 10-day agromet bulletins and seasonal outlooks, plus a gridded forecast for the plot centroid. Cached on the phone with a timestamp. |
+| **Vision training data (post-pilot)** | Public coffee leaf sets (RoCoLe, JMuBEN, a Ugandan smartphone set), then our own agronomist-labelled field photos | Licences checked before use. No farmer name or phone in training data. See [FEATURES.md](FEATURES.md#training-data-for-the-plant--cherry-doctor-v13). |
+| **Hardware** | None in the pilot | Bluetooth scales and moisture meters only when a paying customer asks. |
 | **Analytics** | Plausible or PostHog | No farmer PII in events. |
 | **CI** | GitHub Actions | Lint, type-check, tests for both apps. |
 

@@ -8,11 +8,13 @@
 
 ## What This Is
 
-Mwanyi Ai is a B2B platform that turns first-mile coffee buying into segregated, plot-linked lots and a buyer-ready EUDR evidence pack. It is sold to exporters and cooperatives. Farmers pay nothing.
+Mwanyi Ai is a phone app for the people who buy coffee in Uganda. It does their daily coffee math (moisture, out-turn, price, receipts, cash) and records which farm every kilo came from. That record keeps EU-bound coffee separate and becomes a buyer-ready EUDR evidence pack. It is sold to exporters, cooperatives, washing stations and dry mills. Farmers pay nothing.
 
-- **Market side (about 70% of effort):** offline intake, clerk grading with an AI defect scan as a second opinion, segregated lot tracking with weight reconciliation, EUDR evidence packs.
-- **Planting side (about 30%):** an AI planting hub for agronomists and field agents, starting with leaf and berry diagnosis.
-- **Bridge:** a public indicative price board, collection centers, and "Sell Ready" pings.
+- **Buyer side, first:** offline intake and receipts, then moisture, out-turn and ledger tools, segregated lot tracking with weight reconciliation, and EUDR evidence packs.
+- **Farmer side, second:** weather and dry-season alerts by SMS, then crop diagnosis and quality advice trained on Ugandan field photos.
+- **Bridge:** a public indicative price board, and later an opt-in map of collection centers and "Sell Ready" pings.
+
+Uganda's government is mapping farms for a national registry and has approved five traceability providers. Mwanyi Ai builds on the registry rather than competing with it. See [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md) for the phases and the open decisions.
 
 The EU's deforestation regulation applies to large and medium EU operators from December 30, 2026. The EU importer files the due diligence statement. Mwanyi Ai gives the Ugandan exporter the plot geolocation and chain of custody that importer needs.
 
@@ -21,7 +23,7 @@ The EU's deforestation regulation applies to large and medium EU operators from 
 | Item | Status |
 |------|--------|
 | Name | **Mwanyi Ai** (locked) |
-| Status | **LOCKED FOR 30-DAY PILOT**, docs v1.1 |
+| Status | **LOCKED FOR 30-DAY PILOT**, docs v1.3 (December 8, 2026) |
 | Date Locked | November 30, 2026 |
 | Founding Team | JohnPaul, Noah, Eden Kiseka, Saidi |
 | Rollout | Uganda first. Further phases open on metrics. |
@@ -40,6 +42,7 @@ The EU's deforestation regulation applies to large and medium EU operators from 
 | [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) | Repo layout and ownership |
 | [docs/NAME_CHECK.md](docs/NAME_CHECK.md) | Name availability research |
 | [docs/SUMMARY_REPORT.md](docs/SUMMARY_REPORT.md) | Findings, fixes, build progress |
+| [docs/AUDIT_2026-12-08.md](docs/AUDIT_2026-12-08.md) | Uganda research and documentation audit behind v1.3 |
 
 ## Quick Start
 

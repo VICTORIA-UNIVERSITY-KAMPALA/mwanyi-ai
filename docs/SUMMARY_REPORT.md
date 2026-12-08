@@ -1,6 +1,8 @@
 # Mwanyi Ai: Summary Report
 
-**Date:** November 30, 2026
+**Date:** November 30, 2026. Updated December 8, 2026 with the brand redesign and the v1.3 audit. (D10)
+
+**December 8 update:** the docs are at v1.3 after the Uganda research and documentation audit in [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md). The main changes: build on the government's farm registry instead of competing with it, find out whether exporters must use an approved traceability provider, put buyer tools before farmer tools, correct the coffee conversion and moisture figures, and make the center map opt-in and post-pilot. The open decisions are in [PRODUCT_PLAN.md](PRODUCT_PLAN.md#open-decisions-for-the-founders-v13).
 **Branch:** `pilot/audit-brand-scaffold` (merged to `main` on November 30, 2026)
 **Covers:** the review of the locked plan, the fixes applied to the docs, the rename from Kafeneio Ai, and what was built.
 
