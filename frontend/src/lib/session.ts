@@ -5,15 +5,28 @@ const PIN_KEY = "mwanyi.pin";
 const LOCK_KEY = "mwanyi.unlockedAt";
 const LOCK_AFTER_MS = 12 * 60 * 60 * 1000; // ask for the PIN again after 12 hours
 
-export function getSession(): Session | null {
+/**
+ * The session as stored on this phone, even when the server token has expired.
+ * Use it for working offline: an agent whose token ran out in the field keeps buying,
+ * behind the PIN, and signs in again when there is network.
+ */
+export function getStoredSession(): Session | null {
   if (typeof localStorage === "undefined") return null;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Session | null;
-    if (!s || new Date(s.expiresAt).getTime() < Date.now()) return null;
-    return s;
+    return JSON.parse(localStorage.getItem(KEY) ?? "null") as Session | null;
   } catch {
     return null;
   }
+}
+
+export function isExpired(s: Session): boolean {
+  return new Date(s.expiresAt).getTime() < Date.now();
+}
+
+/** A session the server will still accept. Use it for every API call. */
+export function getSession(): Session | null {
+  const s = getStoredSession();
+  return s && !isExpired(s) ? s : null;
 }
 
 export function setSession(s: Session): void {

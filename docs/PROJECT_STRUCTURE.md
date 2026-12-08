@@ -1,6 +1,6 @@
 # Mwanyi Ai: Project Structure
 
-**Version 1.1.** Amended after the loophole review (T10 in [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md)).
+**Version 1.4.** December 9, 2026: hosting moved to Cloudflare, and the tree now matches the repository. Version 1.1 was amended after the loophole review (T10 in [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md)).
 
 ```
 mwanyi-ai/
@@ -19,10 +19,11 @@ mwanyi-ai/
 │   ├── USER_FLOWS.md
 │   ├── LOOPHOLE_ANALYSIS.md       # review that produced v1.1 of the docs
 │   ├── SUMMARY_REPORT.md          # findings, fixes, build status
+│   ├── AUDIT_2026-12-08.md        # Uganda research and docs audit behind v1.3
 │   ├── NAME_CHECK.md
 │   ├── PROJECT_STRUCTURE.md       # this file
-│   ├── design_base.md
-├── frontend/                      # Next.js PWA (Vercel)              owner: Noah
+│   └── design_base.md
+├── frontend/                      # Next.js PWA (Cloudflare Workers)  owner: Noah
 │   ├── DESIGN.md                  # design rules: palette, the branch layout, motion
 │   ├── public/                    # icon.svg, sw.js (service worker)
 │   └── src/
@@ -41,6 +42,7 @@ mwanyi-ai/
 │       │   ├── market-board/      # public price board
 │       │   ├── share/[token]/     # public evidence pack page for an importer
 │       │   ├── login/             # sign-in (needs the API running)
+│       │   ├── manifest.ts        # web app manifest
 │       │   ├── tokens.css         # colours, radius and motion tokens
 │       │   └── globals.css        # Tailwind 4 theme built on the tokens
 │       ├── components/
@@ -48,14 +50,20 @@ mwanyi-ai/
 │       │   ├── illustrations.tsx  # line drawings: branch, cherries, drying bed, hills, sack
 │       │   ├── hub.tsx, ui.tsx    # shared layout parts and form controls
 │       │   ├── app-shell.tsx      # signed-in frame and navigation
-│       │   └── ...                # feature components
+│       │   ├── plot-capture.tsx   # walked polygon and single point capture
+│       │   ├── evidence.tsx, shared-pack.tsx  # evidence pack views
+│       │   └── confirm.tsx, press.tsx, splash.tsx, logo.tsx
 │       └── lib/
 │           ├── db.ts              # Dexie schema and outbox
-│           ├── sync.ts            # push, pull, retry
-│           ├── api.ts             # typed client
+│           ├── sync.ts            # push, pull, retry, wire mapping by hand
+│           ├── api.ts             # thin fetch wrapper (types not generated yet)
+│           ├── session.ts         # session token, offline PIN
+│           ├── receipt.ts         # receipt codes and amounts
 │           ├── geo.ts             # GPS averaging, area, polygon checks
-│           └── i18n/              # UI strings per language
-├── backend/                       # FastAPI (Railway/Render, Docker)  owner: Eden, Saidi
+│           ├── i18n.ts            # UI strings per language, one file
+│           ├── hooks.ts, phone.ts, types.ts, uuid.ts
+│           └── lib.test.ts        # vitest
+├── backend/                       # FastAPI (Cloudflare Container)    owner: Eden, Saidi
 │   ├── Dockerfile
 │   ├── pyproject.toml
 │   ├── alembic.ini
@@ -68,13 +76,13 @@ mwanyi-ai/
 │   │   ├── schemas.py             # Pydantic request and response models
 │   │   ├── security.py            # OTP, JWT, roles, encryption
 │   │   ├── routers/               # auth, sync, farmers, intake, lots, planting, market, admin
-│   │   └── services/              # owner: Eden → geo, screening, lots, eudr_pack
-│   │                              # owner: Saidi → ai, sms, templates
+│   │   └── services/              # owner: Eden: geo, screening, lots, eudr_pack, csv_import
+│   │                              # owner: Saidi: ai, sms, templates
+│   │                              # shared: storage (R2), audit
 │   └── tests/
-└── data/                          # agronomy knowledge base and message templates
-    ├── templates/                 # SMS templates per language, with review status
-    ├── diseases/                  # CLR, CBD, BCTB reference notes
-    └── approved_products/         # per-partner approved chemical lists
+└── data/
+    └── templates/sms.json         # SMS templates per language, with review status
+                                   # planned: diseases/ (reference notes), approved_products/ (per partner)
 ```
 
 The web app lives in `frontend/` and the API lives in `backend/`, both at the root. The AI-engine folder is added at the root by its owner.
@@ -96,15 +104,16 @@ Changes from v1.0:
 
 ## Stack Notes
 
-- **Frontend:** Next.js 16 on Vercel (App Router, React 19, Tailwind 4, Motion for animation, hand-written service worker)
+- **Frontend:** Next.js 16 on Cloudflare Workers through `@opennextjs/cloudflare` (App Router, React 19, Tailwind 4, Motion for animation, hand-written service worker)
 - **Design:** cream and espresso palette and the branch layout. See the Design section below and [frontend/DESIGN.md](../frontend/DESIGN.md).
-- **Backend:** FastAPI on Railway or Render (Docker). Not Cloudflare Workers, which cannot load Shapely and PyProj.
-- **Database:** PostgreSQL + PostGIS, managed, with point-in-time recovery and row-level security
+- **Backend:** FastAPI as a Docker image in a Cloudflare Container. Not a Python Worker, because Shapely and PyProj need CPython. See [TECH_STACK.md](TECH_STACK.md#architecture-overview).
+- **Database:** Supabase Postgres with PostGIS, EU region, Pro plan, row-level security. Point-in-time recovery decided before go-live.
 - **Offline:** Dexie.js with a sync outbox on `/farmers`, `/intake` and `/planting`
 - **AI:** Gemini vision and text models set by environment variable. Claude for ledger ingestion (P2).
 - **SMS:** Africa's Talking behind a provider interface
-- **Maps:** canvas trace for capture. MapLibre GL + PMTiles for review.
+- **Maps:** canvas trace for capture. MapLibre GL + PMTiles for review (planned).
 - **Storage:** Cloudflare R2, private
+- **Monitoring:** Sentry and UptimeRobot (planned)
 
 ## Design
 
@@ -144,11 +153,11 @@ Sign-in needs the API. The web app calls the API to send and check the sign-in c
 
 1. Day 1 non-code items in [ROADMAP.md](ROADMAP.md): sender ID, data-protection registration, partner agreements, translators
 2. Domain and trademark checks in [NAME_CHECK.md](NAME_CHECK.md)
-3. Provision managed PostGIS and deploy the API and web app
+3. Create the Supabase project (EU, Pro), the Cloudflare Workers Paid plan, the R2 bucket, and deploy the API container and web app
 4. Week 1 field release of the plot mapper
 
 ## Contact
 
 Project: Mwanyi Ai
 Founding Team: JohnPaul, Noah, Eden Kiseka, Saidi
-Status: LOCKED FOR 30-DAY PILOT (November 30, 2026), docs v1.1
+Status: LOCKED FOR 30-DAY PILOT (November 30, 2026), docs v1.4

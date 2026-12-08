@@ -9,6 +9,7 @@ import { Button, Chips, Field, Input } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, API_URL, ApiError } from "@/lib/api";
 import { FORM_LABEL, GRADE_LABEL, fmtKg } from "@/lib/receipt";
+import { getSession } from "@/lib/session";
 import type { CoffeeForm, Grade, Stream } from "@/lib/types";
 
 type Stage = "collection_batch" | "washing_lot" | "dry_mill_lot" | "export_container";
@@ -383,7 +384,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
 
   async function download(pack: Pack) {
     // fetched with the session token, then handed to the browser as a file
-    const token = JSON.parse(localStorage.getItem("mwanyi.session") ?? "{}").token as string | undefined;
+    const token = getSession()?.token;
     const res = await fetch(`${API_URL}/v1/lots/packs/${pack.id}/download`, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) {
       setRefused({ what: "The pack was not downloaded.", why: "The pack could not be downloaded.", next: "Check the network, then press Download again." });

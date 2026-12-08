@@ -1,7 +1,7 @@
 import { api, ApiError } from "./api";
 import { db } from "./db";
 import { getSession } from "./session";
-import type { Consent, Farmer, OutboxOp, PlantingSession, Plot, PriceRow, Receipt, SellReadyPing } from "./types";
+import type { Consent, Farmer, OutboxOp, PhotoOp, PlantingSession, Plot, PriceRow, Receipt, SellReadyPing } from "./types";
 
 const BATCH = 25;
 const PULL_CURSOR = "pullCursor";
@@ -12,7 +12,12 @@ interface PushResult {
   id: string | null;
   status: "created" | "updated" | "duplicate" | "rejected";
   errors: string[];
+  warnings?: string[];
+  data?: { receipt_code?: string };
 }
+
+/** How many times a photo upload is tried before the photo is given up and the reason shown. */
+const PHOTO_TRIES = 20;
 
 /** camelCase on the phone, snake_case on the wire. GeoJSON keeps its own key names. */
 export function toSnake(v: unknown): unknown {
@@ -95,6 +100,9 @@ export function toWire(op: OutboxOp, extra: { consent?: Consent; photoKey?: stri
       const p = op.payload as SellReadyPing;
       return { type: "sell_ready_ping", id: p.id, farmer_id: p.farmerId, coffee_form: p.coffeeForm, estimated_kg: r2(p.estimatedKg) };
     }
+    case "photo":
+      // built in buildWire: it needs the uploaded key and, for planting, the stored session
+      throw new Error("photo ops are built by buildWire");
   }
 }
 
@@ -105,39 +113,80 @@ function consentWire(c: Consent) {
   };
 }
 
-/** Upload a stored photo to its signed URL. Returns the object key, or null if it cannot be uploaded now. */
-async function uploadPhoto(blobId: string, kind: "sample" | "planting"): Promise<string | null> {
+type Upload = { key: string } | { wait: string };
+
+/**
+ * Upload a stored photo to its signed URL. A failure never loses the photo: it stays on the
+ * phone and its own outbox op tries again on the next sync.
+ */
+async function uploadPhoto(blobId: string, kind: PhotoOp["kind"]): Promise<Upload> {
   const d = db();
   const photo = await d.photos.get(blobId);
-  if (!photo) return null;
-  if (photo.uploadedKey) return photo.uploadedKey;
+  if (!photo) return { wait: "photo missing on this phone" };
+  if (photo.uploadedKey) return { key: photo.uploadedKey };
   try {
     const { key, url } = await api<{ key: string; url: string }>("/v1/sync/upload-url", { method: "POST", json: { kind, content_type: "image/jpeg" } });
     const put = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo.blob });
-    if (!put.ok) return null;
+    if (!put.ok) return { wait: `photo upload failed (${put.status})` };
     await d.photos.update(blobId, { uploadedKey: key });
-    return key;
-  } catch {
-    // No object storage configured, or no network. The record still syncs; the photo stays on the phone.
-    return null;
+    return { key };
+  } catch (e) {
+    return { wait: e instanceof ApiError ? e.message : "photo upload failed, no network" };
   }
 }
 
-async function buildWire(op: OutboxOp): Promise<Record<string, unknown>> {
+/** The key of a photo that is already uploaded, without touching the network. */
+async function uploadedKey(blobId: string | null): Promise<string | null> {
+  return blobId ? ((await db().photos.get(blobId))?.uploadedKey ?? null) : null;
+}
+
+/**
+ * The wire op for an outbox op, or `{ wait }` when it cannot be sent yet.
+ * Records go without waiting for their photo. The photo follows as its own op, so a slow
+ * or failed upload never holds back a receipt.
+ */
+async function buildWire(op: OutboxOp): Promise<Record<string, unknown> | { wait: string }> {
   const d = db();
-  if (op.type === "farmer") {
-    const consent = (await d.consents.where("farmerId").equals(op.id).toArray()).find((c) => c.granted);
-    return toWire(op, { consent });
+  switch (op.type) {
+    case "farmer": {
+      const consent = (await d.consents.where("farmerId").equals(op.id).toArray()).find((c) => c.granted);
+      return toWire(op, { consent });
+    }
+    case "receipt":
+      return toWire(op, { photoKey: await uploadedKey((op.payload as Receipt).photoBlobId) });
+    case "planting_session":
+      return toWire(op, { photoKey: await uploadedKey((op.payload as PlantingSession).photoBlobId) });
+    case "photo": {
+      const p = op.payload as PhotoOp;
+      const up = await uploadPhoto(p.blobId, p.kind);
+      if ("wait" in up) return up;
+      if (p.kind === "sample") return { type: "intake_photo", id: p.recordId, sample_photo_key: up.key };
+      // A planting session sent again with its key: the server fills in a missing image key.
+      const s = await d.plantingSessions.get(p.recordId);
+      if (!s) return { wait: "planting session missing on this phone" };
+      return toWire({ ...op, type: "planting_session", id: s.id, payload: s }, { photoKey: up.key });
+    }
+    default:
+      return toWire(op);
   }
-  if (op.type === "receipt") {
-    const blobId = (op.payload as Receipt).photoBlobId;
-    return toWire(op, { photoKey: blobId ? await uploadPhoto(blobId, "sample") : null });
+}
+
+/** After the server accepts a record, queue its photo if the photo did not go with it. */
+async function queuePhoto(op: OutboxOp, wire: Record<string, unknown>): Promise<void> {
+  const blobId = op.type === "receipt" ? (op.payload as Receipt).photoBlobId
+    : op.type === "planting_session" ? (op.payload as PlantingSession).photoBlobId : null;
+  const sentKey = op.type === "receipt" ? wire.sample_photo_key : wire.image_key;
+  if (!blobId || sentKey) return;
+  const payload: PhotoOp = { recordId: op.id, blobId, kind: op.type === "receipt" ? "sample" : "planting" };
+  await db().outbox.put({ id: `photo:${op.id}`, type: "photo", payload, createdAt: Date.now(), attempts: 0, lastError: null });
+}
+
+/** Keep the phone's copy of a receipt in step with the code the server gave it. */
+async function applyResult(op: OutboxOp, r: PushResult): Promise<void> {
+  const code = r.data?.receipt_code;
+  if (op.type === "receipt" && code && code !== (op.payload as Receipt).receiptCode) {
+    await db().receipts.update(op.id, { receiptCode: code });
   }
-  if (op.type === "planting_session") {
-    const blobId = (op.payload as PlantingSession).photoBlobId;
-    return toWire(op, { photoKey: blobId ? await uploadPhoto(blobId, "planting") : null });
-  }
-  return toWire(op);
 }
 
 export interface SyncOutcome {
@@ -145,7 +194,11 @@ export interface SyncOutcome {
   rejected: number;
   remaining: number;
   error: string | null;
+  /** Things the server changed or noted, such as a receipt code it had to renumber. */
+  warnings: string[];
 }
+
+export const SYNC_WARNINGS = "syncWarnings";
 
 let running: Promise<SyncOutcome> | null = null;
 
@@ -169,21 +222,41 @@ export const isRejected = (o: OutboxOp) => !!o.lastError?.startsWith("rejected:"
 
 async function run(): Promise<SyncOutcome> {
   const d = db();
-  const out: SyncOutcome = { pushed: 0, rejected: 0, remaining: 0, error: null };
+  const out: SyncOutcome = { pushed: 0, rejected: 0, remaining: 0, error: null, warnings: [] };
   if (!getSession()) return { ...out, remaining: await d.outbox.count(), error: "Sign in to sync." };
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { ...out, remaining: await d.outbox.count() };
 
+  // Ops that cannot go in this run (a photo that would not upload). Skipped until the next run.
+  const held = new Set<string>();
   try {
     for (;;) {
-      const ops = (await d.outbox.orderBy("createdAt").toArray()).filter((o) => !isRejected(o)).slice(0, BATCH);
-      if (ops.length === 0) break;
-      const wire = await Promise.all(ops.map(buildWire));
+      const candidates = (await d.outbox.orderBy("createdAt").toArray())
+        .filter((o) => !isRejected(o) && !held.has(o.id)).slice(0, BATCH);
+      if (candidates.length === 0) break;
+      // One at a time, so photo uploads do not compete for a weak connection.
+      const ops: OutboxOp[] = [];
+      const wire: Record<string, unknown>[] = [];
+      for (const op of candidates) {
+        const w = await buildWire(op);
+        if ("wait" in w && typeof w.wait === "string") {
+          held.add(op.id);
+          const attempts = op.attempts + 1;
+          const lastError = attempts >= PHOTO_TRIES ? `rejected: ${w.wait}. Tried ${attempts} times.` : w.wait;
+          await d.outbox.update(op.id, { attempts, lastError });
+          continue;
+        }
+        ops.push(op); wire.push(w);
+      }
+      if (ops.length === 0) continue;
       const res = await api<{ results: PushResult[] }>("/v1/sync/push", { method: "POST", json: { ops: wire } });
       let progressed = false;
       for (let i = 0; i < ops.length; i++) {
         const op = ops[i];
         const r = res.results.find((x) => x.index === i) ?? res.results.find((x) => x.id === op.id);
+        if (r?.warnings?.length) out.warnings.push(...r.warnings);
         if (r && r.status !== "rejected") {
+          await applyResult(op, r);
+          await queuePhoto(op, wire[i]);
           await d.outbox.delete(op.id); out.pushed++; progressed = true;
         } else if (r) {
           await d.outbox.update(op.id, { attempts: op.attempts + 1, lastError: `rejected: ${r.errors.join(" ") || "not accepted"}` });
@@ -193,6 +266,10 @@ async function run(): Promise<SyncOutcome> {
         }
       }
       if (!progressed) break; // nothing moved: stop and try again later instead of spinning
+    }
+    if (out.warnings.length) {
+      const old = ((await d.meta.get(SYNC_WARNINGS))?.value as string[] | undefined) ?? [];
+      await d.meta.put({ key: SYNC_WARNINGS, value: [...old, ...out.warnings].slice(-20) });
     }
     await pull();
     await d.meta.put({ key: "lastSyncAt", value: Date.now() });

@@ -23,7 +23,7 @@ The EU's deforestation regulation applies to large and medium EU operators from 
 | Item | Status |
 |------|--------|
 | Name | **Mwanyi Ai** (locked) |
-| Status | **LOCKED FOR 30-DAY PILOT**, docs v1.3 (December 8, 2026) |
+| Status | **LOCKED FOR 30-DAY PILOT**, docs v1.4 (December 9, 2026) |
 | Date Locked | November 30, 2026 |
 | Founding Team | JohnPaul, Noah, Eden Kiseka, Saidi |
 | Rollout | Uganda first. Further phases open on metrics. |
@@ -67,7 +67,7 @@ Sign-in needs the backend running. The web app sends the phone number to the API
 
 With no provider keys set, the API logs SMS to the console, uses a stub deforestation screener and returns placeholder AI results, so the whole flow can be exercised locally.
 
-The backend runs on Railway or Render in Docker, not on Cloudflare Workers, because Workers cannot load the Python geometry libraries.
+Everything is hosted on Cloudflare. The web app runs on Workers through `@opennextjs/cloudflare`. The backend runs as its Docker image in a Cloudflare Container, because the Python geometry libraries need CPython. The database is Supabase Postgres with PostGIS. See [docs/TECH_STACK.md](docs/TECH_STACK.md).
 
 ## Repository layout
 
