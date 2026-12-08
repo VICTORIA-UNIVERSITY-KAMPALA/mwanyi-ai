@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders_Stencil, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
+import type { ReactNode } from "react";
 import { PressMark } from "@/components/press";
 import "./globals.css";
 
@@ -44,7 +45,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// The children are typed by hand. Next's own LayoutProps type is generated into .next/ by a build or
+// by `next dev`, so a clean checkout (CI) that only type checks does not have it.
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${stencil.variable} ${schibsted.variable} ${martian.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
