@@ -7,7 +7,7 @@
  *
  * Bump VERSION on every deploy that changes the shell.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 // A network that accepts the request and then says nothing would hold the splash for ever.
 // After this long, a page we already have is shown instead.
 const NAV_TIMEOUT_MS = 4000;
@@ -17,7 +17,7 @@ function pageFromCache(req) {
 }
 const SHELL = `mwanyi-shell-${VERSION}`;
 const STATIC = `mwanyi-static-${VERSION}`;
-const ROUTES = ["/", "/login", "/intake", "/farmers", "/farmers/new", "/planting", "/market-board", "/dashboard", "/lots", "/admin"];
+const ROUTES = ["/", "/login", "/field", "/intake", "/farmers", "/farmers/new", "/planting", "/market-board", "/dashboard", "/lots", "/admin"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -1,43 +1,55 @@
 # Mwanyi Ai — Tech Stack
 
-**Version 1.3.** December 8, 2026: weather, training data and hardware rows added to the stack table. Version 1.1 was amended after the loophole review. References like (T5) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). The canonical schema is the migration in `backend/migrations/`. The SQL below is a copy for reading.
+**Version 1.4.** December 9, 2026: hosting moved to Cloudflare (web app on Workers, API in a Cloudflare Container), database named as Supabase Postgres with PostGIS, monitoring and email rows added, and rows that described unbuilt work marked as planned. Version 1.3 (December 8) added the weather, training data and hardware rows. Version 1.1 was amended after the loophole review. References like (T5) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). The canonical schema is the migration in `backend/migrations/`. The SQL below is a copy for reading.
 
 ## Architecture Overview
 
 Monorepo with two apps (root `package.json` scripts delegate to each):
-- `frontend` — Next.js frontend (PWA, deployed on Vercel)
-- `backend` — FastAPI backend (Python, Docker, deployed on Railway or Render)
+- `frontend`: Next.js PWA, deployed to Cloudflare Workers with the `@opennextjs/cloudflare` adapter
+- `backend`: FastAPI, deployed as a Docker image in a Cloudflare Container behind a small Worker
 
-**Why not Cloudflare Workers for the API:** Workers cannot load Python C-extensions (`Shapely`, `PyProj`) needed for geometry validation. This decision stands. (T4)
+**Hosting is Cloudflare (v1.4).** The web app, the API, file storage (R2), DNS and the CDN sit on one Cloudflare account. Containers need the Workers Paid plan ($5 a month). They scale to zero and are billed per 10 ms of running time.
 
-**Region:** API and database run in the same EU region. Latency from Uganda is acceptable for a sync-based app, and the region is named in the data processing agreements. (T4)
+**Why a Container and not a Python Worker for the API:** Python Workers run FastAPI, but they run Pyodide, not CPython. Pyodide builds of `PyProj` lag behind, and SQLAlchemy with psycopg over a Worker socket is untested for us. A Container runs `backend/Dockerfile` unchanged, with Shapely, PyProj and Alembic. If the geometry checks later move into PostGIS (`ST_IsValid`, `ST_Area(geography)`), the API loses its PyProj dependency and a Worker port becomes possible. (T4)
+
+**Why not Cloudflare D1:** D1 is SQLite. It has no PostGIS and no row-level security, and both carry the plot geometry and the tenant isolation.
+
+**Database: Supabase Postgres, EU region, Pro plan.** Supabase provides PostGIS and row-level security, so the schema below and the `app.org_id` policies carry over unchanged. The API connects with the direct connection string as a non-owner role and does not use the Supabase JavaScript client or Supabase Auth: auth stays in our API (phone OTP). The free plan pauses idle projects and has no backups, so the pilot runs on Pro. Point-in-time recovery is a paid add-on: decide before go-live and test a restore either way. (T2, T4)
+
+**Region:** the API container and the database run as close to each other as possible, with the database in an EU region. Latency from Uganda is acceptable for a sync-based app. The region is named in the data processing agreements, and the transfer out of Uganda is covered in the PDPO registration. (T4)
+
+**Cold starts:** a container that has gone to sleep takes time to wake. Measure it before the pilot. The outbox retries a failed sync, so a slow first request costs time but loses nothing.
 
 ## Stack
 
 | Layer | Technology | Notes |
 |-------|-----------|-------|
-| **Frontend** | Next.js 16 (App Router) + React 19 + Tailwind CSS 4 + shadcn/ui | "14+" in v1.0. Scaffolded on the current stable line. Tailwind 4 keeps design tokens in CSS (`@theme`), not `tailwind.config.ts`. |
+| **Frontend** | Next.js 16 (App Router) + React 19 + Tailwind CSS 4 + Motion | "14+" in v1.0. Tailwind 4 keeps design tokens in CSS (`@theme`), not `tailwind.config.ts`. shadcn/ui is not used: form controls are our own (`src/components/ui.tsx`). The signed-in app is client-rendered and works offline. |
+| **Web hosting** | Cloudflare Workers via `@opennextjs/cloudflare` | The adapter supports Next.js 16, the App Router, Partial Prerendering and `'use cache'`, so `cacheComponents` stays on. Replaces Vercel. |
 | **PWA** | Hand-written service worker (`frontend/public/sw.js`) | Caches the app shell and static files. Chosen during the build because the Next.js 16 scaffold builds with Turbopack and Serwist's Next plugin is webpack-based. Revisit Serwist when precache manifests are needed. `next-pwa` is unmaintained. (T5) |
 | **Offline storage** | Dexie.js (IndexedDB) | Local tables plus a **sync outbox**. Client-generated UUIDv7 IDs. |
 | **Sync** | Outbox flush on app open, `online` event, timer, and Background Sync where available | Background Sync alone is Chromium-only. (T5) |
 | **Plot capture** | Geolocation API, drawn on canvas | No tiles needed in the field. (T6) |
-| **Maps (review)** | MapLibre GL + PMTiles basemap | Replaces Mapbox, which has no web offline mode. Satellite imagery online at HQ only. (T6) |
-| **Backend API** | FastAPI + SQLAlchemy 2 + psycopg 3 | Shapely and PyProj for validation. GeoPandas removed. (T4) |
-| **Database** | PostgreSQL 16+ with PostGIS, managed, with point-in-time recovery | Row-level security for tenant isolation. A restore is tested before go-live. (T2, T4) |
-| **Migrations** | Alembic in `backend` | The only source of schema truth. (T10) |
-| **Cache** | Redis | OTP challenges, rate limits. In-memory fallback in development. |
+| **Maps (review)** | MapLibre GL + PMTiles basemap (planned, not built) | Replaces Mapbox, which has no web offline mode. PMTiles can be served from R2. Satellite imagery online at HQ only. (T6) |
+| **Backend API** | FastAPI + SQLAlchemy 2 + psycopg 3, in a Cloudflare Container | Shapely and PyProj for validation. GeoPandas removed. (T4) |
+| **Database** | Supabase Postgres 16+ with PostGIS, EU region, Pro plan | Row-level security for tenant isolation. Point-in-time recovery decided before go-live. A restore is tested before go-live. (T2, T4) |
+| **Migrations** | Alembic in `backend` | The only source of schema truth. Run against Supabase from CI or a release step, never from the Supabase dashboard. (T10) |
+| **Cache** | Redis (host not chosen) | OTP challenges, rate limits. The API falls back to memory when `REDIS_URL` is empty, which is unsafe once more than one container runs. Pick a managed Redis reachable from the container before scaling past one instance. |
 | **File storage** | Cloudflare R2, private bucket | Signed URLs only. (S1) |
 | **Auth** | Phone OTP by SMS, 30-day device session, local PIN for offline unlock | (T5) |
 | **SMS** | Africa's Talking, behind a provider interface | Sender ID applied for on day 1. (T3) |
 | **WhatsApp, inbound SMS, USSD** | Deferred to after the pilot | (T3) |
 | **Deforestation screening** | FAO Whisp API, behind a provider interface | Risk screening with stored evidence. (T7) |
-| **API contract** | OpenAPI from FastAPI, TypeScript types generated into `frontend` | (T10) |
+| **API contract** | OpenAPI from FastAPI. Generated TypeScript types planned (`openapi-typescript`) | Not built yet: `src/lib/api.ts` is a thin fetch wrapper and `src/lib/sync.ts` maps the wire format by hand. (T10) |
 | **Payments** | MTN Mobile Money / Airtel Money (Phase 2+) | Signed, idempotent callbacks when built. |
 | **Weather (post-pilot)** | Provider not chosen, behind an interface | UNMA 10-day agromet bulletins and seasonal outlooks, plus a gridded forecast for the plot centroid. Cached on the phone with a timestamp. |
 | **Vision training data (post-pilot)** | Public coffee leaf sets (RoCoLe, JMuBEN, a Ugandan smartphone set), then our own agronomist-labelled field photos | Licences checked before use. No farmer name or phone in training data. See [FEATURES.md](FEATURES.md#training-data-for-the-plant--cherry-doctor-v13). |
 | **Hardware** | None in the pilot | Bluetooth scales and moisture meters only when a paying customer asks. |
-| **Analytics** | Plausible or PostHog | No farmer PII in events. |
-| **CI** | GitHub Actions | Lint, type-check, tests for both apps. |
+| **Error tracking** | Sentry (planned) | Web and API. Scrub phone numbers, names and national IDs before sending. |
+| **Uptime** | UptimeRobot, free plan (planned) | Checks the API health route and the public price board. |
+| **Email** | Resend (planned, HQ only) | Evidence packs and HQ notices. Farmers get SMS, never email. |
+| **Analytics** | None in the pilot | PostHog or Plausible may come later for the HQ dashboard only. Never in the farmer-facing app, and no farmer PII in events. |
+| **CI** | GitHub Actions | Lint, type-check, tests and build for the web app. Ruff, Alembic up and down, and pytest against PostGIS for the API. |
 
 ## AI Engine Allocation (T8)
 
@@ -387,7 +399,8 @@ CREATE TABLE audit_log (
 
 - `POST /v1/sync/push` takes a batch of typed operations, each with its client UUIDv7. The server upserts by ID and returns a per-item result. Replays are harmless.
 - `GET /v1/sync/pull?since=` returns farmers, plots and prices changed since the cursor.
-- Photos upload separately to a signed URL, then the record is patched with the object key.
+- Records sync without waiting for their photo. The photo is its own outbox op: it uploads to a signed URL, then an `intake_photo` op (or the planting session sent again) attaches the object key. A failed upload stays queued on the phone and is retried on each sync. After 20 failed tries it is marked refused with the reason, and the photo is still kept on the phone.
+- The push response carries `warnings` (for example a receipt code the server had to change because of a collision). The app shows them to the agent.
 - Server-side effects on first insert of a receipt: set `eudr_stream`, queue the SMS, queue the AI scan.
 
 ## Environment Variables
@@ -418,11 +431,16 @@ SMS_CALLBACK_TOKEN=
 SCREENING_PROVIDER=stub     # stub | whisp
 WHISP_API_KEY=
 
-S3_ENDPOINT=
+S3_ENDPOINT=                # https://<account_id>.r2.cloudflarestorage.com
 S3_BUCKET=
 S3_ACCESS_KEY=
 S3_SECRET_KEY=
+
+SENTRY_DSN=                 # planned
+RESEND_API_KEY=             # planned
 ```
+
+`DATABASE_URL` is the Supabase direct connection string for the API's non-owner role. Secrets live in the Cloudflare dashboard (Worker secrets and container environment), never in `wrangler` config files in the repository.
 
 ## Third-Party Integrations
 
@@ -431,7 +449,12 @@ S3_SECRET_KEY=
 | Africa's Talking | SMS: OTP, receipts | P0. Sender ID lead time two to three weeks. |
 | FAO Whisp | Deforestation risk screening | P0 |
 | Gemini | Vision and text | P0 for defect scan, P1 for Plant Doctor |
-| Cloudflare R2 | Photos and evidence packs | P0 |
+| Cloudflare Workers and Containers | Web app and API hosting, DNS, CDN | P0 |
+| Cloudflare R2 | Photos and evidence packs | P0. `S3Storage` is not yet tested against R2. |
+| Supabase | Postgres with PostGIS | P0 |
+| Sentry | Error tracking | P0 |
+| UptimeRobot | Uptime checks | P0 |
+| Resend | HQ email | P2 |
 | MAAIF | Indicative prices (manual entry), registration numbers | P1 |
 | Claude | Ledger ingestion | P2 |
 | WhatsApp (Meta Cloud API or reseller) | Farmer messaging | P2 |
@@ -439,4 +462,4 @@ S3_SECRET_KEY=
 
 ## Pilot cost drivers (P9)
 
-The v1.0 figure of $460 a month was not itemized and is an estimate. The lines that move it: Vercel and API hosting, managed Postgres with recovery, SMS volume (about two messages per delivery plus OTPs), the sender ID fee per network, AI calls per photo, and R2 storage. Measure in Week 2 and replace the estimate.
+The v1.0 figure of $460 a month was not itemized and is an estimate. The lines that move it: the Cloudflare Workers Paid plan and container time, Supabase Pro and point-in-time recovery if chosen, SMS volume (about two messages per delivery plus OTPs), the sender ID fee per network, AI calls per photo, and R2 storage. Measure in Week 2 and replace the estimate.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
@@ -47,6 +47,10 @@ export default function IntakePage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<IntakeField, string>>>({});
   const [saved, setSaved] = useState<Receipt | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // A ref, not state: a second tap in the same frame must see the lock before React re-renders.
+  const saving = useRef(false);
 
   const matches = useLiveQuery(async () => {
     const q = query.trim().toLowerCase();
@@ -72,6 +76,7 @@ export default function IntakePage() {
   const total = useMemo(() => (netKg > 0 && unit >= 0 ? totalUgx(netKg, unit) : null), [netKg, unit]);
 
   async function save() {
+    if (saving.current) return;
     const errs = intakeFieldErrors({
       grossKg: num(gross), netKg, moisturePct: moisture.trim() ? num(moisture) : null,
       deductionReason: reason, unitPriceUgx: price.trim() ? unit : null,
@@ -83,6 +88,20 @@ export default function IntakePage() {
       requestAnimationFrame(() => document.getElementById(first)?.focus());
       return;
     }
+    saving.current = true;
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await writeReceipt();
+    } catch {
+      setSaveError("The receipt was not saved. Try again. If it keeps failing, the phone may be out of storage.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function writeReceipt() {
     const id = uuidv7();
     let photoBlobId: string | null = null;
     if (photo) { photoBlobId = id; await storePhoto(id, photo); }
@@ -100,7 +119,7 @@ export default function IntakePage() {
 
   function next() {
     setSaved(null); setFarmerId(null); setQuery(""); setPlotId(""); setGross(""); setNet("");
-    setReason(""); setMoisture(""); setPrice(""); setPhoto(null); setErrors({});
+    setReason(""); setMoisture(""); setPrice(""); setPhoto(null); setErrors({}); setSaveError(null);
   }
 
   /** Marks a field as wrong and points the screen reader at its message. */
@@ -342,8 +361,20 @@ export default function IntakePage() {
             {errorCount === 1 ? "1 field needs fixing. It is marked." : `${errorCount} fields need fixing. They are marked.`}
           </p>
         )}
-        <button type="submit" className="panel panel-priority min-h-24 flex-1 items-center justify-center border-0 text-center">
-          <span className="font-display text-[40px] leading-none sm:text-[56px]">Save receipt</span>
+        {saveError && (
+          <p role="alert" className="panel panel-refused still m-4 mb-0 !flex-none !p-3 font-medium sm:m-7 sm:mb-0">{saveError}</p>
+        )}
+        <button
+          type="submit" disabled={busy} aria-busy={busy}
+          className="panel panel-priority min-h-24 flex-1 items-center justify-center gap-3 border-0 text-center disabled:cursor-wait"
+        >
+          {busy && (
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="animate-spin motion-reduce:animate-none">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.5" />
+              <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          )}
+          <span className="font-display text-[40px] leading-none sm:text-[56px]">{busy ? "Saving" : "Save receipt"}</span>
         </button>
       </section>
     </form>

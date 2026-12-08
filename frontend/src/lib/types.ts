@@ -94,7 +94,14 @@ export interface PriceRow {
   validDate: string;
 }
 
-export type OpType = "farmer" | "consent" | "plot" | "receipt" | "planting_session" | "sell_ready_ping";
+export type OpType = "farmer" | "consent" | "plot" | "receipt" | "planting_session" | "sell_ready_ping" | "photo";
+
+/** Payload of a "photo" op: a photo still to upload and attach to a record the server already has. */
+export interface PhotoOp {
+  recordId: string;
+  blobId: string;
+  kind: "sample" | "planting";
+}
 
 export interface OutboxOp {
   id: string; // the record's own id: one op per record, so replays are idempotent

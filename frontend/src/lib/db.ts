@@ -54,7 +54,10 @@ export function db(): MwanyiDB {
   return _db;
 }
 
-const TABLE: Record<OpType, "farmers" | "consents" | "plots" | "receipts" | "plantingSessions" | "pings"> = {
+/** Ops that save a record of their own. A "photo" op is queued by sync, never saved here. */
+type RecordOp = Exclude<OpType, "photo">;
+
+const TABLE: Record<RecordOp, "farmers" | "consents" | "plots" | "receipts" | "plantingSessions" | "pings"> = {
   farmer: "farmers",
   consent: "consents",
   plot: "plots",
@@ -64,7 +67,7 @@ const TABLE: Record<OpType, "farmers" | "consents" | "plots" | "receipts" | "pla
 };
 
 /** Save a record and queue it for sync, atomically. */
-export async function saveAndQueue<T extends { id: string }>(type: OpType, record: T): Promise<void> {
+export async function saveAndQueue<T extends { id: string }>(type: RecordOp, record: T): Promise<void> {
   const d = db();
   const table = d[TABLE[type]] as unknown as Table<T, string>;
   await d.transaction("rw", table, d.outbox, async () => {
@@ -74,7 +77,7 @@ export async function saveAndQueue<T extends { id: string }>(type: OpType, recor
 }
 
 /** Save several records of different kinds in one transaction (farmer + consent + plot at registration). */
-export async function saveManyAndQueue(items: { type: OpType; record: { id: string } }[]): Promise<void> {
+export async function saveManyAndQueue(items: { type: RecordOp; record: { id: string } }[]): Promise<void> {
   const d = db();
   await d.transaction("rw", [d.farmers, d.consents, d.plots, d.receipts, d.plantingSessions, d.pings, d.outbox], async () => {
     let t = Date.now();

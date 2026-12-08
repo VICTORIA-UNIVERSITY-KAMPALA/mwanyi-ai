@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import clsx from "clsx";
 import { db, requestPersistence } from "@/lib/db";
 import { t, type StringKey } from "@/lib/i18n";
-import { checkPin, clearSession, getSession, hubFor, isLocked, shellNavFor, type NavItem } from "@/lib/session";
-import { isRejected, startAutoSync, syncNow } from "@/lib/sync";
+import { checkPin, clearSession, getStoredSession, hasPin, hubFor, isExpired, isLocked, shellNavFor, type NavItem } from "@/lib/session";
+import { SYNC_WARNINGS, isRejected, startAutoSync, syncNow } from "@/lib/sync";
 import type { Session } from "@/lib/types";
 import { Label, StateGlyph, type State } from "./hub";
 import { handover, SplashVeil } from "./splash";
@@ -26,7 +26,7 @@ function subscribeSession(cb: () => void) {
 let cached: { raw: string | null; value: Session | null } = { raw: null, value: null };
 function readSession(): Session | null {
   const raw = localStorage.getItem("mwanyi.session");
-  if (raw !== cached.raw) cached = { raw, value: getSession() };
+  if (raw !== cached.raw) cached = { raw, value: getStoredSession() };
   return cached.value;
 }
 export function useSession(): Session | null | undefined {
@@ -64,10 +64,22 @@ const SYNC_TEXT: Record<State, string> = {
 function SyncStatus({ className }: { className?: string }) {
   const online = useOnline();
   const { waiting, rejected } = useOutbox();
+  const session = useSession();
   const [busy, setBusy] = useState(false);
+  const signedOut = !!session && isExpired(session);
 
   let text: string;
   let state: State;
+  if (online && signedOut) {
+    // The records stay on the phone. They go as soon as the agent signs in again.
+    return (
+      <div className={clsx("flex min-w-0 items-center gap-2 text-[13px] font-medium", SYNC_TEXT.waiting, className)} aria-live="polite">
+        <StateGlyph state="waiting" />
+        <span className="num truncate">{waiting ? `${waiting} ${t("sync.waiting")}. ` : ""}Sign in again to send.</span>
+        <Link href="/login" className="min-h-11 shrink-0 px-1 leading-[44px] underline underline-offset-4 hover:no-underline">Sign in</Link>
+      </div>
+    );
+  }
   if (!online) { text = waiting ? `${waiting} ${t("sync.waiting")}. No network.` : "No network. Saved on this phone."; state = "waiting"; }
   else if (rejected) { text = `${rejected} ${t("sync.rejected")}`; state = "refused"; }
   else if (waiting) { text = `${waiting} ${t("sync.waiting")}`; state = "waiting"; }
@@ -86,6 +98,28 @@ function SyncStatus({ className }: { className?: string }) {
           {busy ? "Sending" : t("sync.now")}
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * What the server changed or noted while syncing, such as a receipt code it had to renumber.
+ * The agent may have told a farmer the old code, so this stays until it is read and dismissed.
+ */
+function SyncWarnings() {
+  const warnings = useLiveQuery(async () => ((await db().meta.get(SYNC_WARNINGS))?.value as string[] | undefined) ?? [], []);
+  if (!warnings?.length) return null;
+  return (
+    <div role="status" className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-warning-subtle px-3 py-2 text-[13px] text-warning-on-subtle sm:px-7">
+      <ul className="flex min-w-0 flex-col gap-0.5">
+        {warnings.map((w, i) => <li key={`${i}-${w}`}>{w}</li>)}
+      </ul>
+      <button
+        className="min-h-11 shrink-0 px-1 font-medium underline underline-offset-4 hover:no-underline"
+        onClick={() => void db().meta.delete(SYNC_WARNINGS)}
+      >
+        Dismiss
+      </button>
     </div>
   );
 }
@@ -231,7 +265,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (session === null) router.replace("/login");
+    // An expired session stays usable offline only behind a PIN. Without one, sign in again.
+    if (session === null || (session && isExpired(session) && !hasPin())) router.replace("/login");
   }, [session, router]);
 
   useEffect(() => {
@@ -252,7 +287,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const veil = boot.splash ? <SplashVeil leaving={!!session} continued={boot.handed} /> : null;
   if (!session) return veil;
-  if (!unlocked && isLocked()) return <>{veil}<PinGate session={session} onUnlock={() => setUnlocked(true)} /></>;
+  if (isExpired(session) && !hasPin()) return veil;
+  if (!unlocked && (isLocked() || isExpired(session))) return <>{veil}<PinGate session={session} onUnlock={() => setUnlocked(true)} /></>;
 
   const { left, right, more } = shellNavFor(session.role);
   const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -286,6 +322,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="hidden lg:inline">{session.fullName}</span>
         </button>
       </header>
+      <SyncWarnings />
 
       <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto outline-none">{children}</main>
 
