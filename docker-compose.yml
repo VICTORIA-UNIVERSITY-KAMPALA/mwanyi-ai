@@ -8,7 +8,7 @@
 # Two database roles, on purpose:
 #   mwanyi_owner  owns the schema and runs migrations (it is the container's superuser)
 #   mwanyi_app    plain role the API connects as, so row-level security applies
-# mwanyi_app is created by apps/api/scripts/init-db.sql the first time the
+# mwanyi_app is created by backend/scripts/init-db.sql the first time the
 # volume is initialised. If you already have a volume, run that file by hand
 # or `docker compose down -v` first.
 
@@ -23,7 +23,7 @@ services:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
-      - ./apps/api/scripts/init-db.sql:/docker-entrypoint-initdb.d/20-mwanyi-app-role.sql:ro
+      - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/20-mwanyi-app-role.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mwanyi_owner -d mwanyi"]
       interval: 5s
@@ -43,7 +43,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: backend/Dockerfile
     env_file:
       - path: .env
         required: false

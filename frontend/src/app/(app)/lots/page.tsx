@@ -1,0 +1,747 @@
+"use client";
+
+import clsx from "clsx";
+import { useCallback, useState, type ReactNode } from "react";
+import { useSession } from "@/components/app-shell";
+import { Hub, Label, Panel, StateTag } from "@/components/hub";
+import { CopyButton, HoldFill, useHold } from "@/components/confirm";
+import { Button, Chips, Field, Input } from "@/components/ui";
+import { useLoad } from "@/lib/hooks";
+import { api, API_URL, ApiError } from "@/lib/api";
+import { FORM_LABEL, GRADE_LABEL, fmtKg } from "@/lib/receipt";
+import type { CoffeeForm, Grade, Stream } from "@/lib/types";
+
+type Stage = "collection_batch" | "washing_lot" | "dry_mill_lot" | "export_container";
+const STAGE_LABEL: Record<Stage, string> = {
+  collection_batch: "Collection batch", washing_lot: "Washing lot", dry_mill_lot: "Dry mill lot", export_container: "Export lot",
+};
+const STREAM_LABEL: Record<Stream, string> = { eudr_segregated: "EU segregated", conventional: "Conventional" };
+const STATUS_LABEL: Record<Lot["status"], string> = { open: "Open", closed: "Closed", shipped: "Shipped" };
+
+interface Lot {
+  id: string; lot_code: string; stage: Stage; coffee_form: CoffeeForm; eudr_stream: Stream;
+  input_weight_kg: string; output_weight_kg: string | null; status: "open" | "closed" | "shipped";
+  outturn?: { flagged: boolean; reasons: string[] } | null;
+}
+interface ReceiptRow {
+  id: string; receipt_code: string; coffee_form: CoffeeForm; net_weight_kg: string; allocated_kg: string;
+  eudr_stream: Stream; clerk_grade: Grade; ai_disagreement: boolean;
+}
+interface Pack { id: string; plot_count: number; total_weight_kg: string; manifest_sha256: string; issued_at: string; share_expires_at: string | null }
+
+/** A refusal always says what happened, why, and what to do next. */
+interface Refusal { what: string; why: string; next: string }
+
+const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+
+const big = "text-[30px] leading-[1.05] sm:text-[38px]";
+const figure = "num font-mono text-[21px] font-medium tracking-tight sm:text-[28px]";
+const quiet = "min-h-11 self-start !px-0 underline underline-offset-4";
+// A form screen is a plain grid of panels and it never scrolls. Each form sets its own rows:
+// equal rows on a wide window, and on a phone rows as tall as their content with the save panel taking the rest.
+const formGrid = "full grid min-h-0 flex-1 sm:grid-cols-2";
+// On a phone the panels are tighter, so the whole form and its save button stay on one page.
+const cell = "panel -ml-px -mt-px !justify-start gap-3 max-sm:!gap-2 max-sm:!py-3";
+// A side panel on a phone is small, so its lines sit closer together.
+const side = "max-sm:!gap-1";
+
+function StreamTag({ stream }: { stream: Stream }) {
+  return stream === "eudr_segregated"
+    ? <StateTag state="proven">EU segregated</StateTag>
+    : <StateTag state="neutral">Conventional</StateTag>;
+}
+
+/** Stands in for a figure the server has not sent yet, so no false number is ever shown. */
+function Dash() {
+  return <><span aria-hidden="true">&ndash;</span><span className="sr-only">Loading</span></>;
+}
+
+/** The diagonal arrow that marks a panel as pressable. It uses the hub's own arrow classes. */
+function Go({ end = false }: { end?: boolean }) {
+  return (
+    <svg
+      width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"
+      className={clsx("panel-arrow", end && "panel-arrow-end")}
+    >
+      <path d="M4 14L14 4M6 4h8v8" />
+    </svg>
+  );
+}
+
+function RefusedBlock({ refusal, children }: { refusal: Refusal; children?: ReactNode }) {
+  return (
+    <div role="alert" className="panel panel-refused w-full !flex-none !justify-start gap-1.5 !p-3 text-left">
+      <span className="self-start"><StateTag state="refused">Refused</StateTag></span>
+      <p className="font-semibold">{refusal.what}</p>
+      <p>{refusal.why}</p>
+      <p>{refusal.next}</p>
+      {children}
+    </div>
+  );
+}
+
+interface Step {
+  label: string;
+  figure?: ReactNode;
+  note?: string;
+  tone?: "default" | "current" | "attention";
+}
+
+const FRAME: Record<NonNullable<Step["tone"]>, string> = {
+  default: "border border-border",
+  current: "border border-foreground bg-card",
+  attention: "panel-attention",
+};
+
+/**
+ * Lineage: farm receipts, collection batches, dry mill lots, export lot, left to right.
+ * Only the frame of each step leans. The words inside stay upright, because text is never slanted.
+ * The row turns into two pairs when its own box is narrow, so a label never spills out of its step.
+ * It is not drawn on a phone. It stays in place above the list instead of scrolling with it, and a
+ * phone centre panel cannot hold both. The side panels and the tags carry the same facts there.
+ */
+function Lineage({ steps }: { steps: Step[] }) {
+  return (
+    <div className="@container w-full flex-none px-2 max-sm:hidden">
+      <ol aria-label="Lineage, from farm to export" className="grid grid-cols-2 gap-y-2 @lg:grid-cols-4">
+        {steps.map((s) => (
+          <li
+            key={s.label} aria-current={s.tone === "current" || undefined}
+            className="relative -ml-px flex min-h-[76px] flex-col justify-between gap-1 px-4 py-2.5"
+          >
+            <span aria-hidden="true" className={clsx("absolute inset-0 -skew-x-12", FRAME[s.tone ?? "default"])} />
+            <Label className={clsx("relative", s.tone === "attention" && "!text-waiting", s.tone === "current" && "!text-foreground")}>{s.label}</Label>
+            {s.figure != null && <span className="num relative font-mono text-[18px] font-medium leading-none">{s.figure}</span>}
+            {s.note && <span className="relative text-sm">{s.note}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * Segregated lot tracking. This screen is online only: lots are built at the station or
+ * mill, where there is network, and the server must check every allocation under lock.
+ * The server refuses to put conventional coffee into a segregated lot. The refusal
+ * reason is shown as it comes back.
+ *
+ * Five states, each one full page: the list, a new lot, one lot, closing it, its evidence pack.
+ */
+export default function LotsPage() {
+  const session = useSession();
+  const canExport = session?.role === "org_admin" || session?.role === "exporter_manager";
+  const [lots, setLots] = useState<Lot[] | null>(null);
+  const [open, setOpen] = useState<Lot | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+
+  const load = useCallback(async () => {
+    try { setLots(await api<Lot[]>("/v1/lots")); setError(null); }
+    catch (e) { setError(errText(e)); }
+  }, []);
+  useLoad(load);
+
+  if (open) return <LotDetail lotId={open.id} canExport={!!canExport} onBack={() => { setOpen(null); setNote(""); void load(); }} />;
+  if (creating) {
+    return (
+      <NewLot
+        onBack={() => setCreating(false)}
+        onCreated={() => { setCreating(false); setNote("Lot created. It is in the list."); void load(); }}
+      />
+    );
+  }
+
+  // Every figure is counted from the server's answer. Until it comes, the panels show a dash.
+  const count = (f: (l: Lot) => boolean) => lots?.filter(f).length ?? 0;
+  const flaggedAt = (s: Stage) => !!lots?.some((l) => l.stage === s && l.outturn?.flagged);
+  const openCount = count((l) => l.status === "open");
+  const closedCount = count((l) => l.status === "closed");
+  const shippedCount = count((l) => l.status === "shipped");
+  const eu = lots?.filter((l) => l.eudr_stream === "eudr_segregated") ?? [];
+  const euKg = eu.reduce((s, l) => s + Number(l.input_weight_kg), 0);
+  const conventional = count((l) => l.eudr_stream === "conventional");
+  const flagged = count((l) => !!l.outturn?.flagged);
+  const washing = count((l) => l.stage === "washing_lot");
+  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+  const stageStep = (label: string, stage: Stage, extra?: string): Step => ({
+    label, figure: count((l) => l.stage === stage),
+    note: flaggedAt(stage) ? "Check the out-turn" : extra,
+    tone: flaggedAt(stage) ? "attention" : "default",
+  });
+  const steps: Step[] = [
+    { label: "Farm receipts", note: "Added inside a lot" },
+    stageStep("Collection batches", "collection_batch", washing > 0 ? `and ${washing} ${plural(washing, "washing lot", "washing lots")}` : undefined),
+    stageStep("Dry mill lots", "dry_mill_lot"),
+    stageStep("Export lots", "export_container"),
+  ];
+
+  return (
+    // On a phone the centre takes three parts in five, so the list has room to scroll.
+    <Hub>
+      <title>Lots | Mwanyi Ai</title>
+      <Panel centre className="!justify-start gap-3">
+        <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+          <h1 className="text-[36px] leading-none sm:text-[48px]">Lots</h1>
+          {lots && lots.length > 0 && <Label><span className="num">{lots.length}</span> {plural(lots.length, "lot", "lots")}</Label>}
+        </div>
+
+        {error && (
+          <RefusedBlock refusal={{ what: "The lots could not be loaded.", why: error, next: "Check the network, then try again." }}>
+            <Button className="self-start" onClick={() => void load()}>Try again</Button>
+          </RefusedBlock>
+        )}
+
+        {lots === null && !error && (
+          // Holding blocks keep the list's place while the server answers.
+          <div aria-hidden="true" className="flex w-full flex-col gap-px">
+            <div className="h-14 bg-muted" /><div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+          </div>
+        )}
+
+        {lots && lots.length > 0 && (
+          // Only the list scrolls, inside the panel. The lineage stays in place above it.
+          <>
+          <Lineage steps={steps} />
+          <div role="region" aria-label="Lot list" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
+            <ul className="flex flex-col">
+              {lots.map((l) => (
+                <li key={l.id}>
+                  <button
+                    type="button" onClick={() => setOpen(l)}
+                    className="flex min-h-14 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-border py-2.5 text-left hover:bg-accent"
+                  >
+                    <span className="min-w-0">
+                      <span className="num block break-all font-mono font-medium underline underline-offset-4">{l.lot_code}</span>
+                      <span className="block text-sm">{STAGE_LABEL[l.stage]}, {FORM_LABEL[l.coffee_form].toLowerCase()}. {STATUS_LABEL[l.status]}</span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      {l.outturn?.flagged && <StateTag state="waiting">Check out-turn</StateTag>}
+                      <StreamTag stream={l.eudr_stream} />
+                      <span className="num font-mono">
+                        {fmtKg(Number(l.input_weight_kg))} in{l.output_weight_kg ? `, ${fmtKg(Number(l.output_weight_kg))} out` : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          </>
+        )}
+
+        {/* Always on the page, so a screen reader hears each change. */}
+        <p role="status" className={lots?.length === 0 ? undefined : "text-muted-foreground"}>
+          {lots === null && !error ? "Loading"
+            : lots?.length === 0 ? "No lots yet. Make a collection batch to group today's receipts."
+            : note}
+        </p>
+      </Panel>
+
+      <button type="button" onClick={() => { setNote(""); setCreating(true); }} className="panel panel-priority text-left hover:bg-primary-hover">
+        <Label>Group receipts</Label>
+        <span className={`font-display ${big}`}>New lot</span>
+        <Go />
+      </button>
+
+      <Panel end>
+        <Label>Open now</Label>
+        <h2 className={`${figure} !font-mono`}>{lots ? `${openCount} open` : <Dash />}</h2>
+        <span className="num text-muted-foreground">{lots ? `${closedCount} closed, ${shippedCount} shipped` : ""}</span>
+      </Panel>
+
+      <Panel tone={eu.length > 0 ? "proven" : "default"}>
+        <Label className={eu.length > 0 ? "!text-proven" : undefined}>EU segregated</Label>
+        <h2 className={`${figure} !font-mono`}>{lots ? `${eu.length} ${plural(eu.length, "lot", "lots")}` : <Dash />}</h2>
+        <span className="text-muted-foreground">{lots ? <><span className="num font-mono">{fmtKg(euKg)}</span> went in</> : ""}</span>
+      </Panel>
+
+      {flagged > 0 ? (
+        <Panel end tone="attention">
+          <Label className="!text-waiting">To check</Label>
+          <h2 className={`${figure} !font-mono`}>{flagged} out-turn</h2>
+          <span>Weight out is not what was expected. Open the lot.</span>
+        </Panel>
+      ) : (
+        <Panel end>
+          <Label>Conventional</Label>
+          <h2 className={`${figure} !font-mono`}>{lots ? `${conventional} ${plural(conventional, "lot", "lots")}` : <Dash />}</h2>
+          <span className="text-muted-foreground">{lots ? "Kept apart from EU lots" : ""}</span>
+        </Panel>
+      )}
+    </Hub>
+  );
+}
+
+function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => void }) {
+  const [stage, setStage] = useState<Stage>("collection_batch");
+  const [form, setForm] = useState<CoffeeForm>("red_cherry");
+  const [stream, setStream] = useState<Stream>("eudr_segregated");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      aria-label="New lot"
+      className={`${formGrid} max-sm:grid-rows-[auto_auto_auto_minmax(min-content,1fr)] sm:grid-rows-2`}
+      onSubmit={async (e) => {
+        e.preventDefault(); setBusy(true); setErrors([]);
+        try { await api("/v1/lots", { method: "POST", json: { stage, coffee_form: form, eudr_stream: stream } }); onCreated(); }
+        catch (err) { setErrors([errText(err)]); }
+        finally { setBusy(false); }
+      }}
+    >
+      <title>New lot | Mwanyi Ai</title>
+      <section className={cell}>
+        <div className="flex w-full items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <Label>New lot. Stage</Label>
+            <h1 className="text-[28px] leading-[1.05] sm:text-[34px]">What kind of lot?</h1>
+          </div>
+          <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={onBack}>Back to lots</Button>
+        </div>
+        <Chips label="Stage" value={stage} options={STAGE_LABEL} onChange={setStage} />
+        {/* The helper lines are for a wide window only. A phone page has no room for them. */}
+        <p className="text-sm text-muted-foreground max-sm:hidden">A collection batch groups the day&apos;s receipts.</p>
+      </section>
+
+      <section className={`${cell} bg-stone`}>
+        <Label>Coffee form</Label>
+        <Chips label="Coffee form" value={form} options={FORM_LABEL} onChange={setForm} />
+        <p className="text-sm text-muted-foreground max-sm:hidden">Kiboko is cherry dried whole.</p>
+      </section>
+
+      <section className={`${cell} bg-stone`}>
+        <Label>Stream</Label>
+        <Chips label="Stream" value={stream} options={STREAM_LABEL} onChange={setStream} />
+        {/* The segregation rule stays on every size. On a phone it gives way only while a refusal is shown, so the save button stays on the page. */}
+        <p className={clsx("text-sm", errors.length > 0 && "max-sm:hidden")}>
+          A segregated lot takes only mapped, low-risk plots with consent, or other segregated lots. It cannot be made segregated later.
+        </p>
+      </section>
+
+      {/* Save is the last panel, under the thumb. */}
+      <section className="panel -ml-px -mt-px !p-0">
+        {errors.length > 0 && (
+          <div className="m-4 mb-0 sm:m-7 sm:mb-0">
+            <RefusedBlock refusal={{ what: "The lot was not made.", why: errors.join(" "), next: "Change what the message names, then try again." }} />
+          </div>
+        )}
+        <button
+          type="submit" disabled={busy}
+          className="panel panel-priority min-h-[72px] flex-1 items-center justify-center border-0 text-center sm:min-h-24"
+        >
+          <span className="font-display text-[40px] leading-none sm:text-[56px]">{busy ? "Making the lot" : "Create lot"}</span>
+        </button>
+      </section>
+    </form>
+  );
+}
+
+function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boolean; onBack: () => void }) {
+  const [lot, setLot] = useState<Lot | null>(null);
+  const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
+  const [packs, setPacks] = useState<Pack[]>([]);
+  const [refused, setRefused] = useState<Refusal | null>(null);
+  const [note, setNote] = useState("");
+  const [view, setView] = useState<"lot" | "close" | "pack">("lot");
+  const [output, setOutput] = useState("");
+  const [share, setShare] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [l, r, p] = await Promise.all([
+        api<Lot>(`/v1/lots/${lotId}`),
+        api<ReceiptRow[]>("/v1/intake?unallocated=true&limit=100"),
+        api<Pack[]>(`/v1/lots/${lotId}/evidence-packs`),
+      ]);
+      setLot(l); setReceipts(r); setPacks(p);
+    } catch (e) {
+      setRefused({ what: "This lot could not be loaded.", why: errText(e), next: "Check the network, then try again." });
+    }
+  }, [lotId]);
+  useLoad(load);
+
+  /** Runs one action, then reads the lot again. It answers true only when the server accepted the action. */
+  async function act(fn: () => Promise<unknown>, onRefused: Omit<Refusal, "why">, done: string): Promise<boolean> {
+    setBusy(true); setRefused(null); setNote("");
+    try { await fn(); }
+    catch (e) { setRefused({ ...onRefused, why: errText(e) }); setBusy(false); return false; }
+    setNote(done);
+    await load();
+    setBusy(false);
+    return true;
+  }
+
+  const hold = useHold(() => void act(
+    () => api(`/v1/lots/${lotId}/evidence-pack`, { method: "POST" }),
+    { what: "The pack was not issued.", next: "Fix what the message names, then issue again." },
+    "Evidence pack issued.",
+  ), { off: busy });
+
+  async function download(pack: Pack) {
+    // fetched with the session token, then handed to the browser as a file
+    const token = JSON.parse(localStorage.getItem("mwanyi.session") ?? "{}").token as string | undefined;
+    const res = await fetch(`${API_URL}/v1/lots/packs/${pack.id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) {
+      setRefused({ what: "The pack was not downloaded.", why: "The pack could not be downloaded.", next: "Check the network, then press Download again." });
+      return;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url; a.download = `${lot?.lot_code ?? "lot"}-evidence-pack.zip`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const go = (v: typeof view) => { setRefused(null); setNote(""); setView(v); };
+
+  /* ---- The lot has not come back yet: hold every place, show no figure ---- */
+  if (!lot) {
+    return (
+      <Hub>
+        <title>Lot | Mwanyi Ai</title>
+        <Panel centre className="!justify-start gap-3">
+          <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
+          <h1 className="text-[36px] leading-none sm:text-[48px]">Lot</h1>
+          {refused ? (
+            <RefusedBlock refusal={refused}>
+              <Button className="self-start" onClick={() => { setRefused(null); void load(); }}>Try again</Button>
+            </RefusedBlock>
+          ) : (
+            <>
+              <div aria-hidden="true" className="flex w-full flex-col gap-px">
+                <div className="h-14 bg-muted" /><div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+              </div>
+              <p role="status" className="text-muted-foreground">Loading</p>
+            </>
+          )}
+        </Panel>
+        <Panel><Label>Next step</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
+        <Panel end><Label>Went in</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
+        <Panel><Label>Evidence pack</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
+        <Panel end><Label>Receipts waiting</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
+      </Hub>
+    );
+  }
+
+  const segregated = lot.eudr_stream === "eudr_segregated";
+  const inKg = fmtKg(Number(lot.input_weight_kg));
+  const outKg = lot.output_weight_kg ? fmtKg(Number(lot.output_weight_kg)) : null;
+  const flagged = !!lot.outturn?.flagged;
+  const stamp = (iso: string) => new Date(iso).toLocaleString();
+
+  /* ---- Close the lot: one field, one action ---- */
+  if (view === "close") {
+    const ready = Number(output) > 0;
+    return (
+      <form
+        noValidate aria-label={`Close lot ${lot.lot_code}`}
+        className={`${formGrid} max-sm:grid-rows-[auto_minmax(min-content,1fr)] sm:grid-rows-1`}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!ready || busy) return;
+          const ok = await act(
+            () => api(`/v1/lots/${lot.id}/close`, { method: "POST", json: { output_weight_kg: Number(output).toFixed(2) } }),
+            // The server gives the reason. The next step does not guess the cause, so it can never contradict it.
+            { what: "The lot was not closed.", next: "Nothing was changed. Do what the message says, then try again." },
+            "Lot closed.",
+          );
+          if (ok) setView("lot");
+        }}
+      >
+        <title>{`Close lot ${lot.lot_code} | Mwanyi Ai`}</title>
+        <section className={cell}>
+          <div className="flex w-full items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label>Close lot <span className="num break-all">{lot.lot_code}</span></Label>
+              <h1 className="text-[28px] leading-[1.05] sm:text-[34px]">What does it weigh now?</h1>
+            </div>
+            <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={() => go("lot")}>Back to lot</Button>
+          </div>
+          <div className="w-full max-w-64">
+            <Field label="Weight after processing, kg" htmlFor="out" hint="Cannot be more than what went in.">
+              <Input
+                id="out" autoFocus inputMode="decimal" className="num font-mono text-lg" value={output} aria-describedby="out-hint"
+                onChange={(e) => setOutput(e.target.value)}
+              />
+            </Field>
+          </div>
+          <p className="flex flex-col"><Label>Went in</Label><span className={figure}>{inKg}</span></p>
+        </section>
+
+        <section className="panel -ml-px -mt-px !p-0">
+          {refused && <div className="m-4 mb-0 sm:m-7 sm:mb-0"><RefusedBlock refusal={refused} /></div>}
+          {/* A button that cannot be pressed is dashed and says why. */}
+          <button
+            type="submit" disabled={!ready || busy}
+            className={clsx(
+              "panel min-h-[72px] flex-1 items-center justify-center text-center sm:min-h-24",
+              ready ? "panel-priority border-0" : "m-4 border-dashed border-input sm:m-7",
+            )}
+          >
+            <span className="font-display text-[32px] leading-none sm:text-[48px]">
+              {busy ? "Closing the lot" : ready ? "Close lot" : "Type the weight to close"}
+            </span>
+          </button>
+        </section>
+      </form>
+    );
+  }
+
+  /* ---- The evidence pack: issue it, download it, make a buyer link ---- */
+  if (view === "pack") {
+    const latest = packs.reduce<Pack | null>((a, p) => (!a || p.issued_at > a.issued_at ? p : a), null);
+    return (
+      <Hub>
+        <title>{`Evidence pack ${lot.lot_code} | Mwanyi Ai`}</title>
+        <Panel centre className="!justify-start gap-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-3">
+            <Button variant="ghost" className={quiet} onClick={() => go("lot")}>Back to lot</Button>
+            <Label><span className="num break-all">{lot.lot_code}</span></Label>
+          </div>
+          <h1 className="text-[36px] leading-none sm:text-[48px]">Evidence pack</h1>
+          <p>Your EU buyer files the due diligence statement. This pack is the evidence they need for it.</p>
+
+          {refused && <RefusedBlock refusal={refused} />}
+          {share && (
+            <div className="panel panel-proven w-full !flex-none !justify-start gap-1.5 !p-3">
+              <span className="self-start"><StateTag state="proven">Buyer link made</StateTag></span>
+              <p>Valid <span className="num font-mono">14</span> days. It is shown once, so copy it now.</p>
+              <p className="num break-all font-mono text-sm">{share}</p>
+              <CopyButton text={share} label="Copy link" className="self-start" />
+            </div>
+          )}
+
+          {packs.length > 0 && (
+            <div role="region" aria-label="Issued packs" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
+              <ul className="flex flex-col">
+                {packs.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-2.5">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="num font-mono font-medium">{stamp(p.issued_at)}</span>
+                      <span className="num font-mono text-sm">{p.plot_count} {p.plot_count === 1 ? "plot" : "plots"}, {fmtKg(Number(p.total_weight_kg))}</span>
+                      <span className="num font-mono text-[12px] text-muted-foreground" title={p.manifest_sha256}>sha256 {p.manifest_sha256.slice(0, 12)}</span>
+                    </span>
+                    <span className="flex flex-wrap gap-2">
+                      <Button onClick={() => void download(p)}>Download</Button>
+                      {canExport && (
+                        <Button disabled={busy} onClick={() => act(async () => {
+                          const s = await api<{ token: string }>(`/v1/lots/packs/${p.id}/share`, { method: "POST", json: { expires_in_days: 14 } });
+                          setShare(`${window.location.origin}/share/${s.token}`);
+                        }, { what: "The buyer link was not made.", next: "Check the network, then try again." }, "Buyer link made. Copy it now.")}>Create buyer link</Button>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <p role="status" className={packs.length === 0 && !note ? undefined : "text-muted-foreground"}>
+            {note || (packs.length === 0 ? "No pack has been issued for this lot yet." : "")}
+          </p>
+        </Panel>
+
+        {canExport ? (
+          // Issuing a pack proves something, so this is the one action that may be filled with verdigris.
+          // A pack cannot be changed once issued, so it takes a held press, not a tap.
+          <button
+            type="button" disabled={busy} {...hold.handlers}
+            className="panel touch-manipulation select-none border-proven bg-proven text-left text-background [--muted-foreground:var(--background)] [-webkit-touch-callout:none] disabled:border-dashed"
+          >
+            <HoldFill holding={hold.holding} ms={hold.ms} />
+            <Label>{hold.letGo ? "Keep holding to issue" : "Proves this lot. Cannot be changed after."}</Label>
+            <span className={`font-display ${big}`}>{busy ? "Working" : "Hold to issue"}</span>
+            <Go />
+          </button>
+        ) : (
+          <Panel>
+            <Label>Issue pack</Label>
+            <h2 className="text-[22px] leading-[1.1] sm:text-[28px]">Not your role</h2>
+            <span>An exporter manager or admin issues the pack.</span>
+          </Panel>
+        )}
+
+        <Panel end>
+          <Label>This lot</Label>
+          <h2 className={`${figure} !font-mono`}>{outKg ?? inKg}</h2>
+          <StreamTag stream={lot.eudr_stream} />
+        </Panel>
+
+        <Panel>
+          <Label>In the pack</Label>
+          <h2 className="text-[22px] leading-[1.1] sm:text-[28px]">Four proofs</h2>
+          <span className="text-sm">Plot geolocation, chain of custody, screening report and legality answers, with checksums.</span>
+        </Panel>
+
+        <Panel end tone={latest ? "proven" : "default"}>
+          <Label className={latest ? "!text-proven" : undefined}>Last issued</Label>
+          {latest ? (
+            <>
+              <h2 className="num !font-mono text-[15px] font-medium sm:text-[18px]">{stamp(latest.issued_at)}</h2>
+              <span className="num break-all font-mono text-[12px]" title={latest.manifest_sha256}>sha256 {latest.manifest_sha256.slice(0, 12)}</span>
+            </>
+          ) : (
+            <>
+              <h2 className="text-[22px] leading-[1.1] sm:text-[28px]">Not yet</h2>
+              <span className="text-muted-foreground">No pack issued</span>
+            </>
+          )}
+        </Panel>
+      </Hub>
+    );
+  }
+
+  /* ---- One lot: where it sits in the chain, and what can go into it ---- */
+  const at = lot.stage === "export_container" ? 3 : lot.stage === "dry_mill_lot" ? 2 : 1;
+  const here = (i: number, label: string): Step => (
+    i === at
+      ? { label: i === 1 && lot.stage === "washing_lot" ? "Washing lot" : label, note: flagged ? "This lot. Check the out-turn" : "This lot", tone: flagged ? "attention" : "current" }
+      : { label }
+  );
+  const waiting = receipts.length;
+  const differ = receipts.filter((r) => r.ai_disagreement).length;
+  const canAdd = lot.status === "open";
+  const steps: Step[] = [
+    // The server sends at most 100 waiting receipts, so 100 means "100 or more".
+    { label: "Farm receipts", figure: waiting >= 100 ? "100+" : waiting, note: "not yet in a lot" },
+    here(1, "Collection batches"), here(2, "Dry mill lots"), here(3, "Export lot"),
+  ];
+
+  return (
+    <Hub>
+      <title>{`Lot ${lot.lot_code} | Mwanyi Ai`}</title>
+      <Panel centre className="!justify-start gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-3">
+          <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
+          <Label>{STAGE_LABEL[lot.stage]}, {FORM_LABEL[lot.coffee_form]}</Label>
+        </div>
+        <h1 className="num break-all !font-mono text-[28px] font-medium leading-none tracking-tight sm:text-[clamp(28px,3.2vw,52px)]">{lot.lot_code}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <StreamTag stream={lot.eudr_stream} />
+          {flagged && <StateTag state="waiting">Check out-turn</StateTag>}
+          <span className="font-semibold">{STATUS_LABEL[lot.status]}</span>
+        </div>
+
+        {/* The whole out-turn reason is read here, where there is room. The side panel carries only a short word. */}
+        {flagged && (
+          <div className="panel panel-attention w-full !flex-none !justify-start gap-1 !p-3 text-left text-sm">
+            <p className="font-semibold">
+              {outKg && <><span className="num font-mono">{outKg}</span> out of <span className="num font-mono">{inKg}</span> in. </>}
+              Out-turn is outside the expected range.
+            </p>
+            {!!lot.outturn?.reasons.length && <p>{lot.outturn.reasons.join(" ")}</p>}
+          </div>
+        )}
+
+        {refused && <RefusedBlock refusal={refused} />}
+
+        <Lineage steps={steps} />
+        {lot.status === "open" ? (
+          <>
+            <div className="flex-none">
+              <h2 className="text-[22px] leading-[1.1] sm:text-[28px]">Add deliveries</h2>
+              <p className="text-sm max-sm:hidden">Receipts with weight not yet in a lot.</p>
+            </div>
+            {receipts.length === 0 ? <p>Nothing is waiting.</p> : (
+              // Only the receipt list scrolls. A lot that takes no more deliveries has no scroll region at all.
+              <div role="region" aria-label="Receipts to add" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
+                <ul className="flex flex-col">
+                  {receipts.map((r) => {
+                    const left = Number(r.net_weight_kg) - Number(r.allocated_kg);
+                    return (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-border py-2.5">
+                        <span className="min-w-0">
+                          <span className="num block break-all font-mono font-medium">{r.receipt_code}</span>
+                          <span className="block text-sm">{FORM_LABEL[r.coffee_form]}, {GRADE_LABEL[r.clerk_grade]}</span>
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                          <StreamTag stream={r.eudr_stream} />
+                          {r.ai_disagreement && <StateTag state="waiting">AI estimate differs from grade</StateTag>}
+                          <span className="num font-mono">{fmtKg(left)}</span>
+                          <Button
+                            disabled={busy} aria-label={`Add ${r.receipt_code}`}
+                            onClick={() => act(
+                              () => api(`/v1/lots/${lot.id}/allocations`, { method: "POST", json: { source_receipt_id: r.id, weight_kg: left.toFixed(2) } }),
+                              // The server's reason already says where the receipt belongs. The next step does not guess the cause.
+                              { what: `${r.receipt_code} was not added to this lot.`, next: "Nothing was changed. Do what the message says, then try again." },
+                              `Added ${r.receipt_code}, ${fmtKg(left)}.`,
+                            )}
+                          >
+                            Add
+                          </Button>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </>
+        ) : (
+          <p>This lot is {STATUS_LABEL[lot.status].toLowerCase()}. No more deliveries can go into it.</p>
+        )}
+
+        <p role="status" className="text-muted-foreground">{note}</p>
+      </Panel>
+
+      {lot.status === "open" ? (
+        <button type="button" onClick={() => go("close")} className="panel panel-priority text-left hover:bg-primary-hover">
+          <Label>When all is added</Label>
+          <span className={`font-display ${big}`}>Close the lot</span>
+          <Go />
+        </button>
+      ) : (
+        <Panel>
+          <Label>Status</Label>
+          <h2 className={big}>{STATUS_LABEL[lot.status]}</h2>
+          <span className="text-muted-foreground max-sm:hidden">Nothing more can be added</span>
+        </Panel>
+      )}
+
+      {/* Each side panel is a label, one figure and one short line, so nothing is cut off on a phone. */}
+      <Panel end tone={flagged ? "attention" : "default"} className={side}>
+        <Label className={flagged ? "!text-waiting" : undefined}>{flagged ? "Check the out-turn" : "Weight"}</Label>
+        <h2 className={`${figure} !font-mono`}>{inKg} in</h2>
+        {outKg
+          ? <span className="text-sm"><span className="num font-mono">{outKg}</span> out</span>
+          : <span className="text-sm text-muted-foreground">Not weighed out yet</span>}
+      </Panel>
+
+      {segregated ? (
+        <button
+          type="button" onClick={() => go("pack")}
+          className={clsx("panel text-left hover:bg-accent", packs.length > 0 && "panel-proven")}
+        >
+          <Label className={packs.length > 0 ? "!text-proven" : undefined}>
+            <span className="num">{packs.length}</span> issued
+          </Label>
+          <span className={`font-display ${big}`}>Evidence pack</span>
+          <span className="text-muted-foreground max-sm:hidden">{canExport ? "Issue or download" : "Download"}</span>
+          <Go />
+        </button>
+      ) : (
+        <Panel className={side}>
+          <Label>Evidence pack</Label>
+          <h2 className="text-[22px] leading-[1.1] sm:text-[28px]">No pack</h2>
+          <span className="text-sm">EU segregated lots only</span>
+        </Panel>
+      )}
+
+      {/* A lot that is not open takes no receipts, so it does not ask for them and does not raise the attention tone. */}
+      <Panel end tone={canAdd && differ > 0 ? "attention" : "default"} className={side}>
+        <Label className={canAdd && differ > 0 ? "!text-waiting" : undefined}>Receipts waiting</Label>
+        <h2 className={`${figure} !font-mono`}>{waiting >= 100 ? "100+" : waiting} waiting</h2>
+        {!canAdd ? (
+          <span className="text-sm text-muted-foreground">This lot takes no more</span>
+        ) : differ > 0 ? (
+          <span className="text-sm"><span className="num font-mono">{differ}</span> {differ === 1 ? "AI estimate differs" : "AI estimates differ"}</span>
+        ) : (
+          <span className="text-sm text-muted-foreground">{waiting === 0 ? "Nothing is waiting" : "Add from the list"}</span>
+        )}
+      </Panel>
+    </Hub>
+  );
+}

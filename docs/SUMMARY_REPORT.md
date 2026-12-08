@@ -1,8 +1,8 @@
-# Mwanyi Ai — Summary Report
+# Mwanyi Ai: Summary Report
 
 **Date:** November 30, 2026
 **Branch:** `pilot/audit-brand-scaffold` (merged to `main` on November 30, 2026)
-**Covers:** the review of the locked plan, the fixes applied to the docs, the brand decisions, the rename from Kafeneio Ai, and what was built.
+**Covers:** the review of the locked plan, the fixes applied to the docs, the rename from Kafeneio Ai, and what was built.
 
 ## 1. Where things stand
 
@@ -11,7 +11,7 @@
 | Read and review of every doc | Done |
 | Loophole analysis | Done. 30 items in [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). |
 | Docs amended | Done. Plan, features, stack, roadmap, structure, user flows, README are at v1.1. |
-| Brand | Done. Chosen by the founder. Assets in [brand-assets/](brand-assets/). |
+| Brand | Being redesigned. The first brand was withdrawn in December 2026 and its assets removed. The web app runs on plain placeholder tokens until the new brand is ready. |
 | Rename to Mwanyi Ai | Done in docs, web and API. The local folder and the GitHub repository (`mwanyi-ai`) are renamed too. |
 | App scaffold | Built and unit-tested. **Not yet run end to end**: no database or phone was available in the build environment. |
 
@@ -34,16 +34,17 @@ Ten findings changed the plan. The full list with sources is in the analysis.
 
 Also fixed: no named deforestation data source (now FAO Whisp behind an interface, labelled risk screening), Mapbox with no offline mode (GPS trace on canvas, no tiles needed), missing EUDR legality pillar (checklist per farmer), no organization admin or importer persona (both added), duplicate migration locations, an unreachable container metric.
 
-## 3. Brand decisions
+## 3. Name and brand
 
-Decided by the founder during the work:
+The product was renamed from Kafeneio Ai to **Mwanyi Ai**, from the Luganda word for coffee. Domain: mwanyi.io.
 
-1. **Look:** chosen from five rendered directions. The four not chosen were deleted.
-2. **Symbol:** a coffee bean whose crease is one unit of a key pattern, a single unbroken line that stands for the chain of custody.
-3. **Wordmark:** a composition, not a line of type. One key line hooks above the M, runs over the name, and turns down to meet a square terracotta tile carrying "Ai".
-4. **Name:** changed from Kafeneio Ai to **Mwanyi Ai**, from the Luganda word for coffee. Domain: mwanyi.io. The look was kept and the Greek capitals line removed.
-5. **Color:** black glaze and stone neutrals with one accent, terracotta. Error red was moved to crimson so it cannot be mistaken for the accent. 20 text and control pairings pass WCAG AA in both light and dark.
-6. **Type:** GFS Didot for the wordmark and headings, Schibsted Grotesk for body and UI, Azeret Mono for figures. Each was checked from the font file for ŋ and Ŋ, Latin Extended-A and tabular figures. All are SIL OFL.
+The visual design was redone on 8 December 2026. The rules are in [frontend/DESIGN.md](../frontend/DESIGN.md).
+
+- **Palette:** cream ground and espresso ink, with milk panels and sand for quiet areas. Verdigris means proven, ochre means waiting, cherry means refused.
+- **Layout, "the branch":** each screen is an open cream ground with a line drawing of a coffee branch, and the content hangs from it. One filled espresso shape per screen marks the main thing to do. Card grids and split panels were rejected.
+- **Motion:** the Motion library (`motion/react`). Things arrive once, in under 300 ms. Nothing loops, and nothing moves when a person asks for less motion.
+- **Pictures:** line drawings only (branch, cherries, drying bed, hills, sack). Real photographs do not exist yet.
+- The logo and the fonts were still being changed on 8 December 2026, so they are not recorded here.
 
 Two things to know about the name ([NAME_CHECK.md](NAME_CHECK.md)):
 - "Mwanyi" is the ordinary word for coffee, so it is weak as a trademark on its own.
@@ -53,16 +54,18 @@ Not done: domain purchase, trademark search, social handles.
 
 ## 4. What was built
 
-### Backend (`apps/api`): FastAPI, SQLAlchemy 2, Alembic
+### Backend (`backend`): FastAPI, SQLAlchemy 2, Alembic
 - Migration with schema v2, row-level security on every tenant table, an append-only audit log, and immutable evidence packs.
 - Routes: OTP sign-in, sync push and pull, farmers and plots, intake, lots, evidence packs and share links, planting, market, admin.
 - Business rules as pure functions: geometry validation, stream assignment, segregation guard, remaining weight, out-turn bounds, evidence pack builder, SMS templates, AI with a deterministic fallback.
 - With no keys set it logs SMS, uses a stub screener and returns placeholder AI results.
 
-### Web (`apps/web`): Next.js 16, Tailwind 4, Dexie
+### Web (`frontend`): Next.js 16, Tailwind 4, Dexie, Motion
 - Works offline: farmer registration (consent first), walk-the-boundary plot capture with live GPS accuracy and area, intake with on-screen receipt code, plant photo queue.
 - Every write goes to its table and a sync outbox in one transaction. Operations carry client UUIDv7 IDs, so replays cannot create duplicates.
 - Online: dashboard with plot review queue, lots with allocation and evidence packs, admin, public price board, importer share page.
+- Public landing page at `/`, built as open scenes with line drawings. A signed-in person who opens `/` goes straight to the home screen for their role.
+- Sign-in needs the backend running (database in Docker, then the API; see the README Quick Start). Without it, only the public pages open.
 - Navigation by role, PIN unlock, service worker for the app shell, installable manifest.
 
 ### Mapped to the roadmap
@@ -90,8 +93,8 @@ Not done: domain purchase, trademark search, social handles.
 
 **Verified by running it**
 - API: 342 unit tests pass, 1 skipped (needs PostGIS). Linter clean.
-- Web: 24 unit tests pass. Type-check clean. Linter clean. Production build succeeds.
-- Brand: contrast report computed from the generated colors, zero failures. Logo files rendered and inspected.
+- Web: 26 unit tests pass. Type-check clean. Linter clean.
+- Public pages (`/`, `/market-board`, `/share/[token]`) measured in a browser at 375, 768 and 1280 px wide on 8 December 2026: no drawing touches text, no sideways scroll, text contrast at least 5.4 to 1, one main heading per page, every link and button at least 44 px, nothing moves under reduced motion. The backend was not running, so the price board was measured with no prices and the share page with example data.
 - Migration SQL: parsed with the Postgres parser. Syntax only.
 
 **Not verified. Treat as untested until someone runs it.**
@@ -108,7 +111,7 @@ Not done: domain purchase, trademark search, social handles.
 - No SMS delivery-report callback. No photo read URLs. Sync pull is not paginated.
 - No language other than English is reviewed, so the UI offers English only and Luganda receipts fall back to English.
 - The consent text is a draft and needs a lawyer.
-- Dark mode tokens exist. There is no switch.
+- No photographs yet. The pages use line drawings. The logo and fonts are still being changed.
 - Typed API client generation is not built.
 
 ## 6. Decisions waiting for the founders

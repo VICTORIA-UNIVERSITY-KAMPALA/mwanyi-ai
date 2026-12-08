@@ -1,0 +1,544 @@
+/*
+ * Styles for the public landing page only (src/app/page.tsx). Rules: frontend/DESIGN.md, "The public page".
+ * Colours, radii and durations are tokens from tokens.css. All class names start with "lp-" so nothing here
+ * reaches a signed-in screen.
+ *
+ * Speed: everything that moves here moves by transform or opacity only, which the browser can do without
+ * laying the page out again. There are no shadows, no blur and no filters.
+ */
+
+/* The gate's script swaps this for the page when a session is stored on the phone.
+   See components/landing/home-gate.tsx. */
+.lp-gate {
+  display: none;
+}
+
+.lp-page {
+  --lp-pad: 20px;
+  --lp-bar: 76px; /* the room the floating bar takes at the top of every screen */
+}
+@media (min-width: 960px) {
+  .lp-page {
+    --lp-pad: 56px;
+    --lp-bar: 96px;
+  }
+}
+html:has(.lp-page) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.lp-page) {
+    scroll-behavior: auto;
+  }
+}
+/* A link in the page stops with its screen at the top of the window. */
+.lp-page :target {
+  scroll-margin-top: 0;
+}
+
+/* ---- A screen. One window tall; everything it holds stays inside it. ---- */
+
+.lp-scene {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  gap: clamp(12px, 2.4vh, 28px);
+  overflow: clip;
+  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
+}
+
+/* Blocks of flat colour. Each sets its own text colour, so words on it always read. */
+.lp-green {
+  background-color: var(--proven);
+  color: #f6ecd9;
+}
+.lp-ink {
+  background-color: #241b15;
+  color: #f6ecd9;
+}
+.lp-sand {
+  background-color: var(--stone);
+  color: var(--foreground);
+}
+.lp-milk {
+  border: 1px solid var(--foreground);
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+/* Small capital label. */
+.lp-kicker {
+  font: 500 12px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The heading of a screen: stencil, centred, sized against the window's width and height together. */
+.lp-head {
+  text-align: center;
+  font-size: min(9.5vw, 11vh);
+  line-height: 0.92;
+}
+
+/* ---- The floating bar. Solid, so nothing passes through it. ---- */
+
+.lp-bar {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  z-index: 20;
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background-color: var(--card);
+  color: var(--foreground);
+  padding: 0 8px 0 16px;
+}
+@media (min-width: 960px) {
+  .lp-bar {
+    top: 16px;
+    right: var(--lp-pad);
+    left: var(--lp-pad);
+    height: 64px;
+    padding: 0 10px 0 22px;
+  }
+}
+
+/* ---- Buttons: 8 px corners, 48 px tall. ---- */
+
+.lp-btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  padding: 0 24px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--t-quick) var(--ease), scale var(--t-quick) var(--ease);
+}
+.lp-btn:active {
+  scale: 0.97;
+}
+.lp-btn-small {
+  min-height: 44px;
+  padding: 0 18px;
+}
+.lp-btn-filled {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.lp-btn-filled:hover {
+  background-color: var(--primary-hover);
+}
+.lp-btn-cream {
+  border-color: #f6ecd9;
+  background-color: #f6ecd9;
+  color: #241b15;
+}
+.lp-btn-cream:hover {
+  background-color: #fff8ec;
+}
+.lp-btn:focus-visible {
+  outline-offset: 3px;
+}
+.lp-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.lp-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ---- A record as a solid slip of paper. Words behind it never show through. ---- */
+
+.lp-slip {
+  border: 1px solid var(--foreground);
+  border-radius: var(--radius-panel);
+  background-color: var(--card);
+  color: var(--foreground);
+  padding: 20px;
+}
+/* The receipt already has its own edge; inside a slip it must not have two. */
+.lp-slip > .rounded-\(--radius-panel\) {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+/* ---- First screen: the branch across the top, the headline on the ground, a band of words at the foot. ---- */
+
+.lp-hero {
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+/* The branch keeps to the top of the window; its height is capped so it can never reach the headline. */
+.lp-hero-branch {
+  position: absolute;
+  top: calc(var(--lp-bar) - 10px);
+  right: -6%;
+  width: min(118%, 62vh);
+  rotate: -6deg;
+  pointer-events: none;
+}
+@media (min-width: 960px) {
+  .lp-hero-branch {
+    top: -2vh;
+    right: -5%;
+    width: min(60%, 86vh);
+  }
+}
+/* A slow sway, as if in a light wind. Transform only. */
+.lp-sway {
+  transform-origin: 100% 40%;
+  animation: lp-sway 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes lp-sway {
+  from { transform: rotate(-1.2deg); }
+  to { transform: rotate(1.4deg); }
+}
+.lp-hero-ground {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.4vh, 28px);
+}
+@media (min-width: 960px) {
+  .lp-hero-ground {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 48px;
+  }
+}
+.lp-hero-title {
+  max-width: 9ch;
+  font-size: clamp(44px, min(15vw, 9.5vh), 96px);
+  line-height: 0.9;
+}
+@media (min-width: 960px) {
+  .lp-hero-title {
+    font-size: clamp(64px, min(10.5vw, 19vh), 190px);
+  }
+}
+.lp-ticker {
+  margin: 0 calc(var(--lp-pad) * -1);
+  overflow: clip;
+  background-color: #241b15;
+  color: #f6ecd9;
+}
+.lp-ticker-track {
+  display: flex;
+  width: max-content;
+  padding: 10px 0 8px;
+  font-size: clamp(18px, 2.6vh, 26px);
+  line-height: 1;
+  animation: lp-run 40s linear infinite;
+  will-change: transform;
+}
+.lp-ticker-run {
+  display: flex;
+  flex: none;
+}
+.lp-ticker-word {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+/* A cherry between the phrases. */
+.lp-ticker-dot {
+  display: block;
+  width: 0.42em;
+  height: 0.42em;
+  margin: 0 0.9em;
+  border-radius: 50%;
+  background-color: #c8442b;
+}
+@keyframes lp-run {
+  to { transform: translateX(-50%); }
+}
+
+/* ---- The record flip: the screen holds still while four records pass through it. ---- */
+
+.lp-flip {
+  position: relative;
+}
+.lp-flip-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: clip;
+  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
+  transition: background-color var(--t-move) var(--ease), color var(--t-move) var(--ease);
+}
+.lp-flip-stage[data-tone="cream"] { background-color: var(--background); color: var(--foreground); }
+.lp-flip-stage[data-tone="sand"] { background-color: var(--stone); color: var(--foreground); }
+.lp-flip-stage[data-tone="green"] { background-color: var(--proven); color: #f6ecd9; }
+.lp-flip-stage[data-tone="ink"] { background-color: #241b15; color: #f6ecd9; }
+.lp-flip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lp-flip-stem {
+  display: flex;
+  align-items: center;
+}
+.lp-flip-stem i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transition: background-color var(--t-press) var(--ease);
+}
+.lp-flip-stem i + i {
+  margin-left: 26px;
+}
+/* The stem between two cherries. */
+.lp-flip-stem i + i::before {
+  content: "";
+  display: block;
+  width: 26px;
+  height: 1.5px;
+  margin: 4px 0 0 -27.5px;
+  background-color: currentColor;
+}
+.lp-flip-stem i[data-ripe] {
+  background-color: currentColor;
+}
+.lp-flip-top h2 {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+/* Word and record share the middle cell: the word behind, the record in front, both centred. */
+.lp-flip-word,
+.lp-flip-record {
+  grid-area: 2 / 1;
+  place-self: center;
+}
+.lp-flip-word {
+  font-size: min(31vw, 46vh);
+  line-height: 0.8;
+  white-space: nowrap;
+}
+.lp-flip-record {
+  z-index: 1;
+  width: min(88vw, 460px);
+}
+.lp-flip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 40px;
+  min-height: 7.5em;
+}
+
+/* ---- Four things hanging from one twig, each under a cherry and a leaf. ---- */
+
+.lp-twig {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: clamp(18px, 3.2vh, 44px) 0;
+}
+@media (min-width: 960px) {
+  .lp-twig {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.lp-hang {
+  position: relative;
+  border-top: 1.5px solid var(--foreground);
+  padding: 22px 12px 0;
+}
+@media (min-width: 960px) {
+  .lp-hang {
+    padding: 38px 24px 0;
+  }
+}
+.lp-hang::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 14px;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--foreground);
+  border-radius: 50%;
+  background-color: var(--background);
+}
+.lp-hang::after {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: 34px;
+  width: 26px;
+  height: 13px;
+  border-radius: 100% 0 100% 0;
+  background-color: var(--proven);
+}
+@media (min-width: 960px) {
+  .lp-hang::before { left: 24px; }
+  .lp-hang::after { left: 44px; }
+}
+.lp-hang-ripe::before {
+  border-color: var(--refused);
+  background-color: var(--refused);
+}
+.lp-hang-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (max-width: 959px) {
+  .lp-hang-body p:last-child {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
+/* The one filled leaf. */
+.lp-hang-ripe .lp-hang-body {
+  border-radius: var(--leaf);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  padding: clamp(14px, 2.4vh, 26px) clamp(14px, 1.6vw, 24px);
+}
+
+/* ---- The band of figures. ---- */
+
+.lp-figures {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 960px) {
+  .lp-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+.lp-figure {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: var(--radius-panel);
+  background-color: rgb(246 236 217 / 0.14);
+  padding: clamp(14px, 2.4vh, 28px) clamp(14px, 1.6vw, 24px);
+}
+.lp-figure dt {
+  font-size: min(24vw, 17vh);
+}
+@media (min-width: 960px) {
+  .lp-figure dt {
+    font-size: min(13vw, 30vh);
+  }
+}
+
+/* ---- Questions: a plain list, one open at a time. ---- */
+
+.lp-faq {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--foreground);
+}
+.lp-faq details {
+  border-top: 1px solid var(--foreground);
+}
+.lp-faq summary {
+  display: flex;
+  min-height: clamp(44px, 7.4vh, 64px);
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  list-style: none;
+}
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+/* The mark is a filled square that turns from plus to minus. */
+.lp-faq summary::after {
+  content: "+";
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font: 500 20px/1 var(--font-mono);
+}
+.lp-faq details[open] summary::after {
+  content: "\2212";
+}
+
+/* ---- The foot: the name as wide as the window. ---- */
+
+.lp-foot-name {
+  font-size: min(19.5vw, 34vh);
+  font-weight: 900;
+  line-height: 0.8;
+  text-align: center;
+  white-space: nowrap;
+}
+.lp-foot a:focus-visible,
+.lp-green a:focus-visible {
+  outline-color: #f6ecd9;
+}
+
+/* ---- Short windows: the records shrink before anything is cut. ---- */
+
+@media (max-height: 700px) {
+  .lp-flip-record {
+    zoom: 0.8;
+  }
+}
+@media (max-height: 560px) {
+  .lp-flip-record {
+    zoom: 0.64;
+  }
+}
+
+/* ---- Less motion: the words stand still, and nothing changes place. ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-move {
+    transform: none !important;
+  }
+  .lp-ticker-track,
+  .lp-sway {
+    animation: none;
+  }
+  .lp-btn {
+    transition: none;
+  }
+  .lp-flip-stage {
+    transition: none;
+  }
+}

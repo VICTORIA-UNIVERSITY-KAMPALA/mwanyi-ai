@@ -1,12 +1,12 @@
 # Mwanyi Ai — Tech Stack
 
-**Version 1.1.** Amended after the loophole review. References like (T5) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). The canonical schema is the migration in `apps/api/migrations/`. The SQL below is a copy for reading.
+**Version 1.1.** Amended after the loophole review. References like (T5) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md). The canonical schema is the migration in `backend/migrations/`. The SQL below is a copy for reading.
 
 ## Architecture Overview
 
 Monorepo with two apps (root `package.json` scripts delegate to each):
-- `apps/web` — Next.js frontend (PWA, deployed on Vercel)
-- `apps/api` — FastAPI backend (Python, Docker, deployed on Railway or Render)
+- `frontend` — Next.js frontend (PWA, deployed on Vercel)
+- `backend` — FastAPI backend (Python, Docker, deployed on Railway or Render)
 
 **Why not Cloudflare Workers for the API:** Workers cannot load Python C-extensions (`Shapely`, `PyProj`) needed for geometry validation. This decision stands. (T4)
 
@@ -17,21 +17,21 @@ Monorepo with two apps (root `package.json` scripts delegate to each):
 | Layer | Technology | Notes |
 |-------|-----------|-------|
 | **Frontend** | Next.js 16 (App Router) + React 19 + Tailwind CSS 4 + shadcn/ui | "14+" in v1.0. Scaffolded on the current stable line. Tailwind 4 keeps design tokens in CSS (`@theme`), not `tailwind.config.ts`. |
-| **PWA** | Hand-written service worker (`apps/web/public/sw.js`) | Caches the app shell and static files. Chosen during the build because the Next.js 16 scaffold builds with Turbopack and Serwist's Next plugin is webpack-based. Revisit Serwist when precache manifests are needed. `next-pwa` is unmaintained. (T5) |
+| **PWA** | Hand-written service worker (`frontend/public/sw.js`) | Caches the app shell and static files. Chosen during the build because the Next.js 16 scaffold builds with Turbopack and Serwist's Next plugin is webpack-based. Revisit Serwist when precache manifests are needed. `next-pwa` is unmaintained. (T5) |
 | **Offline storage** | Dexie.js (IndexedDB) | Local tables plus a **sync outbox**. Client-generated UUIDv7 IDs. |
 | **Sync** | Outbox flush on app open, `online` event, timer, and Background Sync where available | Background Sync alone is Chromium-only. (T5) |
 | **Plot capture** | Geolocation API, drawn on canvas | No tiles needed in the field. (T6) |
 | **Maps (review)** | MapLibre GL + PMTiles basemap | Replaces Mapbox, which has no web offline mode. Satellite imagery online at HQ only. (T6) |
 | **Backend API** | FastAPI + SQLAlchemy 2 + psycopg 3 | Shapely and PyProj for validation. GeoPandas removed. (T4) |
 | **Database** | PostgreSQL 16+ with PostGIS, managed, with point-in-time recovery | Row-level security for tenant isolation. A restore is tested before go-live. (T2, T4) |
-| **Migrations** | Alembic in `apps/api` | The only source of schema truth. (T10) |
+| **Migrations** | Alembic in `backend` | The only source of schema truth. (T10) |
 | **Cache** | Redis | OTP challenges, rate limits. In-memory fallback in development. |
 | **File storage** | Cloudflare R2, private bucket | Signed URLs only. (S1) |
 | **Auth** | Phone OTP by SMS, 30-day device session, local PIN for offline unlock | (T5) |
 | **SMS** | Africa's Talking, behind a provider interface | Sender ID applied for on day 1. (T3) |
 | **WhatsApp, inbound SMS, USSD** | Deferred to after the pilot | (T3) |
 | **Deforestation screening** | FAO Whisp API, behind a provider interface | Risk screening with stored evidence. (T7) |
-| **API contract** | OpenAPI from FastAPI, TypeScript types generated into `apps/web` | (T10) |
+| **API contract** | OpenAPI from FastAPI, TypeScript types generated into `frontend` | (T10) |
 | **Payments** | MTN Mobile Money / Airtel Money (Phase 2+) | Signed, idempotent callbacks when built. |
 | **Analytics** | Plausible or PostHog | No farmer PII in events. |
 | **CI** | GitHub Actions | Lint, type-check, tests for both apps. |

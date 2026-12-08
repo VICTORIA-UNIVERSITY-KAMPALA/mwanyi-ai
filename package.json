@@ -3,12 +3,12 @@
   "private": true,
   "description": "Mwanyi Ai: coffee intake, segregated lots and EUDR evidence packs.",
   "scripts": {
-    "dev:web": "npm run dev --prefix apps/web",
-    "build:web": "npm run build --prefix apps/web",
-    "test:web": "npm test --prefix apps/web",
-    "lint:web": "npm run lint --prefix apps/web",
-    "typecheck:web": "npm run typecheck --prefix apps/web",
-    "test:api": "cd apps/api && python -m pytest -q",
-    "lint:api": "cd apps/api && python -m ruff check ."
+    "dev:web": "npm run dev --prefix frontend",
+    "build:web": "npm run build --prefix frontend",
+    "test:web": "npm test --prefix frontend",
+    "lint:web": "npm run lint --prefix frontend",
+    "typecheck:web": "npm run typecheck --prefix frontend",
+    "test:api": "cd backend && python -m pytest -q",
+    "lint:api": "cd backend && python -m ruff check ."
   }
 }

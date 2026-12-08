@@ -1,0 +1,93 @@
+/* Mwanyi Ai tokens. Source of truth: frontend/DESIGN.md.
+   Cream and espresso neutrals, and three evidence colours: verdigris (proven), ochre (waiting), cherry (refused).
+   Colour is never decoration. Light is the default (field use in sunlight); .dark is espresso. */
+:root {
+  --background: #f6ecd9; /* cream */
+  --foreground: #241b15; /* espresso, used as ink */
+  --card: #fff8ec; /* milk */
+  --stone: #ece0c9; /* sand, a shade under cream, for depth */
+  --card-foreground: #241b15;
+  --popover: #fff8ec;
+  --popover-foreground: #241b15;
+  --primary: #241b15;
+  --primary-foreground: #f6ecd9;
+  --primary-hover: #3a2c22;
+  --primary-pressed: #140e0a;
+  --secondary: #6b5a4b;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: #54463a;
+  --muted: #efe3cc;
+  --muted-foreground: #6b5a4b; /* taupe */
+  --accent: #efe3cc;
+  --accent-foreground: #241b15;
+  --brand-text: #241b15;
+  --destructive: #a8361f; /* cherry */
+  --destructive-foreground: #ffffff;
+  --success: #17695c; /* verdigris */
+  --success-subtle: #d5e6d9;
+  --success-on-subtle: #0f4a41;
+  --warning: #e0b550; /* ochre, as a fill */
+  --warning-subtle: #f2e2b4;
+  --warning-on-subtle: #5a4208;
+  --danger-subtle: #f6d9cb;
+  --danger-on-subtle: #7a2413;
+  --border: #d9c9b4;
+  --input: #6b5a4b;
+  --ring: #17695c;
+  --chrome: #241b15;
+  --chrome-foreground: #f6ecd9;
+
+  /* Evidence colours as text or line on the current ground. */
+  --proven: #17695c;
+  --waiting: #7a5a0e;
+  --refused: #a8361f;
+
+  /* Shape and motion. */
+  --radius-panel: 10px; /* cards; 12px on wide screens, set in globals.css */
+  --leaf: 32px 8px 32px 8px; /* the leaf shape of the one filled panel; larger on wide screens */
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --t-quick: 120ms;
+  --t-press: 240ms;
+  --t-move: 480ms;
+  --t-reveal: 900ms;
+}
+
+.dark {
+  --background: #241b15;
+  --foreground: #f6ecd9;
+  --card: #30251d; /* roast */
+  --stone: #19120d;
+  --card-foreground: #f6ecd9;
+  --popover: #30251d;
+  --popover-foreground: #f6ecd9;
+  --primary: #f6ecd9;
+  --primary-foreground: #241b15;
+  --primary-hover: #fff8ec;
+  --primary-pressed: #d9c9b4;
+  --secondary: #c4b29c;
+  --secondary-foreground: #241b15;
+  --secondary-hover: #d9c9b4;
+  --muted: #30251d;
+  --muted-foreground: #c4b29c;
+  --accent: #3a2c22;
+  --accent-foreground: #f6ecd9;
+  --brand-text: #f6ecd9;
+  --destructive: #f08a6e;
+  --destructive-foreground: #241b15;
+  --success: #5fc2ae;
+  --success-subtle: #1c3a32;
+  --success-on-subtle: #9adccd;
+  --warning: #e0b550;
+  --warning-subtle: #40321a;
+  --warning-on-subtle: #ebcb7c;
+  --danger-subtle: #43231a;
+  --danger-on-subtle: #f5b19e;
+  --border: #4a3b2f;
+  --input: #c4b29c;
+  --ring: #5fc2ae;
+  --chrome: #30251d;
+  --chrome-foreground: #f6ecd9;
+  --proven: #5fc2ae;
+  --waiting: #e0b550;
+  --refused: #f08a6e;
+}

@@ -1,0 +1,248 @@
+import Link from "next/link";
+import { CoffeeBranch } from "@/components/illustrations";
+import { Logo } from "@/components/logo";
+import { Flip, type Stage } from "./flip";
+import { Arrive, InView, Settle, Word } from "./motion";
+import { Lot, Pack, Plot, Receipt } from "./story";
+
+/*
+ * The public landing page, top to bottom. Rules: frontend/DESIGN.md, "The public page".
+ * The layout is the product's own: the branch. An open cream ground, one drawn branch, words standing on the
+ * ground, and things hanging from a twig with a cherry and a leaf. The owner asked (8 Dec 2026) for the premium
+ * feel of the Framer template "Fizz" on top of that, not its layout: a floating bar, a band of moving words,
+ * a record that swaps as the page scrolls, one band of flat colour with big figures, and the name set huge at the foot.
+ * Every screen is one window tall and holds all of its own content.
+ */
+
+const plain = "inline-flex min-h-11 items-center font-medium no-underline underline-offset-8 hover:underline";
+
+/** The floating bar: logo, the parts of the page, and the one way in. It is solid, so nothing shows through it. */
+export function Bar() {
+  return (
+    <header className="lp-bar">
+      <Link href="/" aria-label="Mwanyi Ai, top of the page" className="inline-flex min-h-11 items-center no-underline">
+        <Logo size={20} />
+      </Link>
+      <nav aria-label="On this page" className="flex items-center gap-7 max-md:hidden">
+        <a href="#story" className={plain}>Records</a>
+        <a href="#hands" className={plain}>Who uses it</a>
+        <a href="#rules" className={plain}>Rules</a>
+        <a href="#questions" className={plain}>Questions</a>
+        <Link href="/market-board" className={plain}>Prices</Link>
+      </nav>
+      <Link href="/login" className="lp-btn lp-btn-filled lp-btn-small">Sign in</Link>
+    </header>
+  );
+}
+
+const TICKER = ["Robusta", "Arabica", "Grown in Uganda", "Traced to the plot", "Sealed for the EUDR", "Works with no network"];
+
+/** A thin band of moving words along the foot of the first screen. Written twice so it loops with no gap. */
+function Ticker() {
+  const run = (hidden: boolean) => (
+    <span className="lp-ticker-run" aria-hidden={hidden || undefined}>
+      {TICKER.map((w) => <span key={w} className="lp-ticker-word">{w}<i className="lp-ticker-dot" /></span>)}
+    </span>
+  );
+  return (
+    <div className="lp-ticker" aria-hidden="true">
+      <div className="lp-ticker-track font-display">{run(false)}{run(true)}</div>
+    </div>
+  );
+}
+
+/**
+ * The first screen, the same open scene as sign-in: the branch crosses the top of the window and sways a
+ * little, the headline stands on the ground, and the way in is beside it. The branch has a space of its own,
+ * so no leaf touches a letter.
+ */
+export function Hero() {
+  return (
+    <section aria-labelledby="hero-title" className="lp-scene lp-hero">
+      <div className="lp-hero-branch" aria-hidden="true">
+        <CoffeeBranch className="lp-sway block w-full text-foreground" />
+      </div>
+      <div className="lp-hero-ground">
+        <h1 id="hero-title" className="lp-hero-title"><Word>Every bag, back to its plot.</Word></h1>
+        <div className="flex max-w-[30rem] flex-col items-start gap-4">
+          <Arrive i={2}>
+            <p className="text-[16px] leading-[1.45] lg:text-[18px]">
+              Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
+              then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
+            </p>
+          </Arrive>
+          <Arrive i={3} className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link href="/login" className="lp-btn lp-btn-filled">Sign in</Link>
+            <a href="#story" className="lp-link">Follow one bag</a>
+          </Arrive>
+        </div>
+      </div>
+      <Ticker />
+    </section>
+  );
+}
+
+const STAGES: Stage[] = [
+  {
+    word: "Plot", tone: "cream", title: "The plot boundary", record: <Plot />,
+    caption: "A field agent walks the edge of the garden with a phone. The app keeps the true outline and its coordinates, and refuses a GPS reading weaker than 20 m.",
+  },
+  {
+    word: "Receipt", tone: "sand", title: "The receipt", record: <Receipt />,
+    caption: "Each delivery is weighed, graded and tied to the plot it grew on. The receipt saves with no network and sends itself later. A farmer with a phone number gets it by SMS.",
+  },
+  {
+    word: "Lot", tone: "green", title: "The lot", record: <Lot />,
+    caption: "Receipts are grouped into batches, mill lots and an export lot. Coffee from mapped, screened plots stays in its own stream, and the app refuses to mix other coffee into it.",
+  },
+  {
+    word: "Pack", tone: "ink", title: "The sealed evidence pack", record: <Pack />,
+    caption: "The exporter issues one pack for the lot: plot coordinates ready for the EU Information System, the chain of custody, the screening report and a checksum for every file.",
+  },
+];
+
+/** One delivery followed through the four records. The records are examples, and the last line says so. */
+export function Story() {
+  return <Flip stages={STAGES} />;
+}
+
+const WORK: { where: string; who: string; what: string; ripe: boolean }[] = [
+  {
+    where: "In the garden", who: "Field agent", ripe: false,
+    what: "Registers the farmer, records the farmer's consent, and walks the plot boundary. All of it works with no network.",
+  },
+  {
+    where: "At the buying post", who: "Clerk", ripe: false,
+    what: "Weighs and grades each delivery and gives a receipt. A photo of the sample can be sent for an AI defect estimate, but the clerk's grade stays the record.",
+  },
+  {
+    where: "At the office", who: "Exporter or cooperative", ripe: true,
+    what: "Reviews the plots that screening flagged, groups receipts into lots, keeps the EU stream apart, and issues the evidence pack.",
+  },
+  {
+    where: "In Europe", who: "Importer", ripe: false,
+    what: "Opens the pack from a link the exporter sends. No account is needed. The link expires and the exporter can withdraw it.",
+  },
+];
+
+/**
+ * Who does what. The four pairs of hands hang from one twig, each under its own cherry and leaf, the way the
+ * app hangs things on its branch. The office, where the pack is issued, is the one filled leaf.
+ */
+export function Hands() {
+  return (
+    <section id="hands" aria-labelledby="hands-title" className="lp-scene">
+      <h2 id="hands-title" className="lp-head"><Word>Four hands, one record</Word></h2>
+      <ol className="lp-twig">
+        {WORK.map((w, i) => (
+          <li key={w.where} className={w.ripe ? "lp-hang lp-hang-ripe" : "lp-hang"}>
+            <Settle i={i} className="lp-hang-body">
+              <p className="lp-kicker">{w.who}</p>
+              <h3 className="font-display text-[clamp(24px,3vw,42px)] leading-[0.95]">{w.where}</h3>
+              <p className="text-[14px] leading-[1.4] lg:text-[16px]">{w.what}</p>
+            </Settle>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// Each figure is a rule the product enforces or a format it writes. None is a measured result.
+const FIGURES: { figure: string; unit?: string; means: string }[] = [
+  { figure: "6", means: "decimal places in every plot coordinate, the precision the EUDR asks for." },
+  { figure: "20", unit: "m", means: "is the weakest GPS reading the app will save. Anything worse is refused." },
+  { figure: "4", unit: "ha", means: "and larger: the whole boundary is walked. A smaller plot may be one point." },
+  { figure: "0", means: "bars of signal needed to weigh coffee and give a receipt. It sends later." },
+];
+
+/** The rules the app keeps, as four big figures on a band of verdigris. */
+export function Rules() {
+  return (
+    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-green">
+      <h2 id="rules-title" className="lp-head"><Word>The rules it keeps</Word></h2>
+      <dl className="lp-figures">
+        {FIGURES.map((f, i) => (
+          <Settle key={f.means} i={i} className="lp-figure">
+            <dt className="num font-display leading-[0.8]">
+              {f.figure}{f.unit && <span className="ml-[0.08em] text-[0.36em]">{f.unit}</span>}
+            </dt>
+            <dd className="text-[14px] leading-[1.4] lg:text-[16px]">{f.means}</dd>
+          </Settle>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+const QUESTIONS: { q: string; a: string }[] = [
+  {
+    q: "Does it work where there is no network?",
+    a: "Yes. Registering a farmer, walking a plot, buying coffee and giving a receipt all work offline on the phone. Records are kept on the phone and send themselves when the network returns. The app always shows how many are still waiting.",
+  },
+  {
+    q: "Does the farmer need a smartphone?",
+    a: "No. The agent or clerk holds the phone. A farmer who gives a mobile number gets each receipt by SMS, and it may be a shared family phone.",
+  },
+  {
+    q: "What does an EU buyer receive?",
+    a: "One ZIP file for the lot. It holds the plot coordinates as GeoJSON for upload to the EU Information System, the chain of custody, the deforestation screening report, the legality answers, and a manifest with a checksum for every file.",
+  },
+  {
+    q: "Is an evidence pack a statement that the coffee is compliant?",
+    a: "No. It is evidence the importer uses for their own due diligence under Regulation (EU) 2023/1115. The decision stays with the importer.",
+  },
+  {
+    q: "What happens to coffee from plots that are not mapped?",
+    a: "It is bought and recorded like any other coffee, in the conventional stream. Conventional coffee is not an error. The app only refuses to mix it into a lot that is marked EU segregated.",
+  },
+  {
+    q: "What does the AI do?",
+    a: "Two things, both as estimates. It looks at a photo of a coffee sample and estimates defects, and it looks at a photo of a leaf, berry or twig and names what it sees and how sure it is. A person's grade and an agronomist's advice stay the record.",
+  },
+];
+
+/** Questions: one open at a time, so the list always fits its screen. */
+export function Questions() {
+  return (
+    <section id="questions" aria-labelledby="questions-title" className="lp-scene">
+      <h2 id="questions-title" className="lp-head"><Word>Questions</Word></h2>
+      <InView className="lp-faq">
+        {QUESTIONS.map((item, i) => (
+          <details key={item.q} name="lp-faq" open={i === 0}>
+            <summary><h3 className="font-sans text-[16px] font-semibold normal-case leading-snug tracking-normal lg:text-[18px]">{item.q}</h3></summary>
+            <p className="max-w-[44rem] pb-4 text-[14px] leading-[1.45] text-muted-foreground lg:text-[16px]">{item.a}</p>
+          </details>
+        ))}
+      </InView>
+    </section>
+  );
+}
+
+/** The foot: how to get in, and the name set as wide as the window. */
+export function Foot() {
+  return (
+    <footer id="contact" className="lp-scene lp-ink lp-foot">
+      <div className="flex flex-1 flex-col justify-center gap-5">
+        <InView className="flex max-w-[36rem] flex-col items-start gap-4">
+          <h2 className="font-display text-[clamp(30px,4.4vw,56px)] leading-[0.95]">Get access</h2>
+          <p className="text-[16px] leading-[1.45] lg:text-[18px]">
+            There is no form to fill. If your exporter or cooperative already uses Mwanyi Ai, ask their
+            office to add your mobile number, then sign in with it. Buying coffee from Uganda? Ask your
+            supplier for the evidence pack link for your lot.
+          </p>
+          <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
+        </InView>
+      </div>
+      <p aria-hidden="true" className="lp-foot-name font-display"><Word>Mwanyi Ai</Word></p>
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
+        <p className="text-[14px]">Mwanyi is the Luganda word for coffee. The records shown on this page are examples.</p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
+          <a href="#story" className={plain}>Records</a>
+          <a href="#questions" className={plain}>Questions</a>
+          <Link href="/market-board" className={plain}>Prices</Link>
+        </nav>
+      </div>
+    </footer>
+  );
+}
