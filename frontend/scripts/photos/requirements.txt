@@ -1,0 +1,4 @@
+# Background removal for scripts/photos/cut.py.
+# Install into a private environment, not into the project. See photos/README.md.
+# CPU only. Do not add the "cli" extra: it pulls a web server that is not needed.
+rembg[cpu]==2.0.90
