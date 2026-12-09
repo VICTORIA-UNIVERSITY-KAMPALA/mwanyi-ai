@@ -297,6 +297,23 @@ html:has(.lp-page) {
     font-size: clamp(56px, min(9.2vw, 15.5vh), 170px);
   }
 }
+/* The group arrives once, by CSS alone, so it starts with the first paint and never waits for the page's script.
+   The headline rises out of its own clipping box; the two lines and the two ways on rise after it, one after the
+   other (--i, set in the page). With less motion asked for, nothing moves and everything is there at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-hero-rise {
+    animation: lp-hero-rise 500ms var(--ease) both;
+  }
+  .lp-arrive {
+    animation: lp-arrive 280ms var(--ease) calc(var(--i, 0) * 70ms) both;
+  }
+}
+@keyframes lp-hero-rise {
+  from { opacity: 0; translate: 0 45%; }
+}
+@keyframes lp-arrive {
+  from { opacity: 0; translate: 0 14px; }
+}
 .lp-ticker {
   margin: 0 calc(var(--lp-pad) * -1);
   overflow: clip;

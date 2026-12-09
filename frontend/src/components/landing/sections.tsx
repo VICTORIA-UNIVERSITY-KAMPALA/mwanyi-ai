@@ -4,7 +4,7 @@ import { CoffeeBranch } from "@/components/illustrations";
 import { Twig } from "@/components/hub";
 import { Logo } from "@/components/logo";
 import { Flip, type Stage } from "./flip";
-import { Arrive, InView, Land, Word } from "./motion";
+import { InView, Land, Word } from "./motion";
 import { Lot, Pack, Plot, Receipt } from "./story";
 
 /*
@@ -76,6 +76,11 @@ function Ticker() {
  * left and both pictures keep to the right: the branch above, the beans under it. On a phone the branch fills
  * the room above the group and sits right on top of it. The first button opens a sample evidence pack, because
  * a visitor has nothing to sign in to; "Sign in" comes second.
+ *
+ * The group arrives by CSS alone (.lp-hero-rise and .lp-arrive in landing.css), not by Motion. Motion only starts
+ * once the page's script has run, which on a slow phone connection can take seconds, and until then a Motion
+ * arrival is held invisible. A CSS arrival starts with the first paint, and the markup is the same on the server
+ * and in the browser, so there is nothing for React to correct.
  */
 export function Hero() {
   return (
@@ -93,17 +98,19 @@ export function Hero() {
       </div>
       <div className="lp-hero-ground">
         {/* The three lines are set by hand, so the headline breaks the same way at every size. */}
-        <h1 id="hero-title" className="lp-hero-title"><Word>Every bag,<br />back to<br />its plot.</Word></h1>
-        <Arrive i={2}>
-          <p className="max-w-[30rem] text-[16px] leading-[1.45] lg:text-[18px]">
-            Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
-            then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
-          </p>
-        </Arrive>
-        <Arrive i={3} className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <h1 id="hero-title" className="lp-hero-title">
+          <span className="block overflow-clip pt-[0.08em]">
+            <span className="lp-hero-rise block">Every bag,<br />back to<br />its plot.</span>
+          </span>
+        </h1>
+        <p className="lp-arrive max-w-[30rem] text-[16px] leading-[1.45] lg:text-[18px]" style={{ "--i": 2 } as CSSProperties}>
+          Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
+          then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
+        </p>
+        <div className="lp-arrive flex flex-wrap items-center gap-x-6 gap-y-1" style={{ "--i": 3 } as CSSProperties}>
           <Link href={SAMPLE_PACK} className="lp-btn lp-btn-filled">See a sample evidence pack</Link>
           <Link href="/login" className="lp-link">Sign in</Link>
-        </Arrive>
+        </div>
       </div>
       <Ticker />
     </section>
@@ -282,14 +289,15 @@ export function Questions() {
         {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
         <img src="/images/cherry-branch.webp" alt="" width={436} height={883} loading="lazy" decoding="async" />
       </InView>
-      <InView className="lp-faq">
+      {/* The list only moves into place and is never see-through, so it can be read before the page's script has run. */}
+      <Land className="lp-faq">
         {QUESTIONS.map((item, i) => (
           <details key={item.q} name="lp-faq" open={i === 0}>
             <summary><h3 className="font-sans text-[16px] font-semibold normal-case leading-snug tracking-normal lg:text-[18px]">{item.q}</h3></summary>
             <p className="max-w-[44rem] pb-4 text-[14px] leading-[1.45] text-muted-foreground lg:text-[16px]">{item.a}</p>
           </details>
         ))}
-      </InView>
+      </Land>
     </section>
   );
 }
@@ -299,7 +307,8 @@ export function Foot() {
   return (
     <footer id="contact" className="lp-scene lp-ink lp-foot">
       <div className="flex flex-1 items-center justify-between gap-10">
-        <InView className="flex max-w-[36rem] flex-col items-start gap-4">
+        {/* Words only move into place, never fade, so they can be read before the page's script has run. */}
+        <Land className="flex max-w-[36rem] flex-col items-start gap-4">
           <h2 className="font-display text-[clamp(30px,4.4vw,56px)] leading-[0.95]">Get access</h2>
           <p className="text-[16px] leading-[1.45] lg:text-[18px]">
             There is no form to fill. If your exporter or cooperative already uses Mwanyi Ai, ask their
@@ -310,7 +319,7 @@ export function Foot() {
             <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
             <Link href={SAMPLE_PACK} className="lp-link">See a sample evidence pack</Link>
           </div>
-        </InView>
+        </Land>
         <InView i={1} className="lp-foot-photo">
           {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
           <img
