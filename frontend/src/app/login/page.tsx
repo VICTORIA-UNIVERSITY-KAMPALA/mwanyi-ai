@@ -140,7 +140,7 @@ export default function LoginPage() {
     // the headline off the left edge.
     <main className="arrive relative flex h-dvh min-h-0 flex-none flex-col overflow-clip bg-background px-6 pb-8 pt-6 sm:px-10 lg:px-16 lg:pb-14 lg:pt-10">
       <title>Sign in | Mwanyi Ai</title>
-      <CoffeeBranch className="pointer-events-none absolute -right-[18%] top-[4%] w-[125%] -rotate-6 text-foreground sm:w-[95%] lg:-right-[9%] lg:top-[-20%] lg:w-[min(72%,112vh)]" />
+      <CoffeeBranch className="pointer-events-none absolute -right-[18%] top-[4%] w-[min(125%,58vh)] -rotate-6 text-foreground sm:w-[min(95%,58vh)] lg:-right-[9%] lg:top-[-20%] lg:w-[min(72%,112vh)]" />
 
       <header className="relative flex items-center justify-between gap-4">
         <Logo size={24} />
