@@ -120,8 +120,9 @@ export default function LoginPage() {
     router.replace(homeFor(session.role));
   });
 
-  // Why the button of this step cannot be pressed yet, in words. Empty when it can.
-  const why = step === "code" && code.length !== 6 ? "Enter 6 digits" : "";
+  // Why the button of this step cannot be pressed yet, in words. Empty when it can, and while it is at work,
+  // so a digit taken out during the check does not swap "Checking" for a reason.
+  const why = !busy && step === "code" && code.length !== 6 ? "Enter 6 digits" : "";
   // A button that cannot be pressed, or one already at work, does nothing. Enter in the field included.
   const submit = () => {
     if (why || busy) return;

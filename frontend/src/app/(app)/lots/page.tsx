@@ -420,6 +420,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
   const [issued, setIssued] = useTimedFlag(1400);
   const issueButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const lotTitle = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -564,7 +565,11 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
             "Lot closed.",
             closeButton.current,
           );
-          if (r === "done") setView("lot");
+          if (r === "done") {
+            setView("lot");
+            // The form and the button that held focus are gone. Focus goes to the lot's title, not to the top of the page.
+            requestAnimationFrame(() => lotTitle.current?.focus());
+          }
         }}
       >
         <title>{`Close lot ${lot.lot_code} | Mwanyi Ai`}</title>
@@ -651,7 +656,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
                             setShare(`${window.location.origin}/share/${s.token}`);
                           }, { what: "The buyer link was not made.", next: "Check the network, then try again." }, "Buyer link made. Copy it now.", e.currentTarget)}
                         >
-                          {doing === `share-${p.id}` ? "Making the link" : "Create buyer link"}
+                          <Swap show={doing === `share-${p.id}` ? "busy" : "idle"} lines={{ idle: "Create buyer link", busy: "Making the link" }} />
                         </Button>
                       )}
                     </span>
@@ -756,7 +761,8 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
           <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
           <Label>{STAGE_LABEL[lot.stage]}, {FORM_LABEL[lot.coffee_form]}</Label>
         </div>
-        <h1 className="num break-all !font-mono text-[28px] font-medium leading-none tracking-tight sm:text-[clamp(28px,3.2vw,52px)]">{lot.lot_code}</h1>
+        {/* The title can take focus from the script, for when the control that held focus is removed. */}
+        <h1 ref={lotTitle} tabIndex={-1} className="num break-all !font-mono text-[28px] font-medium leading-none tracking-tight outline-none sm:text-[clamp(28px,3.2vw,52px)]">{lot.lot_code}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <StreamTag stream={lot.eudr_stream} />
           {flagged && <StateTag state="waiting">Check out-turn</StateTag>}
@@ -810,7 +816,8 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
                               e.currentTarget,
                             )}
                           >
-                            {doing === `add-${r.id}` ? "Adding" : "Add"}
+                            {/* The label keeps its width while it works, so the row does not move under the finger. */}
+                            <Swap show={doing === `add-${r.id}` ? "busy" : "idle"} lines={{ idle: "Add", busy: "Adding" }} />
                           </Button>
                         </span>
                       </li>
