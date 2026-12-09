@@ -64,6 +64,11 @@ export function Hero() {
       <div className="lp-hero-branch" aria-hidden="true">
         <CoffeeBranch className="lp-sway block w-full text-foreground" />
       </div>
+      {/* Beans and grounds bursting in the open middle of the screen: a cut-out, so it lies on the cream. */}
+      <div className="lp-hero-burst" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src="/images/beans-burst.webp" alt="" width={670} height={731} decoding="async" fetchPriority="high" />
+      </div>
       <div className="lp-hero-ground">
         <h1 id="hero-title" className="lp-hero-title"><Word>Every bag, back to its plot.</Word></h1>
         <div className="flex max-w-[30rem] flex-col items-start gap-4">

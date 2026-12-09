@@ -109,10 +109,11 @@ export default function FieldHome() {
             className="relative flex flex-col gap-1.5"
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: "easeOut" }}
           >
-            {/* A handful of beans on their leaves, cut out and set straight on the ground beside the day's weight. */}
+            {/* A sack of roasted coffee spilling over, the plant behind: what the day's buying turns into.
+                No box: its edges melt into the ground. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
             <img
-              src="/images/beans-leaves.webp" alt="" width={618} height={460} decoding="async"
+              src="/images/beans-sack.webp" alt="" width={736} height={1104} decoding="async"
               className="field-photo"
             />
             <Label>{DAY.format(new Date())}. <span className="num">{count}</span> {count === 1 ? "receipt" : "receipts"} today</Label>

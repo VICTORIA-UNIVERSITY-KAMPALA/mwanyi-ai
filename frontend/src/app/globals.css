@@ -328,6 +328,16 @@ p {
     display: none;
   }
 
+  /* The leaf on each hanging panel stirs, each out of step with the next. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hub > .panel:not(.hub-c)::after {
+      transform-origin: 0 100%;
+      animation: leaf-sway 4.5s ease-in-out infinite alternate;
+    }
+    .hub > .panel:nth-child(2n):not(.hub-c)::after { animation-delay: -1.7s; }
+    .hub > .panel:nth-child(3n):not(.hub-c)::after { animation-delay: -3.1s; }
+  }
+
   /* Photos in the app (DESIGN.md, Images): one per screen, cut by a shape, only in room already there. */
   .panel-photo {
     width: 76px;
@@ -350,23 +360,39 @@ p {
       clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
     }
   }
-  /* A cut-out, no shape around it: the beans lie on the cream itself. */
+  /* No box: the photo runs off the screen's edge and its other edges melt into the ground,
+     so the sack sits in the page rather than on it. It surfaces slowly when the screen arrives. */
   .field-photo {
     position: absolute;
     /* above the day's label, at the right, so it never sits on the words */
-    bottom: calc(100% + 8px);
-    /* a cut-out has no edge to keep inside: it runs past the right of the screen */
-    right: -44px;
-    width: clamp(170px, 56vw, 260px);
-    height: auto;
+    bottom: calc(100% + 2px);
+    right: -20px;
+    width: clamp(150px, 46vw, 220px);
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: 50% 62%;
     pointer-events: none;
+    -webkit-mask-image: linear-gradient(to left, #000 50%, transparent 98%), linear-gradient(to bottom, transparent 2%, #000 34%, #000 70%, transparent 100%);
+    mask-image: linear-gradient(to left, #000 50%, transparent 98%), linear-gradient(to bottom, transparent 2%, #000 34%, #000 70%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .field-photo {
+      animation: field-photo-in 1400ms var(--ease) both;
+    }
+  }
+  @keyframes field-photo-in {
+    from { opacity: 0; translate: 0 18px; }
   }
   @media (min-width: 640px) {
     .field-photo {
       right: auto;
       bottom: calc(100% + 4px);
-      left: -64px;
-      width: clamp(240px, 26vw, 400px);
+      left: -48px;
+      width: clamp(260px, 26vw, 400px);
+      -webkit-mask-image: linear-gradient(to right, #000 48%, transparent 96%), linear-gradient(to bottom, transparent 2%, #000 32%, #000 72%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 48%, transparent 96%), linear-gradient(to bottom, transparent 2%, #000 32%, #000 72%, transparent 100%);
     }
   }
 
@@ -665,3 +691,11 @@ p {
   animation: press-mark var(--t-move) var(--ease) both;
 }
 
+@keyframes leaf-sway {
+  from { rotate: -7deg; }
+  to { rotate: 5deg; }
+}
+@keyframes lp-float {
+  from { translate: 0 0; }
+  to { translate: 0 -10px; }
+}

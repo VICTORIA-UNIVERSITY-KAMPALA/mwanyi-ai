@@ -67,6 +67,7 @@ export function Flip({ stages }: { stages: Stage[] }) {
         </AnimatePresence>
 
         <div className="lp-flip-foot" aria-hidden="true">
+          <p className="lp-flip-count">{String(at + 1).padStart(2, "0")} / {String(stages.length).padStart(2, "0")}</p>
           <p className="font-display text-[26px] leading-none lg:text-[34px]">{stage.title}</p>
           <p className="max-w-[34rem] text-[15px] leading-[1.45] lg:text-[17px]">{stage.caption}</p>
         </div>
