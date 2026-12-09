@@ -190,7 +190,8 @@ p {
     grid-template-rows: minmax(0, 1fr) auto auto;
     /* room for the leaf over each twig, so it never touches the words hanging on the twig above */
     row-gap: 14px;
-    padding: 0 6px 4px;
+    /* the room for the floating dock is inside the hub, so its stone grain runs to the foot of the window */
+    padding: 0 6px calc(4px + var(--dock-space, 0px));
   }
   .hub > .panel {
     border: 0;
@@ -331,7 +332,7 @@ p {
     .hub {
       grid-template-columns: repeat(4, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;
-      padding: 0 28px 6px;
+      padding: 0 28px calc(6px + var(--dock-space, 0px));
     }
     .hub > .hub-c {
       padding: 20px 20px 24px;
@@ -382,7 +383,7 @@ p {
 
   /* Screens not yet rebuilt as hubs keep a readable column inside the shell. */
   .shell-main:not(:has(> .hub, > .full)) {
-    padding: 24px max(16px, calc((100% - 64rem) / 2));
+    padding: 24px max(16px, calc((100% - 64rem) / 2)) calc(24px + var(--dock-space, 0px));
   }
 }
 
@@ -541,6 +542,12 @@ p {
   .fit {
     --dock-space: 88px;
   }
+}
+
+/* A full screen keeps the floating dock's room inside itself, so its own ground runs to the foot of the
+   window. Outside any layer on purpose: it must win over each screen's own padding utilities. */
+.shell-main > .full {
+  padding-bottom: calc(16px + var(--dock-space, 0px));
 }
 
 /* A long list still scrolls inside its panel. Its bar is a hairline, never the grey system bar. */

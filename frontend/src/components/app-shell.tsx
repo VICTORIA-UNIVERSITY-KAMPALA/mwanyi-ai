@@ -324,7 +324,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <SyncWarnings />
 
-      <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto pb-(--dock-space) outline-none">{children}</main>
+      <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto outline-none">{children}</main>
 
       {/*
         The dock: navigation sits at the bottom centre, under the thumb. Two links on each side of the name,
