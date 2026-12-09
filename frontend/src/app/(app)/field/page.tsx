@@ -52,7 +52,9 @@ export default function FieldHome() {
   const rejected = ops?.filter(isRejected).length ?? 0;
   const waiting = (ops?.length ?? 0) - rejected;
   const kg = today?.reduce((s, r) => s + r.netWeightKg, 0) ?? 0;
-  const shownKg = useCountUp(kg).toFixed(1);
+  const counted = useCountUp(kg);
+  // Nothing bought reads as a plain 0, not 0.0: a decimal suggests something was weighed.
+  const shownKg = kg === 0 ? "0" : counted.toFixed(1);
   const count = today?.length ?? 0;
   const last = count ? today![count - 1] : null;
 
@@ -106,10 +108,10 @@ export default function FieldHome() {
         {/* Today, standing on the ground, and the one thing to do. */}
         <div className="relative flex sm:mt-auto flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
           <motion.div
-            className="flex flex-col gap-1.5"
+            className="flex flex-col gap-1.5 pt-5"
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: "easeOut" }}
           >
-            <Label>{DAY.format(new Date())}. <span className="num">{count}</span> {count === 1 ? "receipt" : "receipts"} today</Label>
+            <Label>Today, {DAY.format(new Date())}</Label>
             <p className="num font-display leading-[0.86]">
               <span className="text-[clamp(84px,25vw,124px)] sm:text-[clamp(132px,15vw,230px)]">{shownKg}</span>
               <span className="ml-2 text-2xl text-muted-foreground sm:text-4xl">kg</span>
@@ -118,7 +120,7 @@ export default function FieldHome() {
               <Ticks values={today?.map((r) => r.netWeightKg) ?? []} />
               <span className="text-muted-foreground">
                 {last
-                  ? <>Last: <span className="num font-mono">{last.receiptCode}</span>, <span className="num font-mono">{last.netWeightKg.toFixed(1)} kg</span></>
+                  ? <><span className="num">{count}</span> {count === 1 ? "receipt" : "receipts"}. Last: <span className="num font-mono">{last.receiptCode}</span>, <span className="num font-mono">{last.netWeightKg.toFixed(1)} kg</span></>
                   : "Nothing bought yet today"}
               </span>
             </div>
@@ -157,14 +159,17 @@ const STATE_LINE: Record<State, string> = {
 /** One thing hanging on the branch: a solid pill, so the drawing behind it never runs through the words. */
 function Hung({ href, name, note, state }: { href?: string; name: string; note?: string; state?: State }) {
   const cls = clsx(
-    "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md border bg-card px-4 text-[15px] font-semibold text-foreground no-underline sm:min-h-12 sm:px-5 sm:text-base",
+    "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-md border bg-card px-4 py-1.5 text-[15px] font-semibold leading-tight text-foreground no-underline sm:px-5 sm:text-base",
     state ? STATE_LINE[state] : "border-foreground hover:bg-accent",
   );
   const body = (
     <>
       {state && <StateGlyph state={state} />}
-      {name}
-      {note && <span className="num hidden font-mono text-[12px] font-medium text-muted-foreground sm:inline">{note}</span>}
+      {/* The dock already names each place. The tag adds what the dock cannot: what is waiting there. */}
+      <span className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+        {name}
+        {note && <span className="num font-mono text-[11px] font-medium text-muted-foreground sm:text-[12px]">{note}</span>}
+      </span>
     </>
   );
   return href

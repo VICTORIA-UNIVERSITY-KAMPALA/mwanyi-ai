@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
+import Link from "next/link";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
 import { db, saveAndQueue, storePhoto } from "@/lib/db";
@@ -216,9 +217,19 @@ export default function IntakePage() {
               ))}
             </ul>
           )}
-          <p role="status" className="text-muted-foreground">
-            {query.trim().length >= 2 && matches?.length === 0 ? "No farmer with that name or number on this phone. Register them first." : ""}
-          </p>
+          <div role="status" className="flex w-full flex-col items-start gap-2">
+            {query.trim().length >= 2 && matches?.length === 0 && (
+              <>
+                <p className="text-muted-foreground">No farmer with that name or number on this phone.</p>
+                <Link
+                  href="/farmers/new"
+                  className="inline-flex min-h-12 items-center rounded-md border border-foreground px-5 font-medium no-underline hover:bg-accent active:translate-y-px"
+                >
+                  Register them now
+                </Link>
+              </>
+            )}
+          </div>
         </Panel>
         <Panel href="/farmers/new">
           <Label>Not on the list</Label>

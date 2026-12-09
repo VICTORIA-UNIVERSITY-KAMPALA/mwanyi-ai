@@ -296,7 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <Link
       key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}
       className={clsx(
-        "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap no-underline hover:underline hover:underline-offset-8",
+        "inline-flex min-h-12 min-w-11 items-center justify-center whitespace-nowrap no-underline hover:underline hover:underline-offset-8",
         current(n.href) && "font-bold underline decoration-proven decoration-2 underline-offset-8",
       )}
     >
@@ -343,7 +343,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             href={hubFor(session.role)} aria-label="Mwanyi AI, home"
             aria-current={current(hubFor(session.role)) ? "page" : undefined}
-            className="inline-flex h-11 items-center rounded-full bg-foreground pl-2.5 pr-3.5 text-background no-underline [--proven:#17695c] sm:h-12 sm:pl-3.5 sm:pr-5"
+            className="inline-flex h-12 items-center rounded-full bg-foreground pl-2.5 pr-3.5 text-background no-underline [--proven:#17695c] sm:h-12 sm:pl-3.5 sm:pr-5"
           >
             <span className="sm:hidden"><Logo size={16} /></span>
             <span className="hidden sm:inline-flex"><Logo size={20} /></span>
