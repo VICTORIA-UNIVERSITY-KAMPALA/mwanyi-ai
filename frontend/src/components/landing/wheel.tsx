@@ -34,12 +34,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
  *
  * Cost: one scroll listener; each photo moves by transform and opacity only, from one shared motion value,
  * so nothing re-renders while the page scrolls. The caption changes state five times in all.
+ *
+ * Length: on a wide window the section is 1.75 windows for five photos (it was 3.8). See .lp-wheel in landing.css.
  */
 export function Harvest() {
   const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   // Where the wheel stands: 0 is the first photo at the top, SHOTS.length - 1 the last.
-  const turn = useTransform(scrollYProgress, [0.06, 0.94], [0, SHOTS.length - 1], { clamp: true });
+  const turn = useTransform(scrollYProgress, [0.04, 0.96], [0, SHOTS.length - 1], { clamp: true });
   const [at, setAt] = useState(0);
   useMotionValueEvent(turn, "change", (v) => {
     const next = Math.round(v);
@@ -62,12 +64,14 @@ export function Harvest() {
 
         <div className="lp-wheel-say" aria-hidden="true">
           <p className="lp-wheel-count">{pad(at + 1)} / {pad(SHOTS.length)}</p>
+          {/* The line arrives whole, with a short rise. It is never written out letter by letter: a visitor
+              who stops between two photos must not be left reading half a sentence. */}
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={at} className="lp-wheel-caption"
-              initial={{ clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.6, ease: "linear" }}
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ duration: 0.2, ease: [0.2, 0.7, 0.1, 1] }}
             >
               {SHOTS[at].caption}
             </motion.p>

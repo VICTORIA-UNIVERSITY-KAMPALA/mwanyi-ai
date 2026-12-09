@@ -138,6 +138,13 @@ html:has(.lp-page) {
 .lp-btn-filled:hover {
   background-color: var(--primary-hover);
 }
+/* In outline: the second way on. The floating bar uses it for "Sign in". */
+.lp-btn-line {
+  color: var(--foreground);
+}
+.lp-btn-line:hover {
+  background-color: var(--accent);
+}
 .lp-btn-cream {
   border-color: #f6ecd9;
   background-color: #f6ecd9;
@@ -178,61 +185,88 @@ html:has(.lp-page) {
   padding: 0;
 }
 
-/* ---- First screen: the branch across the top, the headline on the ground, a band of words at the foot. ---- */
+/* ---- First screen: the branch across the top, the headline on the ground, a band of words at the foot. ----
+   Since the audit of 9 Dec 2026 (U5): the headline, the words under it and the two ways on are one group. Nothing
+   stands in the top left corner any more, so the headline is the first thing read. */
 
 .lp-hero {
-  justify-content: flex-end;
   padding-bottom: 0;
 }
-/* The branch keeps to the top of the window; its height is capped so it can never reach the headline. */
+/* Phones and upright tablets: the branch takes all the room that is left above the words, so no empty ground
+   opens between the branch and the headline. The box is as wide as the window and as tall as the room left. */
 .lp-hero-branch {
-  position: absolute;
-  top: calc(var(--lp-bar) - 10px);
-  right: -6%;
-  width: min(118%, 62vh);
-  rotate: -6deg;
+  position: relative;
+  min-height: 0;
+  flex: 1 1 0;
+  margin: 0 calc(var(--lp-pad) * -1);
+  /* the box is measured (cqw, cqh below), so the drawing can be fitted to it */
+  container-type: size;
   pointer-events: none;
 }
-@media (min-width: 960px) {
-  /* As in the app: the branch sweeps level across the top right, a long reach, not a corner sprig. */
-  .lp-hero-branch {
-    top: -5vh;
-    right: -2%;
-    width: min(56%, 96vh);
-    rotate: 0deg;
+/* The drawing is 8 wide to 5 tall. It is the largest that fits the box, a little wider than the window as
+   before, and it stands on the foot of the box, right above the headline. The lowest leaf is 15 % of the
+   drawing's height above its foot, so no leaf touches a letter. */
+.lp-hero-branch-fit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(118cqw, 160cqh);
+  aspect-ratio: 8 / 5;
+  translate: 5% 0;
+  rotate: -6deg;
+}
+/* A window so short that the branch would be a scrap: it is left out, never squeezed in. */
+@container (max-height: 72px) {
+  .lp-hero-branch-fit {
+    display: none;
   }
 }
-/* The burst: shown where the screen has an open middle, between the headline and the words beside it. */
+@media (min-width: 960px) {
+  /* As in the app: the branch sweeps level across the top right, a long reach, not a corner sprig.
+     It stops short of the middle of the window, so it never reaches the headline at the left. */
+  .lp-hero-branch {
+    position: absolute;
+    top: -5vh;
+    right: -2%;
+    width: min(48vw, 88vh);
+    height: calc(min(48vw, 88vh) * 0.625);
+    margin: 0;
+  }
+  .lp-hero-branch-fit {
+    width: 100%;
+    translate: none;
+    rotate: none;
+  }
+}
+/* The burst: on a wide window it lies at the lower right, under the branch, as if the beans had dropped from it.
+   Both pictures keep to the right half, so they no longer pull the eye to the two top corners. */
 .lp-hero-burst {
   display: none;
 }
 @media (min-width: 960px) and (min-height: 640px) {
   .lp-hero-burst {
     position: absolute;
-    /* the open ground above the headline, at the left, opposite the branch */
-    top: calc(var(--lp-bar) + 1vh);
-    left: 4vw;
+    right: 7vw;
+    /* just above the band of words, which is 44 px tall at most */
+    bottom: calc(44px + 3vh);
     display: block;
-    /* tall enough to fill the ground above the headline, never to reach it */
-    width: min(24vw, 30vh);
+    /* small enough to stay clear of the branch above it and of the words at the left */
+    width: min(20vw, 34vh);
     pointer-events: none;
   }
   .lp-hero-burst img {
     width: 100%;
     height: auto;
   }
+  /* It arrives once and then lies still. */
   @media (prefers-reduced-motion: no-preference) {
     .lp-hero-burst img {
-      animation: lp-burst-in 1100ms cubic-bezier(0.2, 0.7, 0.1, 1) 300ms both, lp-burst-float 6s ease-in-out 1400ms infinite alternate;
+      animation: lp-burst-in 280ms var(--ease) 200ms both;
     }
   }
 }
 @keyframes lp-burst-in {
   from { opacity: 0; scale: 0.6; rotate: -14deg; }
-}
-@keyframes lp-burst-float {
-  from { translate: 0 0; rotate: 0deg; }
-  to { translate: 0 -14px; rotate: 2deg; }
 }
 /* A slow sway, as if in a light wind. Transform only. */
 .lp-sway {
@@ -244,28 +278,30 @@ html:has(.lp-page) {
   from { transform: rotate(-1.2deg); }
   to { transform: rotate(1.4deg); }
 }
+/* The one group: headline, two lines about the product, the two ways on. It reads down from the headline. */
 .lp-hero-ground {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2.4vh, 28px);
+  align-items: flex-start;
+  gap: clamp(12px, 2.2vh, 24px);
 }
 @media (min-width: 960px) {
+  /* Wide windows: the group stands at the left, in the middle of the height between the bar and the band of words. */
   .lp-hero-ground {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 48px;
+    flex: 1;
+    justify-content: center;
   }
 }
+/* Three short lines, broken by hand in the page. The size follows the window's width and height together,
+   so the group always fits: at 375 by 812 the headline is 60 px, at 1280 by 720 it is 112 px. */
 .lp-hero-title {
-  max-width: 9ch;
-  font-size: clamp(44px, min(15vw, 9.5vh), 96px);
+  font-size: clamp(40px, min(16vw, 8.2vh), 96px);
   line-height: 0.9;
 }
 @media (min-width: 960px) {
   .lp-hero-title {
-    font-size: clamp(64px, min(10.5vw, 19vh), 190px);
+    font-size: clamp(56px, min(9.2vw, 15.5vh), 170px);
   }
 }
 .lp-ticker {
@@ -861,10 +897,11 @@ html:has(.lp-page) {
   opacity: 0.65;
 }
 
-/* Wide windows: the screen holds while the page scrolls past it, and the wheel turns. */
+/* Wide windows: the screen holds while the page scrolls past it, and the wheel turns.
+   The section is one window plus 15 % of a window for each photo: 1.75 windows for five (it was 3.8). */
 @media (min-width: 960px) and (min-height: 640px) {
   .lp-wheel {
-    height: calc(var(--wheel-steps) * 70dvh + 30dvh);
+    height: calc(100dvh + var(--wheel-steps) * 15dvh);
   }
   .lp-wheel-stage {
     position: sticky;

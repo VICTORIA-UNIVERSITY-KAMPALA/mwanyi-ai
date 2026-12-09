@@ -4,7 +4,7 @@ import { CoffeeBranch } from "@/components/illustrations";
 import { Twig } from "@/components/hub";
 import { Logo } from "@/components/logo";
 import { Flip, type Stage } from "./flip";
-import { Arrive, InView, Settle, Word } from "./motion";
+import { Arrive, InView, Land, Settle, Word } from "./motion";
 import { Lot, Pack, Plot, Receipt } from "./story";
 
 /*
@@ -18,7 +18,13 @@ import { Lot, Pack, Plot, Receipt } from "./story";
 
 const plain = "inline-flex min-h-11 items-center font-medium no-underline underline-offset-8 hover:underline";
 
-/** The floating bar: logo, the parts of the page, and the one way in. It is solid, so nothing shows through it. */
+// The sample evidence pack: a fixed, labelled sample that /share shows with no server (components/shared-pack.tsx).
+const SAMPLE_PACK = "/share/sample";
+
+/**
+ * The floating bar: logo, the parts of the page, and the one way in. It is solid, so nothing shows through it.
+ * "Sign in" is drawn in outline here, so the one filled button on the first screen is the sample pack.
+ */
 export function Bar() {
   return (
     <header className="lp-bar">
@@ -32,7 +38,7 @@ export function Bar() {
         <a href="#questions" className={plain}>Questions</a>
         <Link href="/market-board" className={plain}>Prices</Link>
       </nav>
-      <Link href="/login" className="lp-btn lp-btn-filled lp-btn-small">Sign in</Link>
+      <Link href="/login" className="lp-btn lp-btn-line lp-btn-small">Sign in</Link>
     </header>
   );
 }
@@ -57,32 +63,40 @@ function Ticker() {
  * The first screen, the same open scene as sign-in: the branch crosses the top of the window and sways a
  * little, the headline stands on the ground, and the way in is beside it. The branch has a space of its own,
  * so no leaf touches a letter.
+ *
+ * Changed after the audit of 9 Dec 2026 (U5). The headline, the two lines about the product and the two ways on
+ * are one group, and the headline is the largest thing on the screen. On a wide window the group stands at the
+ * left and both pictures keep to the right: the branch above, the beans under it. On a phone the branch fills
+ * the room above the group and sits right on top of it. The first button opens a sample evidence pack, because
+ * a visitor has nothing to sign in to; "Sign in" comes second.
  */
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="lp-scene lp-hero">
       <div className="lp-hero-branch" aria-hidden="true">
-        <CoffeeBranch className="lp-sway block w-full text-foreground" />
+        {/* The branch is drawn as large as its room allows. See .lp-hero-branch-fit in landing.css. */}
+        <div className="lp-hero-branch-fit">
+          <CoffeeBranch className="lp-sway block h-full w-full text-foreground" />
+        </div>
       </div>
-      {/* Beans and grounds bursting in the open middle of the screen: a cut-out, so it lies on the cream. */}
+      {/* Beans and grounds, as if dropped from the branch above them: a cut-out, so it lies on the cream. Wide windows only. */}
       <div className="lp-hero-burst" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-        <img src="/images/beans-burst.webp" alt="" width={670} height={731} decoding="async" fetchPriority="high" />
+        <img src="/images/beans-burst.webp" alt="" width={670} height={731} loading="lazy" decoding="async" />
       </div>
       <div className="lp-hero-ground">
-        <h1 id="hero-title" className="lp-hero-title"><Word>Every bag, back to its plot.</Word></h1>
-        <div className="flex max-w-[30rem] flex-col items-start gap-4">
-          <Arrive i={2}>
-            <p className="text-[16px] leading-[1.45] lg:text-[18px]">
-              Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
-              then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
-            </p>
-          </Arrive>
-          <Arrive i={3} className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/login" className="lp-btn lp-btn-filled">Sign in</Link>
-            <a href="#story" className="lp-link">Follow one bag</a>
-          </Arrive>
-        </div>
+        {/* The three lines are set by hand, so the headline breaks the same way at every size. */}
+        <h1 id="hero-title" className="lp-hero-title"><Word>Every bag,<br />back to<br />its plot.</Word></h1>
+        <Arrive i={2}>
+          <p className="max-w-[30rem] text-[16px] leading-[1.45] lg:text-[18px]">
+            Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
+            then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
+          </p>
+        </Arrive>
+        <Arrive i={3} className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Link href={SAMPLE_PACK} className="lp-btn lp-btn-filled">See a sample evidence pack</Link>
+          <Link href="/login" className="lp-link">Sign in</Link>
+        </Arrive>
       </div>
       <Ticker />
     </section>
@@ -135,6 +149,10 @@ const WORK: { where: string; who: string; what: string; ripe: boolean }[] = [
 /**
  * Who does what. The four pairs of hands hang from one twig, each under its own cherry and leaf, the way the
  * app hangs things on its branch. The office, where the pack is issued, is the one filled leaf.
+ *
+ * The words here only move into place (Land); they never start see-through. The audit of 9 Dec 2026 caught this
+ * screen with the title and one faded strip and nothing else: every word and strip started invisible and faded
+ * in one after another once the browser reported it in view, so a capture taken as the screen landed was empty.
  */
 export function Hands() {
   return (
@@ -144,11 +162,11 @@ export function Hands() {
         {WORK.map((w, i) => (
           <li key={w.where} className={w.ripe ? "lp-hang lp-hang-ripe" : "lp-hang"}>
             <Twig />
-            <Settle i={i} className="lp-hang-body">
+            <Land i={i} className="lp-hang-body">
               <p className="lp-kicker">{w.who}</p>
               <h3 className="font-display text-[clamp(24px,3vw,42px)] leading-[0.95]">{w.where}</h3>
               <p className="text-[14px] leading-[1.4] lg:text-[16px]">{w.what}</p>
-            </Settle>
+            </Land>
           </li>
         ))}
       </ol>
@@ -161,12 +179,14 @@ export function Hands() {
  * A coffee farm on a hillside, cut into four strips that stand under the four hands, each at its own height.
  * It fills the ground under the twig on a wide window and is left out where there is no room for it.
  * It only decorates: the hands above say everything.
+ * The strips are plain elements with no arrival of their own, so a strip can never be left faded or missing.
+ * What moves is the photo inside each strip, which drifts as the page scrolls (.lp-slice in landing.css).
  */
 function Slices() {
   return (
     <div className="lp-slices" aria-hidden="true">
       {[0, 1, 2, 3].map((i) => (
-        <InView key={i} i={i} className="lp-slice" style={{ "--i": i } as CSSProperties} />
+        <div key={i} className="lp-slice" style={{ "--i": i } as CSSProperties} />
       ))}
     </div>
   );

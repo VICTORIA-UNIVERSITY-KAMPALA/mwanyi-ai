@@ -45,6 +45,22 @@ export function InView({ i = 0, className, style, children, ...aria }: {
 }
 
 /**
+ * An arrival for words that must never be missing: the thing only moves up into place, and it is never see-through.
+ * It starts as soon as any of it shows. If the browser never reports it in view, or the page is captured the
+ * moment it lands, everything is still there to read, a few pixels low.
+ */
+export function Land({ i = 0, className, children }: { i?: number; className?: string; children: ReactNode }) {
+  return (
+    <motion.div
+      className={join(className)} initial={{ y: 16 }} whileInView={{ y: 0 }} viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.28, ease: EASE, delay: i * 0.05 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
  * The giant word of a scene. It rises out of the ground it stands on, once, when the scene is reached.
  * It starts partly hidden by its own clipping box, so it counts as "in view" as soon as any of it shows.
  * Only transform and opacity change, so the browser moves it without laying the page out again.
