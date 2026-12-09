@@ -352,7 +352,7 @@ html:has(.lp-page) {
   top: 0;
   display: grid;
   height: 100dvh;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   overflow: clip;
   padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
   transition: background-color var(--t-move) var(--ease), color var(--t-move) var(--ease);
@@ -399,22 +399,29 @@ html:has(.lp-page) {
   font-size: clamp(18px, 2.8vh, 28px);
   line-height: 1;
 }
-/* Word and record share the middle cell: the word behind, the record in front, both centred. */
-.lp-flip-word,
-.lp-flip-record {
-  grid-area: 2 / 1;
-  place-self: center;
+/* Narrow windows: the word stands above its record, each whole. The word used to sit behind the record,
+   where only its two ends showed, as black stubs either side of the slip. */
+.lp-flip-top {
+  grid-row: 1;
 }
 .lp-flip-word {
-  font-size: min(31vw, 46vh);
+  grid-area: 2 / 1;
+  place-self: end center;
+  margin-top: clamp(10px, 3vh, 32px);
+  font-size: min(27vw, 15vh);
   line-height: 0.8;
   white-space: nowrap;
+}
+.lp-flip-record {
+  grid-area: 3 / 1;
+  place-self: center;
 }
 .lp-flip-record {
   z-index: 1;
   width: min(88vw, 460px);
 }
 .lp-flip-foot {
+  grid-row: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -429,6 +436,7 @@ html:has(.lp-page) {
 @media (min-width: 960px) {
   .lp-flip-stage {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     column-gap: 4vw;
   }
   .lp-flip-top {
@@ -437,6 +445,7 @@ html:has(.lp-page) {
   .lp-flip-word {
     grid-area: 2 / 1;
     place-self: center start;
+    margin-top: 0;
     font-size: min(17vw, 34vh);
   }
   .lp-flip-record {
