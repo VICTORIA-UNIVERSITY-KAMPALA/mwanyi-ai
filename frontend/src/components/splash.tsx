@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PLANT } from "./logo";
 
 // The splash: the mark grows. See DESIGN.md, section 7.
-// A line of ground draws, the plant rises out of it, it sways once as it settles, and a wave flows out from it.
+// A line of ground draws, the plant rises out of it, it sways once as it settles, and stands still. Nothing is added on top of the mark.
 // The mark stands alone in the centre: no name, so nothing on this screen waits for a font.
 // Inline SVG and CSS only, so it shows from the first HTML, before any script runs, and works with no network.
 // Use it for whole-app waits only: launch, first sign-in, after an update. Never inside a screen.
@@ -27,9 +27,6 @@ export function Splash({
       className={`splash flex flex-col overflow-hidden items-center justify-center bg-background p-6 text-foreground ${cover ? "fixed inset-0 z-50" : "relative min-h-dvh flex-1"} ${leaving ? "splash-leave" : ""}`}
       role="status" aria-live="polite" aria-hidden={leaving || undefined}
     >
-      {/* The wave: once the plant stands, two rings flow from its centre out past the edges of the screen. */}
-      <span aria-hidden="true" className="splash-wave" />
-      <span aria-hidden="true" className="splash-wave splash-wave-2" />
       {/* The size follows the smaller side of the screen, so the mark is large on a phone and on a desk alike. */}
       <svg viewBox="0 0 256 256" fill="none" aria-hidden="true" className="size-[clamp(144px,34vmin,240px)] shrink-0 overflow-visible">
         <path className="splash-ground" d="M56 236H200" pathLength={1} stroke="currentColor" strokeWidth="6" strokeLinecap="round" />

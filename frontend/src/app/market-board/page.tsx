@@ -189,6 +189,9 @@ export default function MarketBoardPage() {
     <Hub>
       <title>Prices | Mwanyi Ai</title>
       <Panel centre tone="priority" className="items-center justify-center gap-2.5 text-center sm:gap-3.5">
+        {/* Where the price comes from: a coffee farm on a hillside, cut on a slant into the panel's edge. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src="/images/farm-hillside.webp" alt="" width={736} height={1307} decoding="async" className="panel-photo" />
         <Label>{NAME[headType].long}{head?.district ? `, ${head.district}` : ""}. UGX per kg</Label>
         <h1 className="text-[28px] leading-[1.05] sm:text-[36px]">Coffee prices</h1>
 

@@ -108,7 +108,7 @@ A photograph is cut by its shape or cut out, never boxed. Revised 9 December 202
 - A photo taken on white is set on cream with `mix-blend-mode: multiply` instead of a cut-out, so no ragged edge shows.
 - Real coffee: cherry on the branch, a farm on a hillside, cherry being picked. No café scenes, no cups, no floating beans and no images with a watermark or a checkerboard baked in.
 - Files live in `public/images/` as WebP, sized for their slot. Plain `<img>`: the Worker has no image optimiser.
-- On the public page now: the hillside in four strips under "Four hands" (`.lp-slices`), the cherry branch beside the questions (`.lp-faq-branch`), the picker in a circle in the foot (`.lp-foot-photo`). Rights to all three are still to be confirmed before launch.
+- On the public page now: the hillside in four strips under "Four hands" (`.lp-slices`), the cherry branch beside the questions (`.lp-faq-branch`), the picker in a circle in the foot (`.lp-foot-photo`). In the app: the picker in a circle over today's weight on Field home (`.field-photo`), and the hillside cut on a slant into the right edge of the Prices panel, a circle on phones (`.panel-photo`). Rights to all three are still to be confirmed before launch.
 - In the app a cut-out appears only on a home screen. Form screens such as Buy have none.
 - On the public site one cut-out carries the scroll story: it stays in place while the stages change around it.
 - Every cut-out has alt text that names the object, or empty alt text when it only decorates.

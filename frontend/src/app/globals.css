@@ -215,7 +215,8 @@ p {
     align-items: flex-start !important;
     justify-content: flex-start;
     gap: 4px;
-    border-top: 1.5px solid var(--twig);
+    /* the branch itself is the wavy .twig drawn inside; the border only keeps its room */
+    border-top: 1.5px solid transparent;
     border-radius: 0 0 var(--radius-panel) var(--radius-panel);
     padding: 26px 14px 12px;
     text-align: left !important;
@@ -289,6 +290,86 @@ p {
   .hub > button.panel:not(.panel-priority):hover {
     background-color: var(--accent);
   }
+  /* The branch a thing hangs from: a wavy line across the top of the panel (components/hub.tsx, Twig).
+     It is not straight on purpose: a branch never is. */
+  .twig {
+    position: absolute;
+    inset: -6px 0 auto;
+    z-index: 2;
+    height: 12px;
+    color: var(--twig);
+    pointer-events: none;
+  }
+  .twig-run {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  /* The ends of the row under the centre panel curl up and run in under its corners. */
+  .twig-curl {
+    position: absolute;
+    bottom: 0;
+    display: none;
+    width: 20px;
+    height: 44px;
+    overflow: visible;
+  }
+  .twig-curl-start { left: -20px; }
+  .twig-curl-end { right: -20px; }
+  .hub > .hub-c + .panel .twig-curl-start,
+  .hub > .hub-c + .panel + .panel .twig-curl-end {
+    display: block;
+  }
+  .hub > .hub-c + .panel .twig {
+    z-index: 0;
+  }
+  .hub > .panel-priority:not(.hub-c) .twig {
+    display: none;
+  }
+
+  /* Photos in the app (DESIGN.md, Images): one per screen, cut by a shape, only in room already there. */
+  .panel-photo {
+    width: 76px;
+    height: 76px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  @media (min-width: 640px) {
+    .hub > .hub-c:has(> .panel-photo) {
+      overflow: hidden;
+    }
+    .panel-photo {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: min(30%, 380px);
+      height: 100%;
+      border-radius: 0;
+      /* a slanted cut, the photo leaning into the panel from its right edge */
+      clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+  /* A cut-out, no shape around it: the beans lie on the cream itself. */
+  .field-photo {
+    position: absolute;
+    /* above the day's label, at the right, so it never sits on the words */
+    bottom: calc(100% + 8px);
+    /* a cut-out has no edge to keep inside: it runs past the right of the screen */
+    right: -44px;
+    width: clamp(170px, 56vw, 260px);
+    height: auto;
+    pointer-events: none;
+  }
+  @media (min-width: 640px) {
+    .field-photo {
+      right: auto;
+      bottom: calc(100% + 4px);
+      left: -64px;
+      width: clamp(240px, 26vw, 400px);
+    }
+  }
+
   /* The leaf and cherry mark what can be pressed; the old arrow is not drawn. */
   .panel-arrow {
     display: none;
@@ -344,6 +425,8 @@ p {
     .hub > .panel:not(.hub-c)::before {
       left: 20px;
     }
+    .hub > .hub-c + .panel + .panel .twig-curl-end { display: none; }
+    .hub > .panel:last-child .twig-curl-end { display: block; }
     .hub > .panel:not(.hub-c)::after {
       left: 37px;
     }
@@ -421,30 +504,30 @@ p {
     splash-grow var(--t-reveal) var(--ease) calc(350ms + var(--splash-at, 0ms)) both,
     splash-sway var(--t-move) ease-in-out calc(1250ms + var(--splash-at, 0ms)) both;
 }
-/* The wave: a ring that starts at the plant and flows outwards past the edges of the screen, fading as it goes. */
-@keyframes splash-wave {
-  from { opacity: 0.55; scale: 0.2; }
-  to { opacity: 0; scale: 9; }
+/* The wait inside a screen: one hairline of verdigris runs along the top of the page, again and again,
+   until the screen arrives. Transform only. With less motion it stands still at half width. */
+@keyframes wait-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
 }
-.splash-wave {
+.wait-line {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 30vmin;
-  height: 30vmin;
-  margin: -15vmin 0 0 -15vmin;
-  border: 2px solid var(--proven);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  animation: splash-wave 900ms cubic-bezier(0.2, 0.6, 0.3, 1) calc(1700ms + var(--splash-at, 0ms)) both;
+  inset: 0 0 auto;
+  height: 2px;
+  overflow: hidden;
 }
-.splash-wave-2 {
-  animation-delay: calc(1900ms + var(--splash-at, 0ms));
+.wait-line::before {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--proven);
+  content: "";
+  animation: wait-run 1.1s var(--ease) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-wave { display: none; }
+  .wait-line::before { animation: none; transform: translateX(75%); }
 }
+
 /* A wait that goes on must say so: one line, hidden from everyone for six seconds. */
 @keyframes splash-late {
   from { opacity: 0; visibility: hidden; }

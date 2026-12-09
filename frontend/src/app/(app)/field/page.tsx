@@ -106,9 +106,15 @@ export default function FieldHome() {
         {/* Today, standing on the ground, and the one thing to do. */}
         <div className="relative flex sm:mt-auto flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
           <motion.div
-            className="flex flex-col gap-1.5"
+            className="relative flex flex-col gap-1.5"
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: "easeOut" }}
           >
+            {/* A handful of beans on their leaves, cut out and set straight on the ground beside the day's weight. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+            <img
+              src="/images/beans-leaves.webp" alt="" width={618} height={460} decoding="async"
+              className="field-photo"
+            />
             <Label>{DAY.format(new Date())}. <span className="num">{count}</span> {count === 1 ? "receipt" : "receipts"} today</Label>
             <p className="num font-display leading-[0.86]">
               <span className="text-[clamp(84px,25vw,124px)] sm:text-[clamp(132px,15vw,230px)]">{shownKg}</span>

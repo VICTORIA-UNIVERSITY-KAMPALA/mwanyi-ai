@@ -41,6 +41,27 @@ function GoArrow({ end }: { end: boolean }) {
   );
 }
 
+/**
+ * The length of branch a hanging thing hangs from. It waves a little instead of running straight, and the
+ * ends of the row curl up into the corners of the centre panel, so the branch grows out of it (globals.css, ".twig").
+ * Both ends of every length sit at the same height, so the lengths of a row join into one branch.
+ */
+export function Twig({ className }: { className?: string }) {
+  return (
+    <span aria-hidden="true" className={clsx("twig", className)}>
+      <svg className="twig-run" viewBox="0 0 100 12" preserveAspectRatio="none" fill="none">
+        <path d="M0 6C8 6 14 6 22 4.6S38 1.8 52 4.4 76 10.2 88 8 96 6 100 6" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+      </svg>
+      <svg className="twig-curl twig-curl-start" viewBox="0 0 20 44" fill="none">
+        <path d="M20 38C10 38 4 33 3 22S5 4 9 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <svg className="twig-curl twig-curl-end" viewBox="0 0 20 44" fill="none">
+        <path d="M0 38C10 38 16 33 17 22S15 4 11 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
+
 export function Panel({
   tone = "default", centre = false, end = false, href, className, children, ...rest
 }: {
@@ -59,12 +80,13 @@ export function Panel({
   if (href) {
     return (
       <Link href={href} className={cls} {...rest}>
+        {!centre && <Twig />}
         {children}
         {!centre && <GoArrow end={end} />}
       </Link>
     );
   }
-  return <div className={cls} {...rest}>{children}</div>;
+  return <div className={cls} {...rest}>{!centre && <Twig />}{children}</div>;
 }
 
 /** Small capital label in the number face. */

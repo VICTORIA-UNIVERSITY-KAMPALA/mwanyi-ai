@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CoffeeBranch } from "@/components/illustrations";
+import { Twig } from "@/components/hub";
 import { Logo } from "@/components/logo";
 import { Flip, type Stage } from "./flip";
 import { Arrive, InView, Settle, Word } from "./motion";
@@ -137,6 +138,7 @@ export function Hands() {
       <ol className="lp-twig">
         {WORK.map((w, i) => (
           <li key={w.where} className={w.ripe ? "lp-hang lp-hang-ripe" : "lp-hang"}>
+            <Twig />
             <Settle i={i} className="lp-hang-body">
               <p className="lp-kicker">{w.who}</p>
               <h3 className="font-display text-[clamp(24px,3vw,42px)] leading-[0.95]">{w.where}</h3>
@@ -224,6 +226,11 @@ export function Questions() {
   return (
     <section id="questions" aria-labelledby="questions-title" className="lp-scene">
       <h2 id="questions-title" className="lp-head"><Word>Questions</Word></h2>
+      {/* Roasted beans falling down the left edge, where a wide window leaves room beside the list. */}
+      <InView className="lp-faq-beans" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src="/images/beans-falling.webp" alt="" width={481} height={978} loading="lazy" decoding="async" />
+      </InView>
       {/* A cherry branch at the edge, where a wide window leaves room beside the list. */}
       <InView className="lp-faq-branch" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}

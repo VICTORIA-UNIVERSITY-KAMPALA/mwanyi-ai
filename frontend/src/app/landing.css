@@ -367,8 +367,9 @@ html:has(.lp-page) {
   }
 }
 .lp-hang {
+  --twig: var(--foreground);
   position: relative;
-  border-top: 1.5px solid var(--foreground);
+  border-top: 1.5px solid transparent; /* the wavy twig is drawn inside (Twig, components/hub.tsx) */
   padding: 22px 12px 0;
 }
 @media (min-width: 960px) {
@@ -478,6 +479,34 @@ html:has(.lp-page) {
   .lp-faq-branch img {
     height: 100%;
     width: auto;
+  }
+}
+
+/* Questions: beans fall down the left edge, opposite the branch. Cut out, so they lie on the cream. */
+.lp-faq-beans {
+  display: none;
+}
+@media (min-width: 1280px) and (min-height: 700px) {
+  .lp-faq-beans {
+    position: absolute;
+    top: calc(var(--lp-bar) + 2vh);
+    /* a cut-out has no edge to keep inside: the beans run off the left of the window, under the list */
+    left: -5vw;
+    display: block;
+    width: min(calc((100vw - 860px) / 2 + 5vw), 420px);
+    pointer-events: none;
+  }
+  #questions .lp-head,
+  #questions .lp-faq {
+    position: relative;
+    z-index: 1;
+  }
+  .lp-faq-beans img {
+    width: 100%;
+    height: auto;
+    max-height: 76vh;
+    object-fit: contain;
+    object-position: left top;
   }
 }
 
