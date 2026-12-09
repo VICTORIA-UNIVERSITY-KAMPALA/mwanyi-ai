@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
+import { DrawnCheck, Spinner, announce, checkSeen } from "@/components/feedback";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
 import { db, saveAndQueue, storePhoto } from "@/lib/db";
@@ -48,6 +49,8 @@ export default function IntakePage() {
   const [errors, setErrors] = useState<Partial<Record<IntakeField, string>>>({});
   const [saved, setSaved] = useState<Receipt | null>(null);
   const [busy, setBusy] = useState(false);
+  // The receipt is stored: the check on the Save button draws, then the receipt arrives.
+  const [done, setDone] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   // A ref, not state: a second tap in the same frame must see the lock before React re-renders.
   const saving = useRef(false);
@@ -92,7 +95,13 @@ export default function IntakePage() {
     setBusy(true);
     setSaveError(null);
     try {
-      await writeReceipt();
+      const r = await writeReceipt();
+      // The receipt is on the phone. The check draws on the button, then the receipt takes the screen.
+      // It is said aloud here, because the button that would say it is about to go.
+      setDone(true);
+      announce(`Receipt ${r.receiptCode} saved on this phone.`);
+      await checkSeen();
+      setSaved(r); setErrors({}); setDone(false);
     } catch {
       setSaveError("The receipt was not saved. Try again. If it keeps failing, the phone may be out of storage.");
     } finally {
@@ -101,7 +110,7 @@ export default function IntakePage() {
     }
   }
 
-  async function writeReceipt() {
+  async function writeReceipt(): Promise<Receipt> {
     const id = uuidv7();
     let photoBlobId: string | null = null;
     if (photo) { photoBlobId = id; await storePhoto(id, photo); }
@@ -113,8 +122,8 @@ export default function IntakePage() {
       streamHint: stream, photoBlobId, recordedOfflineAt: new Date().toISOString(),
     };
     await saveAndQueue("receipt", r);
-    setSaved(r); setErrors({});
     void syncNow();
+    return r;
   }
 
   function next() {
@@ -364,17 +373,14 @@ export default function IntakePage() {
         {saveError && (
           <p role="alert" className="panel panel-refused still m-4 mb-0 !flex-none !p-3 font-medium sm:m-7 sm:mb-0">{saveError}</p>
         )}
+        {/* While it saves the button keeps its look and its focus, says so, and a second press does nothing.
+            The drawn check is the one motion on this form. */}
         <button
-          type="submit" disabled={busy} aria-busy={busy}
-          className="panel panel-priority min-h-24 flex-1 items-center justify-center gap-3 border-0 text-center disabled:cursor-wait"
+          type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}
+          className="panel panel-priority min-h-24 flex-1 items-center justify-center gap-3 border-0 text-center aria-disabled:cursor-wait"
         >
-          {busy && (
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="animate-spin motion-reduce:animate-none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.5" />
-              <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-          )}
-          <span className="font-display text-[40px] leading-none sm:text-[56px]">{busy ? "Saving" : "Save receipt"}</span>
+          {done ? <DrawnCheck size={32} className="text-proven" /> : busy && <Spinner size={32} />}
+          <span className="font-display text-[40px] leading-none sm:text-[56px]">{done ? "Saved" : busy ? "Saving" : "Save receipt"}</span>
         </button>
       </section>
     </form>
