@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents and partialPrefetching are off: on Cloudflare Workers, Cache Components hang every
+  // request (Next.js cannot run them on the Workers setTimeout). The app uses none of their APIs.
   turbopack: {
     rules: {
       "*.css": {

@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mwanyi-ai",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // Node.js APIs for the Next.js server
+    "nodejs_compat",
+    // fetch() may only reach public URLs
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "mwanyi-ai"
+    }
+  ],
+  // Turn on Workers Logs so an exception shows its stack trace in the dashboard.
+  "observability": {
+    "enabled": true
+  }
+  // NEXT_PUBLIC_API_URL is read at build time, so set it in the shell or CI before `npm run deploy`.
+  // Secrets go in the dashboard, never here.
+}
