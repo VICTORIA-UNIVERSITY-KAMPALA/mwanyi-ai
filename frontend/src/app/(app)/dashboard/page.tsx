@@ -281,7 +281,7 @@ export default function DashboardPage() {
           <Ticks values={euWeights} className="max-sm:hidden" />
         </div>
         <span className="text-sm text-muted-foreground">
-          {!lots ? (fromPhone ? "Not kept on this phone" : "Input weight") : euWeights.length === 0 ? "No EU lots yet" : <><span className="num font-mono">{euWeights.length}</span> {euWeights.length === 1 ? "lot" : "lots"}, input weight</>}
+          {!lots ? (fromPhone ? "Needs a connection" : "Input weight") : euWeights.length === 0 ? "No EU lots yet" : <><span className="num font-mono">{euWeights.length}</span> {euWeights.length === 1 ? "lot" : "lots"}, input weight</>}
         </span>
       </Panel>
 
@@ -289,7 +289,7 @@ export default function DashboardPage() {
         <Label>{loading ? <Hold /> : <><span className="num">{lots ? lots.length : DASH}</span> {lots?.length === 1 ? "lot" : "lots"} in all</>}</Label>
         <h2 className={big}>Lots</h2>
         <span className="max-sm:text-sm">
-          {loading ? <Hold className="w-32" /> : !lots && fromPhone ? "Not kept on this phone" : (
+          {loading ? <Hold className="w-32" /> : !lots && fromPhone ? "Needs a connection" : (
             <><span className="num font-mono">{lots ? convKg.toFixed(1) : DASH} kg</span> conventional</>
           )}
         </span>
