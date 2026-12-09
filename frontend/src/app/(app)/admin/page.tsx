@@ -4,6 +4,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useCallback, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";import { useSession } from "@/components/app-shell";
 import { Hub, Label, StateTag } from "@/components/hub";
+import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, ApiError } from "@/lib/api";
@@ -98,6 +99,8 @@ export default function AdminPage() {
   const [users, setUsers] = useState<User[] | null>(null);
   const [centers, setCenters] = useState<Center[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True when the last request never reached the server. That is a lost connection, not a refusal.
+  const [offline, setOffline] = useState(false);
   const [view, setView] = useState<View>("people");
   const [asking, setAsking] = useState<User | null>(null);
   const [notice, setNotice] = useState("");
@@ -108,6 +111,8 @@ export default function AdminPage() {
   const [role, setRole] = useState<Role>("buying_agent");
   const [inviteErrors, setInviteErrors] = useState<{ uname?: string; uphone?: string }>({});
   const [inviteFail, setInviteFail] = useState("");
+  // The save never reached the server, so the person may or may not have been added.
+  const [inviteCut, setInviteCut] = useState(false);
 
   const [type, setType] = useState<Coffee>("kiboko");
   const [min, setMin] = useState("");
@@ -115,12 +120,14 @@ export default function AdminPage() {
   const [source, setSource] = useState("MAAIF");
   const [priceErrors, setPriceErrors] = useState<{ pmin?: string; pmax?: string }>({});
   const [priceFail, setPriceFail] = useState("");
+  // The same for the price board: with no answer, the figures may or may not be published.
+  const [priceCut, setPriceCut] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const [u, c] = await Promise.all([api<User[]>("/v1/admin/users"), api<Center[]>("/v1/admin/centers")]);
-      setUsers(u); setCenters(c); setError(null);
-    } catch (e) { setError(errText(e)); }
+      setUsers(u); setCenters(c); setError(null); setOffline(false);
+    } catch (e) { setError(errText(e)); setOffline(isOffline(e)); }
   }, []);
   useLoad(load);
 
@@ -155,13 +162,13 @@ export default function AdminPage() {
       await api(`/v1/admin/users/${u.id}`, { method: "PATCH", json: { is_active: active } });
       await load();
       setNotice(active ? `${u.full_name} can sign in again.` : `${u.full_name} can no longer sign in.`);
-    } catch (e) { setError(errText(e)); }
+    } catch (e) { setError(errText(e)); setOffline(isOffline(e)); }
   }
 
   function closeAsk() { setAsking(null); focusTitle(); }
 
   async function invite() {
-    setNotice(""); setInviteFail("");
+    setNotice(""); setInviteFail(""); setInviteCut(false);
     const p = normalizeUgPhone(phone);
     const errs: typeof inviteErrors = {};
     if (name.trim().length < 3) errs.uname = "Enter the person's full name.";
@@ -180,11 +187,11 @@ export default function AdminPage() {
       void load();
       // Back to the list, where the new person appears.
       setView("people"); setNotice(`${added} added.`); focusTitle();
-    } catch (err) { setInviteFail(errText(err)); }
+    } catch (err) { if (isOffline(err)) setInviteCut(true); else setInviteFail(errText(err)); }
   }
 
   async function publish() {
-    setNotice(""); setPriceFail("");
+    setNotice(""); setPriceFail(""); setPriceCut(false);
     const lo = Number(min), hi = Number(max);
     const errs: typeof priceErrors = {};
     if (!(lo > 0)) errs.pmin = "Enter the lower price.";
@@ -200,7 +207,7 @@ export default function AdminPage() {
     try {
       await api("/v1/admin/price-board", { method: "POST", json: { coffee_type: type, price_min_ugx_per_kg: lo, price_max_ugx_per_kg: hi, source: source.trim() || "MAAIF" } });
       setNotice("Published for today."); setMin(""); setMax("");
-    } catch (err) { setPriceFail(errText(err)); }
+    } catch (err) { if (isOffline(err)) setPriceCut(true); else setPriceFail(errText(err)); }
   }
 
   /** Marks a field as wrong and points the screen reader at its message. */
@@ -214,8 +221,14 @@ export default function AdminPage() {
   const off = users ? users.length - (active ?? 0) : 0;
   const unverified = centers?.filter((c) => !c.scale_verified_on).length ?? 0;
   const dim = asking !== null;
+  // The server has not answered yet. Until it does, blocks hold the place of every figure and no words are half-written.
+  const loading = !users && !error;
+  // No connection: the read never reached the server. It is said as a quiet note, never as a refusal.
+  const cut = !!error && offline;
   // A holding block keeps the place of a figure that has not arrived, so nothing false is shown.
-  const holding = <span aria-hidden="true" className="h-7 w-24 bg-muted" />;
+  const holding = <span aria-hidden="true" className="h-7 w-24 bg-muted-foreground/20" />;
+  // Under a figure that never arrived: a block while it loads, a plain reason when there is no connection.
+  const missing = loading ? holding : cut ? <span className="text-muted-foreground">Needs a connection</span> : null;
 
   // The ink panel is always the one thing to do: open the form, or save the form that is open.
   const action =
@@ -263,17 +276,31 @@ export default function AdminPage() {
           </div>
         )}
 
-        {!asking && error && (
+        {!asking && error && !cut && (
           <div role="alert" className="panel panel-refused w-full !flex-none gap-2 !p-3 font-medium">
             <p>{error}</p>
             {!users && <Button className="self-start" onClick={() => void load()}>Try again</Button>}
           </div>
         )}
 
+        {!asking && cut && (
+          // A lost connection is not a refusal. With nothing read yet the note always offers Try again.
+          // Once the lists are here, a form has its own save to press again, so only the lists offer the button.
+          <NoConnection
+            alert={!!users} onRetry={!users || view === "people" || view === "centres" ? load : undefined}
+            // Once a list is on the page, the button reads it again. It does not repeat the change that got no answer.
+            retryLabel={users ? "Read the list again" : undefined}
+          >
+            {users
+              ? "The server could not be reached, so the last change is not confirmed. Read the list again when the connection is back, before you repeat it."
+              : "People, centres and prices are kept on the server, so they cannot be shown or changed now. Farmers and every record saved on this phone still open."}
+          </NoConnection>
+        )}
+
         {!asking && view === "people" && !users && !error && (
           // Holding blocks keep the list's place until the server answers.
           <div aria-hidden="true" className="flex w-full flex-col gap-px">
-            <div className="h-14 bg-muted" /><div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+            <div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" />
           </div>
         )}
 
@@ -337,12 +364,17 @@ export default function AdminPage() {
             {(inviteMarked > 0 || inviteFail) && (
               <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{inviteFail || marked(inviteMarked)}</p>
             )}
+            {inviteCut && (
+              <NoConnection alert>
+                The server could not be reached, so this person is not confirmed. When the connection is back, look at the people list before you save again.
+              </NoConnection>
+            )}
           </form>
         )}
 
         {!asking && view === "centres" && !centers && !error && (
           <div aria-hidden="true" className="flex w-full flex-col gap-px">
-            <div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+            <div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" />
           </div>
         )}
 
@@ -397,11 +429,16 @@ export default function AdminPage() {
             {(priceMarked > 0 || priceFail) && (
               <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{priceFail || marked(priceMarked)}</p>
             )}
+            {priceCut && (
+              <NoConnection alert>
+                The server could not be reached, so these prices are not confirmed. When the connection is back, look at the price board, then publish again if they are missing.
+              </NoConnection>
+            )}
           </form>
         )}
 
         {/* Always on the page, so a screen reader hears each change as it happens. */}
-        <p role="status" className={clsx("font-medium", (asking || !notice) && "sr-only")}>{notice}</p>
+        <p role="status" className={clsx("font-medium", (asking || !notice) && "sr-only")}>{notice || (loading ? "Loading" : cut && !users ? "No connection." : "")}</p>
       </div>
 
       {/* A new key makes a new button, so the press that opens a form can never also submit it. */}
@@ -416,11 +453,14 @@ export default function AdminPage() {
       <Side
         end dim={dim} current={view === "people"} label={view === "add" ? "Back without saving" : "People"} titleClass={figure}
         onClick={() => go("people")}
-        note={!users ? holding : off > 0
+        note={!users ? missing : off > 0
           ? <StateTag state="refused"><span className="num">{off}</span> access off</StateTag>
           : <span className="text-muted-foreground">Nobody is switched off</span>}
       >
-        <span className="num">{active ?? "–"}</span> can sign in
+        {/* No half sentence while the count is on its way: a block holds the whole line, and a failed read is a dash alone. */}
+        {users ? <><span className="num">{active}</span> can sign in</>
+          : loading ? <Hold className="w-36" say="People, loading" />
+          : <Unknown say="People, count not known" />}
       </Side>
 
       <Side
@@ -428,12 +468,14 @@ export default function AdminPage() {
         onClick={() => go("centres")}
         // The tag shares its line with the arrow and the panel number, so the words are short.
         // The full wording is in the centre list, and is still read out here.
-        note={!centers ? holding : unverified > 0
+        note={!centers ? missing : unverified > 0
           ? <StateTag state="waiting"><span className="num">{unverified}</span> pending<span className="sr-only">, scale not verified</span></StateTag>
           : centers.length > 0 ? <StateTag state="proven">Verified<span className="sr-only">, all scales</span></StateTag>
           : <span className="text-muted-foreground">None yet</span>}
       >
-        <span className="num">{centers ? centers.length : "–"}</span> {centers?.length === 1 ? "centre" : "centres"}
+        {centers ? <><span className="num">{centers.length}</span> {centers.length === 1 ? "centre" : "centres"}</>
+          : loading ? <Hold className="w-32" say="Collection centres, loading" />
+          : <Unknown say="Collection centres, count not known" />}
       </Side>
 
       <Side end dim={dim} current={view === "prices"} label="Farmers see this" onClick={() => go("prices")}>
