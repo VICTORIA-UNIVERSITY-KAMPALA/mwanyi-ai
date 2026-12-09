@@ -313,6 +313,10 @@ function ReviewRow({
   // A reason that is too short is marked on the field. A failed save is said beside the buttons.
   const [noteError, setNoteError] = useState("");
   const [saveError, setSaveError] = useState("");
+  // The save never reached the server. Its message is shown as a lost connection, not as a refusal.
+  const [saveCut, setSaveCut] = useState(false);
+  // The list was read again after a lost save and this plot is still on it, so it is certain that nothing was stored.
+  const [stillWaiting, setStillWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
   const last = item.checks[0];
   const id = `note-${item.plot.id}`;
@@ -325,7 +329,7 @@ function ReviewRow({
       document.getElementById(id)?.focus();
       return;
     }
-    setBusy(true); setNoteError(""); setSaveError("");
+    setBusy(true); setNoteError(""); setSaveError(""); setSaveCut(false); setStillWaiting(false);
     onStart();
     try {
       await api(`/v1/farmers/plots/${item.plot.id}/risk-review`, { method: "POST", json: { decision, note: note.trim() } });
@@ -337,6 +341,7 @@ function ReviewRow({
         // A lost connection (status 0) or a server fault can come after the decision was stored.
         // The screen must not say "nothing was saved" unless the list proves it.
         const why = e instanceof ApiError ? e.message : "Could not save.";
+        setSaveCut(isOffline(e));
         const now = await onUnsure();
         if (now === "waiting") setSaveError(`${why} This plot is still waiting, so nothing was saved. Try again.`);
         if (now === "unknown") setSaveError(`${why} The decision may have been saved. Check the list before you try again.`);
@@ -347,6 +352,13 @@ function ReviewRow({
     // The buttons stay off until the list is read again, so one decision cannot be sent twice.
     await onDone();
     setBusy(false);
+  }
+
+  /** Reads the list again after a save that got no answer. The list is the proof of whether the decision was stored. */
+  async function recheck() {
+    const now = await onUnsure();
+    // "gone" removes this row, and "unknown" leaves the note where it is, with the time of this try beside its button.
+    if (now === "waiting") { setSaveError(""); setSaveCut(false); setStillWaiting(true); }
   }
 
   const head = (
@@ -394,7 +406,11 @@ function ReviewRow({
             <Button type="button" disabled={busy} onClick={() => void decide("low_risk")}>{busy ? "Saving" : "Accept as low risk"}</Button>
             <Button type="button" disabled={busy} onClick={() => void decide("high_risk")}>{busy ? "Saving" : "Mark high risk"}</Button>
           </div>
-          {saveError && <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{saveError}</p>}
+          {/* A save that never reached the server is not a refusal: the same words, in the neutral note. */}
+          {saveError && (saveCut
+            ? <NoConnection alert onRetry={recheck} retryLabel="Read the list again">{saveError}</NoConnection>
+            : <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{saveError}</p>)}
+          {stillWaiting && <p role="status" className="text-sm font-medium">The list was read again. This plot is still waiting, so nothing was saved. Decide again.</p>}
         </div>
       )}
     </li>
