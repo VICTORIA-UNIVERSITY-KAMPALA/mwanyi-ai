@@ -1,10 +1,11 @@
 "use client";
 
 import clsx from "clsx";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/components/app-shell";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
-import { CopyButton, HoldFill, useHold } from "@/components/confirm";
+import { CopyButton, HoldFill, useHold, useTimedFlag } from "@/components/confirm";
+import { DrawnCheck, Spinner, Swap, shake } from "@/components/feedback";
 import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
 import { Button, Chips, Field, Input } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
@@ -80,9 +81,16 @@ function Go({ end = false }: { end?: boolean }) {
   );
 }
 
-function RefusedBlock({ refusal, children }: { refusal: Refusal; children?: ReactNode }) {
+function RefusedBlock({
+  refusal, still = false, children,
+}: {
+  refusal: Refusal;
+  /** The refusal answers a press, and the control that was pressed shakes. This block then stands still, so one thing moves, not two. */
+  still?: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <div role="alert" className="panel panel-refused w-full !flex-none !justify-start gap-1.5 !p-3 text-left">
+    <div role="alert" className={clsx("panel panel-refused w-full !flex-none !justify-start gap-1.5 !p-3 text-left", still && "still")}>
       <span className="self-start"><StateTag state="refused">Refused</StateTag></span>
       <p className="font-semibold">{refusal.what}</p>
       <p>{refusal.why}</p>
@@ -94,7 +102,7 @@ function RefusedBlock({ refusal, children }: { refusal: Refusal; children?: Reac
 
 /** Why a step did not go through: a refusal when the server said no, a neutral note when the server was never reached. */
 function Outcome({ refusal }: { refusal: Refusal }) {
-  return refusal.offline ? <NoConnection alert>{refusal.offline}</NoConnection> : <RefusedBlock refusal={refusal} />;
+  return refusal.offline ? <NoConnection alert>{refusal.offline}</NoConnection> : <RefusedBlock refusal={refusal} still />;
 }
 
 interface Step {
@@ -318,15 +326,25 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
   // The server was never reached. That is a lost connection, not a refusal, and the lot may or may not exist.
   const [cut, setCut] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const making = useRef(false);
+  const createButton = useRef<HTMLButtonElement>(null);
   return (
     <form
       aria-label="New lot"
       className={`${formGrid} max-sm:grid-rows-[auto_auto_auto_minmax(min-content,1fr)] sm:grid-rows-2`}
       onSubmit={async (e) => {
-        e.preventDefault(); setBusy(true); setErrors([]); setCut(false);
+        e.preventDefault();
+        if (making.current) return;
+        making.current = true;
+        setBusy(true); setErrors([]); setCut(false);
         try { await api("/v1/lots", { method: "POST", json: { stage, coffee_form: form, eudr_stream: stream } }); onCreated(); }
-        catch (err) { if (isOffline(err)) setCut(true); else setErrors([errText(err)]); }
-        finally { setBusy(false); }
+        catch (err) {
+          if (isOffline(err)) setCut(true);
+          // The server said no, so the button that was pressed shakes once. A lost connection is not a refusal and does not.
+          else { setErrors([errText(err)]); shake(createButton.current); }
+        }
+        finally { making.current = false; setBusy(false); }
       }}
     >
       <title>New lot | Mwanyi Ai</title>
@@ -362,7 +380,7 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
       <section className="panel -ml-px -mt-px !p-0">
         {errors.length > 0 && (
           <div className="m-4 mb-0 sm:m-7 sm:mb-0">
-            <RefusedBlock refusal={{ what: "The lot was not made.", why: errors.join(" "), next: "Change what the message names, then try again." }} />
+            <RefusedBlock still refusal={{ what: "The lot was not made.", why: errors.join(" "), next: "Change what the message names, then try again." }} />
           </div>
         )}
         {cut && (
@@ -372,9 +390,10 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
             </NoConnection>
           </div>
         )}
+        {/* Busy is not switched off: the button keeps its look and its focus, says what it is doing, and a second press does nothing. */}
         <button
-          type="submit" disabled={busy}
-          className="panel panel-priority min-h-[72px] flex-1 items-center justify-center border-0 text-center sm:min-h-24"
+          ref={createButton} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}
+          className="panel panel-priority min-h-[72px] flex-1 items-center justify-center border-0 text-center aria-disabled:cursor-wait sm:min-h-24"
         >
           <span className="font-display text-[40px] leading-none sm:text-[56px]">{busy ? "Making the lot" : "Create lot"}</span>
         </button>
@@ -392,7 +411,15 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
   const [view, setView] = useState<"lot" | "close" | "pack">("lot");
   const [output, setOutput] = useState("");
   const [share, setShare] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const working = useRef(false);
+  // Which control is being worked on, so only that one changes its label. The others just wait.
+  const [doing, setDoing] = useState<string | null>(null);
+  const busy = doing !== null;
+  // Issue pack: the arc turns while the server works, then the check draws and stays for a moment.
+  const [issued, setIssued] = useTimedFlag(1400);
+  const issueButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -413,24 +440,46 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
   }, [lotId]);
   useLoad(load);
 
-  /** Runs one action, then reads the lot again. It answers true only when the server accepted the action. */
-  async function act(fn: () => Promise<unknown>, onRefused: Omit<Refusal, "why">, done: string): Promise<boolean> {
-    setBusy(true); setRefused(null); setNote("");
-    try { await fn(); }
-    catch (e) { setRefused({ ...onRefused, why: errText(e), offline: isOffline(e) ? UNCONFIRMED : undefined }); setBusy(false); return false; }
-    setNote(done);
-    await load();
-    setBusy(false);
-    return true;
+  /**
+   * Runs one action, then reads the lot again. `key` names the control that was pressed, so only that one says it is working.
+   * When the server says no, the control that was pressed (`from`) shakes once. A lost connection is not a refusal, so nothing shakes.
+   * It answers "done" only when the server accepted the action, and "skipped" when another action was still running.
+   */
+  async function act(
+    key: string, fn: () => Promise<unknown>, onRefused: Omit<Refusal, "why">, done: string, from?: Element | null,
+  ): Promise<"done" | "refused" | "offline" | "skipped"> {
+    if (working.current) return "skipped";
+    working.current = true;
+    setDoing(key); setRefused(null); setNote("");
+    try {
+      try { await fn(); }
+      catch (e) {
+        const cut = isOffline(e);
+        setRefused({ ...onRefused, why: errText(e), offline: cut ? UNCONFIRMED : undefined });
+        if (!cut) shake(from);
+        return cut ? "offline" : "refused";
+      }
+      setNote(done);
+      await load();
+      return "done";
+    } finally {
+      working.current = false;
+      setDoing(null);
+    }
   }
 
-  const hold = useHold(() => void act(
-    () => api(`/v1/lots/${lotId}/evidence-pack`, { method: "POST" }),
-    { what: "The pack was not issued.", next: "Fix what the message names, then issue again." },
-    "Evidence pack issued.",
-  ), { off: busy });
+  // The hold has filled. The arc turns while the server works; when it says yes, the check draws.
+  const hold = useHold(() => {
+    void act(
+      "issue",
+      () => api(`/v1/lots/${lotId}/evidence-pack`, { method: "POST" }),
+      { what: "The pack was not issued.", next: "Fix what the message names, then issue again." },
+      "Evidence pack issued.",
+      issueButton.current,
+    ).then((r) => { if (r === "done") setIssued(true); });
+  }, { off: busy });
 
-  async function download(pack: Pack) {
+  async function download(pack: Pack, from: Element) {
     // fetched with the session token, then handed to the browser as a file
     const token = getSession()?.token;
     let res: Response;
@@ -446,6 +495,8 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
     }
     if (!res.ok) {
       setRefused({ what: "The pack was not downloaded.", why: "The pack could not be downloaded.", next: "Check the network, then press Download again." });
+      // The server answered no, so the button that was pressed shakes once.
+      shake(from);
       return;
     }
     const url = URL.createObjectURL(await res.blob());
@@ -503,14 +554,17 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
         className={`${formGrid} max-sm:grid-rows-[auto_minmax(min-content,1fr)] sm:grid-rows-1`}
         onSubmit={async (e) => {
           e.preventDefault();
+          // The button cannot be pressed yet, or the lot is already being closed. Enter in the field must do nothing too.
           if (!ready || busy) return;
-          const ok = await act(
+          const r = await act(
+            "close",
             () => api(`/v1/lots/${lot.id}/close`, { method: "POST", json: { output_weight_kg: Number(output).toFixed(2) } }),
             // The server gives the reason. The next step does not guess the cause, so it can never contradict it.
             { what: "The lot was not closed.", next: "Nothing was changed. Do what the message says, then try again." },
             "Lot closed.",
+            closeButton.current,
           );
-          if (ok) setView("lot");
+          if (r === "done") setView("lot");
         }}
       >
         <title>{`Close lot ${lot.lot_code} | Mwanyi Ai`}</title>
@@ -535,12 +589,13 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
 
         <section className="panel -ml-px -mt-px !p-0">
           {refused && <div className="m-4 mb-0 sm:m-7 sm:mb-0"><Outcome refusal={refused} /></div>}
-          {/* A button that cannot be pressed is dashed and says why. */}
+          {/* A button that cannot be pressed is dashed and says why. It keeps its focus, so a keyboard and a screen reader
+              reach the reason. While the lot is being closed it keeps its look and says so. */}
           <button
-            type="submit" disabled={!ready || busy}
+            ref={closeButton} type="submit" aria-disabled={!ready || busy || undefined} aria-busy={busy || undefined}
             className={clsx(
               "panel min-h-[72px] flex-1 items-center justify-center text-center sm:min-h-24",
-              ready ? "panel-priority border-0" : "m-4 border-dashed border-input sm:m-7",
+              ready ? "panel-priority border-0 aria-disabled:cursor-wait" : "m-4 cursor-not-allowed border-dashed border-input sm:m-7",
             )}
           >
             <span className="font-display text-[32px] leading-none sm:text-[48px]">
@@ -587,12 +642,17 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
                       <span className="num font-mono text-[12px] text-muted-foreground" title={p.manifest_sha256}>sha256 {p.manifest_sha256.slice(0, 12)}</span>
                     </span>
                     <span className="flex flex-wrap gap-2">
-                      <Button onClick={() => void download(p)}>Download</Button>
+                      <Button onClick={(e) => void download(p, e.currentTarget)}>Download</Button>
                       {canExport && (
-                        <Button disabled={busy} onClick={() => act(async () => {
-                          const s = await api<{ token: string }>(`/v1/lots/packs/${p.id}/share`, { method: "POST", json: { expires_in_days: 14 } });
-                          setShare(`${window.location.origin}/share/${s.token}`);
-                        }, { what: "The buyer link was not made.", next: "Check the network, then try again." }, "Buyer link made. Copy it now.")}>Create buyer link</Button>
+                        <Button
+                          busy={busy}
+                          onClick={(e) => void act(`share-${p.id}`, async () => {
+                            const s = await api<{ token: string }>(`/v1/lots/packs/${p.id}/share`, { method: "POST", json: { expires_in_days: 14 } });
+                            setShare(`${window.location.origin}/share/${s.token}`);
+                          }, { what: "The buyer link was not made.", next: "Check the network, then try again." }, "Buyer link made. Copy it now.", e.currentTarget)}
+                        >
+                          {doing === `share-${p.id}` ? "Making the link" : "Create buyer link"}
+                        </Button>
                       )}
                     </span>
                   </li>
@@ -601,21 +661,37 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
             </div>
           )}
 
-          <p role="status" className={packs.length === 0 && !note ? undefined : "text-muted-foreground"}>
-            {note || (packs.length === 0 ? "No pack has been issued for this lot yet." : "")}
+          {/* A screen reader or a switch presses with no hold, so the first press asks and this line says what to do. */}
+          <p role="status" className={packs.length === 0 && !note && !hold.asked ? undefined : "text-muted-foreground"}>
+            {note || (hold.asked ? "Press the button again to issue the pack. It cannot be changed after."
+              : packs.length === 0 ? "No pack has been issued for this lot yet." : "")}
           </p>
         </Panel>
 
         {canExport ? (
           // Issuing a pack proves something, so this is the one action that may be filled with verdigris.
           // A pack cannot be changed once issued, so it takes a held press, not a tap.
+          // While another action runs it keeps its look and its focus, and a hold cannot begin.
           <button
-            type="button" disabled={busy} {...hold.handlers}
-            className="panel touch-manipulation select-none border-proven bg-proven text-left text-background [--muted-foreground:var(--background)] [-webkit-touch-callout:none] disabled:border-dashed"
+            ref={issueButton} type="button" aria-disabled={busy || undefined} aria-busy={doing === "issue" || undefined} {...hold.handlers}
+            className="panel touch-manipulation select-none border-proven bg-proven text-left text-background [--muted-foreground:var(--background)] [-webkit-touch-callout:none] aria-disabled:cursor-wait"
           >
             <HoldFill holding={hold.holding} ms={hold.ms} />
-            <Label>{hold.letGo ? "Keep holding to issue" : "Proves this lot. Cannot be changed after."}</Label>
-            <span className={`font-display ${big}`}>{busy ? "Working" : "Hold to issue"}</span>
+            <Label className="relative">
+              {hold.holding ? "Keep holding" : hold.letGo ? "Hold until it fills" : hold.asked ? "Press again to issue"
+                : "Proves this lot. Cannot be changed after."}
+            </Label>
+            {/* The three words share one place, so the panel does not change size when the label changes. */}
+            <Swap
+              className={`relative font-display ${big}`}
+              show={doing === "issue" ? "working" : issued ? "done" : "idle"}
+              lines={{
+                idle: "Hold to issue",
+                working: <span className="inline-flex items-center gap-3">{doing === "issue" ? <Spinner size={28} /> : <span className="size-7" />}Issuing</span>,
+                // The check is put on the page only when the pack is issued, so it draws then and not before.
+                done: <span className="inline-flex items-center gap-3">{issued ? <DrawnCheck size={28} /> : <span className="size-7" />}Issued</span>,
+              }}
+            />
             <Go />
           </button>
         ) : (
@@ -724,15 +800,17 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
                           {r.ai_disagreement && <StateTag state="waiting">AI estimate differs from grade</StateTag>}
                           <span className="num font-mono">{fmtKg(left)}</span>
                           <Button
-                            disabled={busy} aria-label={`Add ${r.receipt_code}`}
-                            onClick={() => act(
+                            busy={busy} aria-label={`Add ${r.receipt_code}`}
+                            onClick={(e) => void act(
+                              `add-${r.id}`,
                               () => api(`/v1/lots/${lot.id}/allocations`, { method: "POST", json: { source_receipt_id: r.id, weight_kg: left.toFixed(2) } }),
                               // The server's reason already says where the receipt belongs. The next step does not guess the cause.
                               { what: `${r.receipt_code} was not added to this lot.`, next: "Nothing was changed. Do what the message says, then try again." },
                               `Added ${r.receipt_code}, ${fmtKg(left)}.`,
+                              e.currentTarget,
                             )}
                           >
-                            Add
+                            {doing === `add-${r.id}` ? "Adding" : "Add"}
                           </Button>
                         </span>
                       </li>
