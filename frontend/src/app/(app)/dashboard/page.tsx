@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { Ticks, useCountUp } from "@/components/evidence";
 import { Hub, Label, Panel, StateTag, type PanelTone } from "@/components/hub";
+import { Hold, LastKnown, NoConnection, isOffline, lastSyncAt } from "@/components/states";
 import { Button, Field, Input } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, ApiError } from "@/lib/api";
@@ -19,6 +20,8 @@ interface ReviewItem {
 
 const DAY = new Intl.DateTimeFormat("en-UG", { weekday: "short", day: "numeric", month: "short" });
 const STAMP = new Intl.DateTimeFormat("en-UG", { day: "numeric", month: "short", year: "numeric" });
+// The day and the time of this phone's last sync, for the note shown when there is no connection.
+const SYNCED = new Intl.DateTimeFormat("en-UG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** A figure that has not been read yet is a dash, never a zero that could be taken as true. */
 const DASH = "–";
@@ -33,16 +36,20 @@ export default function DashboardPage() {
   const canReview = session?.role === "org_admin" || session?.role === "exporter_manager";
   const local = useLiveQuery(async () => {
     const d = db();
-    const [farmers, plots] = await Promise.all([d.farmers.count(), d.plots.toArray()]);
+    const [farmers, plots, syncedAt] = await Promise.all([d.farmers.count(), d.plots.toArray(), lastSyncAt()]);
     const by = (s: string) => plots.filter((p) => p.riskStatus === s).length;
     return {
       farmers, plots: plots.length, mappedFarmers: new Set(plots.map((p) => p.farmerId)).size,
       low: by("low_risk"), review: by("needs_review"), high: by("high_risk"), unscreened: by("not_screened"),
+      // Null until this phone has finished a sync. Before that an empty table is not a true zero.
+      syncedAt,
     };
   }, []);
   const [lots, setLots] = useState<LotRow[] | null>(null);
   const [queue, setQueue] = useState<ReviewItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True when the last read never reached the server. That is a lost connection, not a refusal.
+  const [offline, setOffline] = useState(false);
   // The row whose decision form is open. Undefined means the first row, an empty string means none.
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   // The last thing that happened, said aloud by the status line.
@@ -56,10 +63,11 @@ export default function DashboardPage() {
   const fetchAll = useCallback(async () => {
     try {
       const [l, q] = await Promise.all([api<LotRow[]>("/v1/lots"), api<ReviewItem[]>("/v1/farmers/plots/review")]);
-      setLots(l); setQueue(q); setError(null);
+      setLots(l); setQueue(q); setError(null); setOffline(false);
       return q;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not load.");
+      setOffline(isOffline(e));
       return null;
     }
   }, []);
@@ -92,6 +100,19 @@ export default function DashboardPage() {
   const listing = waitingCount > 0 || (queue === null && !error);
   // The first read failed, so there is no list and no honest count to show.
   const failed = queue === null && !!error;
+  // No connection and nothing read yet. The centre steps back to a neutral note: it is not a refusal,
+  // and it is not the job, so it takes neither the ink fill nor the large line.
+  const cut = failed && offline;
+  // The server has not answered yet. Its figures are held by grey blocks, never by a dash or a zero.
+  const loading = queue === null && !error;
+  // The server cannot be reached, so every figure still shown comes from this phone's own records.
+  const fromPhone = !!error && offline;
+  // A count from this phone is known once it holds a record, or once a sync has finished and found none.
+  const farmersKnown = !!local && (local.farmers > 0 || local.syncedAt !== null);
+  const plotsKnown = !!local && (local.plots > 0 || local.syncedAt !== null);
+  // While the first sync may still be running, an empty phone holds its place with a block.
+  const farmersHeld = !local || (!farmersKnown && loading);
+  const plotsHeld = !local || (!plotsKnown && loading);
 
   // The plots panel takes the worst state it holds, and its label says that state in words.
   const plotsTone: PanelTone = !local ? "default"
@@ -110,24 +131,42 @@ export default function DashboardPage() {
   // On a phone a side panel is short. Its lines are stacked from the top with a small gap, so the
   // last line is not cut and does not run under the panel number in the bottom corner.
   const side = "max-sm:!justify-start max-sm:gap-1";
-  const message = error ? `${error} Figures from this device are still shown.` : queue === null ? "Loading" : said;
+  // With no connection the note in the centre says it in full, so this line is for a screen reader only.
+  const message = cut ? "No connection." : error ? `${error} Figures from this device are still shown.` : queue === null ? "Loading" : said;
 
   return (
     // On a phone the centre takes five parts in nine. The review list has room to scroll, and each
     // side panel is still tall enough to show its three lines.
     <Hub motion>
       <title>Today | Mwanyi Ai</title>
-      <Panel centre tone="priority" className={listing ? "!justify-start gap-3" : "items-center justify-center gap-3.5 text-center"}>
-        <div className={listing ? "flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5" : "flex flex-col items-center gap-2"}>
+      {/* With no connection the centre is open ground with a short note. If the window is very short it scrolls, so the button is never cut off. */}
+      <Panel
+        centre tone={cut ? "default" : "priority"}
+        className={cut ? "!justify-start gap-3 overflow-y-auto" : listing ? "!justify-start gap-3" : "items-center justify-center gap-3.5 text-center"}
+      >
+        <div className={listing || cut ? "flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5" : "flex flex-col items-center gap-2"}>
           <Label>{session?.orgName ?? "Today"}. {DAY.format(new Date())}</Label>
           {waitingCount > 0 && <StateTag state="waiting"><span className="num">{waitingCount}</span> waiting</StateTag>}
         </div>
         {/* The title can take focus from the script, for when the control that held focus is removed. */}
-        <h1 ref={heading} tabIndex={-1} className={listing ? "text-[40px] leading-none sm:text-[clamp(48px,5vw,80px)]" : "text-[52px] leading-[0.95] sm:text-[clamp(64px,7vw,112px)]"}>
-          {failed ? "Could not load" : queue?.length === 0 ? "Nothing to review" : "Review plots"}
+        <h1 ref={heading} tabIndex={-1} className={listing || cut ? "text-[40px] leading-none sm:text-[clamp(48px,5vw,80px)]" : "text-[52px] leading-[0.95] sm:text-[clamp(64px,7vw,112px)]"}>
+          {cut ? "Today" : failed ? "Could not load" : queue?.length === 0 ? "Nothing to review" : "Review plots"}
         </h1>
 
-        {failed && (
+        {cut && (
+          // The note stays in place while it tries again, so the ink panel does not flash in and out.
+          <NoConnection
+            onRetry={async () => {
+              // When the read works the note and its button go, so focus moves to the title.
+              if (await fetchAll()) heading.current?.focus();
+            }}
+          >
+            The review list and the lots need the server. Farmers and plots below are read from this phone
+            {local?.syncedAt ? <>, last brought down on <span className="num">{SYNCED.format(local.syncedAt)}</span></> : null}.
+          </NoConnection>
+        )}
+
+        {failed && !cut && (
           // The panel must not name a job that cannot be done. It offers the one useful action.
           <Button
             type="button"
@@ -193,17 +232,23 @@ export default function DashboardPage() {
         )}
 
         {/* Always on the page, so a screen reader hears a saved decision or a failed load. */}
-        <p role="status" className="font-medium">{message}</p>
+        <p role="status" className={cut ? "sr-only" : "font-medium"}>{message}</p>
       </Panel>
 
       <Panel href="/farmers" className={side}>
-        <Label><span className="num">{local ? local.farmers : DASH}</span> registered</Label>
+        <Label>{farmersHeld ? <Hold /> : <><span className="num">{farmersKnown ? local!.farmers : DASH}</span> registered</>}</Label>
         <h2 className={big}>Farmers</h2>
         {/* The phone line is shorter so it stays on one line, clear of the panel number and arrow. */}
         <span className="max-sm:text-sm">
-          <span className="num font-mono">{local ? `${pct} %` : DASH}</span>{" "}
-          <span className="sm:hidden">mapped</span><span className="max-sm:hidden">have a mapped plot</span>
+          {farmersHeld ? <Hold className="w-28" /> : !farmersKnown ? "Not on this phone yet" : (
+            <>
+              <span className="num font-mono">{pct} %</span>{" "}
+              <span className="sm:hidden">mapped</span><span className="max-sm:hidden">have a mapped plot</span>
+            </>
+          )}
         </span>
+        {/* A figure shown with no connection says where it comes from. */}
+        {farmersKnown && fromPhone && <LastKnown />}
       </Panel>
 
       <Panel end tone={plotsTone} className={side}>
@@ -211,34 +256,43 @@ export default function DashboardPage() {
         <Label className={plotsInk}>
           {plotsState ? <><span className="max-sm:sr-only">Plots. </span>{plotsState}</> : "Plots"}
         </Label>
-        <h2 className={`${figure} !font-mono`}>{local ? local.plots : DASH} mapped</h2>
+        <h2 className={`${figure} !font-mono`}>{plotsHeld ? <Hold className="w-28" say="Loading" /> : <>{plotsKnown ? local!.plots : DASH} mapped</>}</h2>
         {/* The worst count comes first, so it is the last to be lost if the line runs long. */}
         <span className="text-sm max-sm:text-[12px] max-sm:leading-snug">
-          {local && local.high > 0 && <><span className="num font-mono">{local.high}</span> high risk, </>}
-          {local && local.review > 0 && <><span className="num font-mono">{local.review}</span> to review, </>}
-          <span className="num font-mono">{local ? local.unscreened : DASH}</span> not screened, <span className="num font-mono">{local ? local.low : DASH}</span> low risk
+          {plotsHeld ? <Hold className="w-32" /> : !plotsKnown ? "Not on this phone yet" : (
+            <>
+              {local!.high > 0 && <><span className="num font-mono">{local!.high}</span> high risk, </>}
+              {local!.review > 0 && <><span className="num font-mono">{local!.review}</span> to review, </>}
+              <span className="num font-mono">{local!.unscreened}</span> not screened, <span className="num font-mono">{local!.low}</span> low risk
+            </>
+          )}
         </span>
+        {plotsKnown && fromPhone && <LastKnown />}
       </Panel>
 
       <Panel tone={lots && euKg > 0 ? "proven" : "default"} className={side}>
         <Label className={lots && euKg > 0 ? "!text-proven" : undefined}>In EU segregated lots</Label>
         <div className="flex flex-col gap-3">
           <h2 className="num !font-mono font-medium leading-none tracking-tight">
-            <span className={shownEuKg.length > 6 ? "text-[24px] sm:text-[30px]" : "text-[30px] sm:text-[40px]"}>{lots ? shownEuKg : DASH}</span>
+            <span className={shownEuKg.length > 6 ? "text-[24px] sm:text-[30px]" : "text-[30px] sm:text-[40px]"}>{lots ? shownEuKg : loading ? <Hold className="w-20" say="Loading" /> : DASH}</span>
             <span className="ml-1.5 text-base text-muted-foreground">kg</span>
           </h2>
           {/* One mark per EU lot, as tall as its weight. There is no room for it on a phone. */}
           <Ticks values={euWeights} className="max-sm:hidden" />
         </div>
         <span className="text-sm text-muted-foreground">
-          {!lots ? "Input weight" : euWeights.length === 0 ? "No EU lots yet" : <><span className="num font-mono">{euWeights.length}</span> {euWeights.length === 1 ? "lot" : "lots"}, input weight</>}
+          {!lots ? (fromPhone ? "Not kept on this phone" : "Input weight") : euWeights.length === 0 ? "No EU lots yet" : <><span className="num font-mono">{euWeights.length}</span> {euWeights.length === 1 ? "lot" : "lots"}, input weight</>}
         </span>
       </Panel>
 
       <Panel end href="/lots" className={side}>
-        <Label><span className="num">{lots ? lots.length : DASH}</span> {lots?.length === 1 ? "lot" : "lots"} in all</Label>
+        <Label>{loading ? <Hold /> : <><span className="num">{lots ? lots.length : DASH}</span> {lots?.length === 1 ? "lot" : "lots"} in all</>}</Label>
         <h2 className={big}>Lots</h2>
-        <span className="max-sm:text-sm"><span className="num font-mono">{lots ? convKg.toFixed(1) : DASH} kg</span> conventional</span>
+        <span className="max-sm:text-sm">
+          {loading ? <Hold className="w-32" /> : !lots && fromPhone ? "Not kept on this phone" : (
+            <><span className="num font-mono">{lots ? convKg.toFixed(1) : DASH} kg</span> conventional</>
+          )}
+        </span>
       </Panel>
     </Hub>
   );
