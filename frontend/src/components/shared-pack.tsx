@@ -48,8 +48,10 @@ export function SharedPack() {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
-      {/* One wait, one splash: it carries on from the one the page opened with, then fades over the pack. */}
-      <SplashVeil leaving={!!pack || !!error} continued />
+      {/* One wait, one splash: it carries on from the one the page opened with, then fades over the pack.
+          The sample has nothing to wait for, so it has no splash: opened from the public page, a splash that
+          left at once would only flash over the pack. */}
+      {!sample && <SplashVeil leaving={!!pack || !!error} continued />}
       <Logo size={22} />
       {/* The page always has its one heading, also when the link has expired and there is no pack to show. */}
       {!pack && <h1 className="text-[32px] leading-10">Evidence pack</h1>}
@@ -59,7 +61,11 @@ export function SharedPack() {
           <div>
             <h1 className="break-words text-[32px] leading-10">{sample ? "Sample evidence pack" : "Evidence pack"} for lot <span className="font-mono">{pack.lot_code}</span></h1>
             <p className="mt-2 text-muted-foreground">
-              Supplied by your exporter for your own due diligence under Regulation (EU) 2023/1115. It is evidence, not a statement of compliance.
+              {/* Nobody supplied the sample, so its first line says who a pack comes from instead. */}
+              {sample
+                ? "An exporter sends a pack like this to an importer, for the importer's own due diligence under Regulation (EU) 2023/1115."
+                : "Supplied by your exporter for your own due diligence under Regulation (EU) 2023/1115."}
+              {" "}It is evidence, not a statement of compliance.
             </p>
           </div>
           {/* The sample says what it is before anything else is read. */}
@@ -92,7 +98,7 @@ export function SharedPack() {
           </Card>
           {sample ? (
             <p className="rounded-md border border-dashed border-input px-5 py-3">
-              A real pack has a button here that downloads the ZIP. The sample has no file.
+              An issued pack has a button here that downloads the ZIP. The sample has no file.
             </p>
           ) : (
             <a
