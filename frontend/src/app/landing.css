@@ -773,3 +773,191 @@ html:has(.lp-page) {
     transition: none;
   }
 }
+
+/* ---- The harvest wheel: photos turning along a great arc, each hanging from it by a cherry. ---- */
+
+.lp-wheel {
+  position: relative;
+}
+.lp-wheel-stage {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  gap: clamp(14px, 2.6vh, 28px);
+  overflow: clip;
+  padding: var(--lp-bar) 0 clamp(16px, 3vh, 36px);
+}
+.lp-wheel-arc,
+.lp-wheel-say {
+  display: none;
+}
+
+/* Phones and narrow windows: a row on a twig, swiped sideways, one photo snapping into place at a time. */
+.lp-wheel-row {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  /* the row sits in the middle of the screen, not stuck under the heading */
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 22px var(--lp-pad) 8px;
+}
+.lp-wheel-row::-webkit-scrollbar {
+  display: none;
+}
+.lp-wheel-item {
+  position: relative;
+  display: flex;
+  width: min(74vw, 320px);
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  scroll-snap-align: center;
+}
+/* the twig the row hangs from: one length per photo, so it runs the whole row */
+.lp-wheel-item::before {
+  position: absolute;
+  top: -14px;
+  left: -16px;
+  right: 0;
+  height: 1.5px;
+  content: "";
+  background-color: currentColor;
+  opacity: 0.55;
+}
+.lp-wheel-item .lp-wheel-cherry {
+  position: absolute;
+  top: -21px;
+  left: 18px;
+}
+.lp-wheel-item img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 2px;
+  object-fit: cover;
+}
+.lp-wheel-item p {
+  max-width: 30ch;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.lp-wheel-cherry {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--cherry, currentColor);
+  border-radius: 50%;
+  background: var(--cherry-fill, transparent);
+}
+.lp-wheel-credit {
+  padding: 0 var(--lp-pad);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* Wide windows: the screen holds while the page scrolls past it, and the wheel turns. */
+@media (min-width: 960px) and (min-height: 640px) {
+  .lp-wheel {
+    height: calc(var(--wheel-steps) * 70dvh + 30dvh);
+  }
+  .lp-wheel-stage {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    --r: 76vw;
+    --card: min(21vw, 31vh);
+  }
+  /* the row stays for a screen reader; it is not drawn */
+  .lp-wheel-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
+  .lp-wheel-arc {
+    position: relative;
+    display: block;
+    min-height: 0;
+    flex: 1;
+  }
+  /* the rim: a circle so large that only its crown shows, a branch bending over the screen */
+  .lp-wheel-rim {
+    position: absolute;
+    top: 7%;
+    left: 50%;
+    width: calc(var(--r) * 2);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    opacity: 0.55;
+  }
+  /* each spoke turns about the hub, far below the screen; its tip is on the rim */
+  .lp-wheel-spoke {
+    position: absolute;
+    top: calc(7% + var(--r));
+    left: 50%;
+    width: 0;
+    height: 0;
+    will-change: transform, opacity;
+  }
+  .lp-wheel-spoke .lp-wheel-cherry {
+    position: absolute;
+    translate: -50% calc(-1 * var(--r) - 7px);
+  }
+  /* the photo hangs from its cherry on a short stalk */
+  .lp-wheel-photo {
+    position: absolute;
+    display: block;
+    width: var(--card);
+    translate: -50% calc(-1 * var(--r) + 18px);
+    transform-origin: 50% 0;
+  }
+  .lp-wheel-photo::before {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    width: 1.5px;
+    height: 11px;
+    content: "";
+    background-color: currentColor;
+  }
+  .lp-wheel-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    border-radius: 2px;
+    object-fit: cover;
+  }
+  .lp-wheel-say {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 22px;
+    min-height: 2.8em;
+    padding: 0 var(--lp-pad);
+  }
+  .lp-wheel-count {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+  .lp-wheel-caption {
+    max-width: 66ch;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .lp-wheel-credit {
+    text-align: center;
+  }
+}

@@ -1,0 +1,108 @@
+"use client";
+
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { useRef, useState, type CSSProperties } from "react";
+import { Word } from "./motion";
+
+interface Shot {
+  src: string;
+  width: number;
+  height: number;
+  /** One plain line about what the photo shows. Only what is true of the photo. */
+  caption: string;
+}
+
+// From the garden to the drying bed, in the order the season runs. No faces: the plants and the ground.
+// The four Uganda photos are free under the Unsplash licence: Kia Sheikhy (Ibanda) and starkie_pics.
+const SHOTS: Shot[] = [
+  { src: "/images/farm-hillside.webp", width: 960, height: 1705, caption: "A coffee garden on a hillside. Its edge is walked once, and kept." },
+  { src: "/images/coffee-tree.webp", width: 1100, height: 733, caption: "Coffee trees in Ibanda, western Uganda." },
+  { src: "/images/cherry-hanging.webp", width: 1100, height: 1650, caption: "Cherry still green on the branch, weeks before the harvest." },
+  { src: "/images/cherry-cluster.webp", width: 1100, height: 698, caption: "A cluster ripening. It is picked red and weighed the same day." },
+  { src: "/images/drying-beds.webp", width: 1100, height: 663, caption: "Cherry drying in the Ugandan sun before it goes to the mill." },
+];
+
+// The angle between two photos on the wheel. Small, so the wheel reads as a long branch, not a dial.
+const STEP = 25;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * The harvest wheel. On a wide window the screen holds still while the page scrolls past, and the photos
+ * turn along a great arc, each hanging from it by a cherry. The one at the top stands straight and full size,
+ * and its line is written out beside the count. On a phone the arc flattens into a row the thumb swipes.
+ *
+ * Cost: one scroll listener; each photo moves by transform and opacity only, from one shared motion value,
+ * so nothing re-renders while the page scrolls. The caption changes state five times in all.
+ */
+export function Harvest() {
+  const track = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
+  // Where the wheel stands: 0 is the first photo at the top, SHOTS.length - 1 the last.
+  const turn = useTransform(scrollYProgress, [0.06, 0.94], [0, SHOTS.length - 1], { clamp: true });
+  const [at, setAt] = useState(0);
+  useMotionValueEvent(turn, "change", (v) => {
+    const next = Math.round(v);
+    setAt((was) => (was === next ? was : next));
+  });
+
+  return (
+    <section
+      ref={track} id="harvest" aria-labelledby="harvest-title" className="lp-wheel"
+      style={{ "--wheel-steps": SHOTS.length } as CSSProperties}
+    >
+      <div className="lp-wheel-stage">
+        <h2 id="harvest-title" className="lp-head"><Word>From the garden</Word></h2>
+
+        {/* Wide windows: the arc. Decoration only: the row below says the same to everyone. */}
+        <div className="lp-wheel-arc" aria-hidden="true">
+          <span className="lp-wheel-rim" />
+          {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={turn} />)}
+        </div>
+
+        <div className="lp-wheel-say" aria-hidden="true">
+          <p className="lp-wheel-count">{pad(at + 1)} / {pad(SHOTS.length)}</p>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={at} className="lp-wheel-caption"
+              initial={{ clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.6, ease: "linear" }}
+            >
+              {SHOTS[at].caption}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+
+        {/* Phones: the same photos in a row on a twig, swiped sideways. This is also what a screen reader gets. */}
+        <ol className="lp-wheel-row">
+          {SHOTS.map((s) => (
+            <li key={s.src} className="lp-wheel-item">
+              <span aria-hidden="true" className="lp-wheel-cherry" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+              <img src={s.src} alt="" width={s.width} height={s.height} loading="lazy" decoding="async" />
+              <p>{s.caption}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="lp-wheel-credit">Photos of Ibanda and the drying beds: Kia Sheikhy and starkie_pics, on Unsplash.</p>
+      </div>
+    </section>
+  );
+}
+
+/** One photo on the wheel: a spoke from the hub below the screen, a cherry on the rim, the photo hanging from it. */
+function Spoke({ shot, i, turn }: { shot: Shot; i: number; turn: MotionValue<number> }) {
+  const rotate = useTransform(turn, (v) => (i - v) * STEP);
+  const scale = useTransform(turn, (v) => 1 - Math.min(Math.abs(i - v), 2.5) * 0.17);
+  const opacity = useTransform(turn, (v) => 1 - Math.max(0, Math.abs(i - v) - 1.4) * 0.9);
+  return (
+    <motion.span className="lp-wheel-spoke" style={{ rotate, opacity }}>
+      <span className="lp-wheel-cherry" />
+      <motion.span className="lp-wheel-photo" style={{ scale }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src={shot.src} alt="" width={shot.width} height={shot.height} loading="lazy" decoding="async" />
+      </motion.span>
+    </motion.span>
+  );
+}
