@@ -37,11 +37,13 @@ const CLOCK = new Intl.DateTimeFormat("en-UG", { hour: "2-digit", minute: "2-dig
  * The words inside say what needs the server and what still works from this phone.
  */
 export function NoConnection({
-  children, onRetry, alert = false, className,
+  children, onRetry, retryLabel = "Try again", alert = false, className,
 }: {
   children: ReactNode;
   /** Reads the screen again. Leave it out where the person repeats their own action instead. */
   onRetry?: () => unknown;
+  /** The words on the button, for a screen where "Try again" could be taken to mean the action that failed. */
+  retryLabel?: string;
   /** Said at once by a screen reader. Use it when the note answers a press, not when a screen opens. */
   alert?: boolean;
   className?: string;
@@ -82,7 +84,7 @@ export function NoConnection({
               setBusy(false); setTried(CLOCK.format(new Date()));
             }}
           >
-            Try again
+            {retryLabel}
           </Button>
           <p role="status" className="num min-w-0 flex-1 text-sm text-muted-foreground">
             {busy ? "Trying again" : tried ? `Still no connection. Tried ${tried}.` : ""}
