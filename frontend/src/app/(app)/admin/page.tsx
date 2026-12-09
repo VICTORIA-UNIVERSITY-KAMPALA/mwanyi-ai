@@ -2,7 +2,9 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useCallback, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";import { useSession } from "@/components/app-shell";
+import { useCallback, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
+import { useSession } from "@/components/app-shell";
+import { shake } from "@/components/feedback";
 import { Hub, Label, StateTag } from "@/components/hub";
 import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
@@ -40,7 +42,7 @@ const figure = "num !font-mono text-[21px] font-medium tracking-tight sm:text-[2
  * The arrow is the same drawing the hub gives to a link panel.
  */
 function Side({
-  label, titleClass = big, note, end = false, priority = false, dim = false, current = false, children, ...button
+  label, titleClass = big, note, end = false, priority = false, dim = false, current = false, busy = false, holder, children, ...button
 }: {
   label: string;
   titleClass?: string;
@@ -51,13 +53,19 @@ function Side({
   dim?: boolean;
   /** This panel's section is the one in the centre now. */
   current?: boolean;
+  /** The press is being worked on. The panel keeps its look and its focus, and a second press does nothing. */
+  busy?: boolean;
+  /** The whole panel, for the shake when its press is refused. */
+  holder?: Ref<HTMLDivElement>;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <div
+      ref={holder}
       className={clsx(
         "panel",
         priority && "panel-priority",
-        !dim && (priority ? "hover:bg-primary-hover" : "hover:bg-accent"),
+        !dim && !busy && (priority ? "hover:bg-primary-hover" : "hover:bg-accent"),
+        busy && "cursor-wait",
         end && "items-end text-right",
         dim && "opacity-30",
         // The focus line is drawn inside the panel edge, so the rounded corner cannot hide it.
@@ -68,6 +76,7 @@ function Side({
       <h2 className={titleClass}>
         <button
           type="button" {...button} disabled={dim} aria-current={current ? "true" : undefined}
+          aria-disabled={busy || undefined} aria-busy={busy || undefined}
           className={clsx(
             "after:absolute after:inset-0 focus-visible:outline-none",
             end ? "text-right" : "text-left",
@@ -123,6 +132,13 @@ export default function AdminPage() {
   // The same for the price board: with no answer, the figures may or may not be published.
   const [priceCut, setPriceCut] = useState(false);
 
+  // The form being saved, so the ink panel says so and a second press sends nothing.
+  const [saving, setSaving] = useState<"invite" | "price" | null>(null);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const sending = useRef(false);
+  // The ink panel. It shakes once when the save it was pressed for is refused.
+  const actionPanel = useRef<HTMLDivElement>(null);
+
   const load = useCallback(async () => {
     try {
       const [u, c] = await Promise.all([api<User[]>("/v1/admin/users"), api<Center[]>("/v1/admin/centers")]);
@@ -168,6 +184,7 @@ export default function AdminPage() {
   function closeAsk() { setAsking(null); focusTitle(); }
 
   async function invite() {
+    if (sending.current) return;
     setNotice(""); setInviteFail(""); setInviteCut(false);
     const p = normalizeUgPhone(phone);
     const errs: typeof inviteErrors = {};
@@ -176,10 +193,13 @@ export default function AdminPage() {
     setInviteErrors(errs);
     const first = errs.uname ? "uname" : errs.uphone ? "uphone" : null;
     if (first) {
-      // Put the admin on the first field that needs fixing.
+      // Put the admin on the first field that needs fixing. The save was refused, so its panel shakes once.
       requestAnimationFrame(() => document.getElementById(first)?.focus());
+      shake(actionPanel.current);
       return;
     }
+    sending.current = true;
+    setSaving("invite");
     try {
       const added = name.trim();
       await api("/v1/admin/users", { method: "POST", json: { full_name: added, phone_e164: p, role } });
@@ -187,10 +207,18 @@ export default function AdminPage() {
       void load();
       // Back to the list, where the new person appears.
       setView("people"); setNotice(`${added} added.`); focusTitle();
-    } catch (err) { if (isOffline(err)) setInviteCut(true); else setInviteFail(errText(err)); }
+    } catch (err) {
+      // A lost connection is not a refusal, so nothing shakes.
+      if (isOffline(err)) setInviteCut(true);
+      else { setInviteFail(errText(err)); shake(actionPanel.current); }
+    } finally {
+      sending.current = false;
+      setSaving(null);
+    }
   }
 
   async function publish() {
+    if (sending.current) return;
     setNotice(""); setPriceFail(""); setPriceCut(false);
     const lo = Number(min), hi = Number(max);
     const errs: typeof priceErrors = {};
@@ -202,12 +230,21 @@ export default function AdminPage() {
     const first = errs.pmin ? "pmin" : errs.pmax ? "pmax" : null;
     if (first) {
       requestAnimationFrame(() => document.getElementById(first)?.focus());
+      shake(actionPanel.current);
       return;
     }
+    sending.current = true;
+    setSaving("price");
     try {
       await api("/v1/admin/price-board", { method: "POST", json: { coffee_type: type, price_min_ugx_per_kg: lo, price_max_ugx_per_kg: hi, source: source.trim() || "MAAIF" } });
       setNotice("Published for today."); setMin(""); setMax("");
-    } catch (err) { if (isOffline(err)) setPriceCut(true); else setPriceFail(errText(err)); }
+    } catch (err) {
+      if (isOffline(err)) setPriceCut(true);
+      else { setPriceFail(errText(err)); shake(actionPanel.current); }
+    } finally {
+      sending.current = false;
+      setSaving(null);
+    }
   }
 
   /** Marks a field as wrong and points the screen reader at its message. */
@@ -232,8 +269,8 @@ export default function AdminPage() {
 
   // The ink panel is always the one thing to do: open the form, or save the form that is open.
   const action =
-    view === "add" ? { label: "When the form is right", title: "Save this person", form: "invite" }
-    : view === "prices" ? { label: "Shown on the public board", title: "Publish for today", form: "price" }
+    view === "add" ? { label: "When the form is right", title: saving === "invite" ? "Saving" : "Save this person", form: "invite" }
+    : view === "prices" ? { label: "Shown on the public board", title: saving === "price" ? "Publishing" : "Publish for today", form: "price" }
     : { label: "Someone new", title: "Add a person", form: undefined };
 
   return (
@@ -362,7 +399,8 @@ export default function AdminPage() {
               </Select>
             </Field>
             {(inviteMarked > 0 || inviteFail) && (
-              <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{inviteFail || marked(inviteMarked)}</p>
+              // The save panel shakes when this appears, so this message stands still and only one thing moves.
+              <p role="alert" className="panel panel-refused still !flex-none !p-3 font-medium">{inviteFail || marked(inviteMarked)}</p>
             )}
             {inviteCut && (
               <NoConnection alert>
@@ -427,7 +465,7 @@ export default function AdminPage() {
               </div>
             </div>
             {(priceMarked > 0 || priceFail) && (
-              <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{priceFail || marked(priceMarked)}</p>
+              <p role="alert" className="panel panel-refused still !flex-none !p-3 font-medium">{priceFail || marked(priceMarked)}</p>
             )}
             {priceCut && (
               <NoConnection alert>
@@ -441,9 +479,10 @@ export default function AdminPage() {
         <p role="status" className={clsx("font-medium", (asking || !notice) && "sr-only")}>{notice || (loading ? "Loading" : cut && !users ? "No connection." : "")}</p>
       </div>
 
-      {/* A new key makes a new button, so the press that opens a form can never also submit it. */}
+      {/* A new key makes a new button, so the press that opens a form can never also submit it.
+          The key follows the form, not the words, so the button keeps its focus while it says "Saving". */}
       <Side
-        key={action.title} priority dim={dim} label={action.label}
+        key={action.form ?? "open"} priority dim={dim} label={action.label} holder={actionPanel} busy={!!saving}
         {...(action.form ? { type: "submit" as const, form: action.form } : { onClick: () => go("add") })}
       >
         {action.title}

@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { Ticks, useCountUp } from "@/components/evidence";
+import { shake } from "@/components/feedback";
 import { Hub, Label, Panel, StateTag, type PanelTone } from "@/components/hub";
 import { Hold, LastKnown, NoConnection, isOffline, lastSyncAt } from "@/components/states";
 import { Button, Field, Input } from "@/components/ui";
@@ -317,26 +318,36 @@ function ReviewRow({
   const [saveCut, setSaveCut] = useState(false);
   // The list was read again after a lost save and this plot is still on it, so it is certain that nothing was stored.
   const [stillWaiting, setStillWaiting] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // The decision being saved, so only its button says "Saving". The other one just waits.
+  const [doing, setDoing] = useState<"low_risk" | "high_risk" | null>(null);
+  const busy = doing !== null;
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const sending = useRef(false);
   const last = item.checks[0];
   const id = `note-${item.plot.id}`;
 
-  async function decide(decision: "low_risk" | "high_risk") {
+  async function decide(decision: "low_risk" | "high_risk", from: Element) {
+    if (sending.current) return;
     if (note.trim().length < 10) {
       setNoteError("Write your reason, at least a short sentence. It is kept with the plot.");
       setSaveError("");
-      // Put the reviewer back on the field that needs fixing.
-      document.getElementById(id)?.focus();
+      // Put the reviewer back on the field that needs fixing. The field was refused, so it shakes once.
+      const field = document.getElementById(id);
+      field?.focus();
+      shake(field);
       return;
     }
-    setBusy(true); setNoteError(""); setSaveError(""); setSaveCut(false); setStillWaiting(false);
+    sending.current = true;
+    setDoing(decision); setNoteError(""); setSaveError(""); setSaveCut(false); setStillWaiting(false);
     onStart();
     try {
       await api(`/v1/farmers/plots/${item.plot.id}/risk-review`, { method: "POST", json: { decision, note: note.trim() } });
     } catch (e) {
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
         // The server read the request and refused it, so it is certain that nothing was stored.
+        // The button that was pressed shakes once. The message under it stands still, so one thing moves.
         setSaveError(`${e.message} Nothing was saved. Try again.`);
+        shake(from);
       } else {
         // A lost connection (status 0) or a server fault can come after the decision was stored.
         // The screen must not say "nothing was saved" unless the list proves it.
@@ -346,12 +357,14 @@ function ReviewRow({
         if (now === "waiting") setSaveError(`${why} This plot is still waiting, so nothing was saved. Try again.`);
         if (now === "unknown") setSaveError(`${why} The decision may have been saved. Check the list before you try again.`);
       }
-      setBusy(false);
+      sending.current = false;
+      setDoing(null);
       return;
     }
     // The buttons stay off until the list is read again, so one decision cannot be sent twice.
     await onDone();
-    setBusy(false);
+    sending.current = false;
+    setDoing(null);
   }
 
   /** Reads the list again after a save that got no answer. The list is the proof of whether the decision was stored. */
@@ -403,13 +416,13 @@ function ReviewRow({
           {/* The error is written here, not through Field, because Field's cherry is too dark to read on the ink panel. */}
           {noteError && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-refused">{noteError}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button type="button" disabled={busy} onClick={() => void decide("low_risk")}>{busy ? "Saving" : "Accept as low risk"}</Button>
-            <Button type="button" disabled={busy} onClick={() => void decide("high_risk")}>{busy ? "Saving" : "Mark high risk"}</Button>
+            <Button type="button" busy={busy} onClick={(e) => void decide("low_risk", e.currentTarget)}>{doing === "low_risk" ? "Saving" : "Accept as low risk"}</Button>
+            <Button type="button" busy={busy} onClick={(e) => void decide("high_risk", e.currentTarget)}>{doing === "high_risk" ? "Saving" : "Mark high risk"}</Button>
           </div>
           {/* A save that never reached the server is not a refusal: the same words, in the neutral note. */}
           {saveError && (saveCut
             ? <NoConnection alert onRetry={recheck} retryLabel="Read the list again">{saveError}</NoConnection>
-            : <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{saveError}</p>)}
+            : <p role="alert" className="panel panel-refused still !flex-none !p-3 font-medium">{saveError}</p>)}
           {stillWaiting && <p role="status" className="text-sm font-medium">The list was read again. This plot is still waiting, so nothing was saved. Decide again.</p>}
         </div>
       )}
