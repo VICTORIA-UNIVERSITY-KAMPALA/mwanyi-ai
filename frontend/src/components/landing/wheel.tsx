@@ -25,12 +25,10 @@ const SHOTS: Shot[] = [
 // The angle between two photos on the wheel. Small, so the wheel reads as a long branch, not a dial.
 const STEP = 25;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /**
  * The harvest wheel. On a wide window the screen holds still while the page scrolls past, and the photos
  * turn along a great arc, each hanging from it by a cherry. The one at the top stands straight and full size,
- * and its line is written out beside the count. On a phone the arc flattens into a row the thumb swipes.
+ * and its line stands under the wheel. On a phone the arc flattens into a row the thumb swipes.
  *
  * Cost: one scroll listener; each photo moves by transform and opacity only, from one shared motion value,
  * so nothing re-renders while the page scrolls. The caption changes state five times in all.
@@ -63,7 +61,6 @@ export function Harvest() {
         </div>
 
         <div className="lp-wheel-say" aria-hidden="true">
-          <p className="lp-wheel-count">{pad(at + 1)} / {pad(SHOTS.length)}</p>
           {/* The line arrives whole, with a short rise. It is never written out letter by letter: a visitor
               who stops between two photos must not be left reading half a sentence. */}
           <AnimatePresence mode="wait" initial={false}>

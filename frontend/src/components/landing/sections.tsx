@@ -4,7 +4,7 @@ import { CoffeeBranch } from "@/components/illustrations";
 import { Twig } from "@/components/hub";
 import { Logo } from "@/components/logo";
 import { Flip, type Stage } from "./flip";
-import { Arrive, InView, Land, Settle, Word } from "./motion";
+import { Arrive, InView, Land, Word } from "./motion";
 import { Lot, Pack, Plot, Receipt } from "./story";
 
 /*
@@ -14,6 +14,10 @@ import { Lot, Pack, Plot, Receipt } from "./story";
  * feel of the Framer template "Fizz" on top of that, not its layout: a floating bar, a band of moving words,
  * a record that swaps as the page scrolls, one band of flat colour with big figures, and the name set huge at the foot.
  * Every screen is one window tall and holds all of its own content.
+ *
+ * After the audit of 9 Dec 2026 (docs/AUDIT_2026-12-08.md, U5 and U6) the page also keeps these rules:
+ * only two things move without end, the band of words and the sway of the branch; nothing on the page is numbered;
+ * headings have no small label above them; and nothing sits in a card.
  */
 
 const plain = "inline-flex min-h-11 items-center font-medium no-underline underline-offset-8 hover:underline";
@@ -45,11 +49,14 @@ export function Bar() {
 
 const TICKER = ["Robusta", "Arabica", "Grown in Uganda", "Traced to the plot", "Sealed for the EUDR", "Works with no network"];
 
-/** A thin band of moving words along the foot of the first screen. Written twice so it loops with no gap. */
+/**
+ * A thin band of moving words along the foot of the first screen. Written twice so it loops with no gap.
+ * Open space parts the phrases. There is no dot between them.
+ */
 function Ticker() {
   const run = (hidden: boolean) => (
     <span className="lp-ticker-run" aria-hidden={hidden || undefined}>
-      {TICKER.map((w) => <span key={w} className="lp-ticker-word">{w}<i className="lp-ticker-dot" /></span>)}
+      {TICKER.map((w) => <span key={w} className="lp-ticker-word">{w}</span>)}
     </span>
   );
   return (
@@ -127,22 +134,23 @@ export function Story() {
   return <Flip stages={STAGES} />;
 }
 
-const WORK: { where: string; who: string; what: string; ripe: boolean }[] = [
+// Each sentence starts with who does the work. There is no small label above the place name any more (U6).
+const WORK: { where: string; what: string; ripe: boolean }[] = [
   {
-    where: "In the garden", who: "Field agent", ripe: false,
-    what: "Registers the farmer, records the farmer's consent, and walks the plot boundary. All of it works with no network.",
+    where: "In the garden", ripe: false,
+    what: "The field agent registers the farmer, records the farmer's consent, and walks the plot boundary. All of it works with no network.",
   },
   {
-    where: "At the buying post", who: "Clerk", ripe: false,
-    what: "Weighs and grades each delivery and gives a receipt. A photo of the sample can be sent for an AI defect estimate, but the clerk's grade stays the record.",
+    where: "At the buying post", ripe: false,
+    what: "The clerk weighs and grades each delivery and gives a receipt. A photo of the sample can be sent for an AI defect estimate, but the clerk's grade stays the record.",
   },
   {
-    where: "At the office", who: "Exporter or cooperative", ripe: true,
-    what: "Reviews the plots that screening flagged, groups receipts into lots, keeps the EU stream apart, and issues the evidence pack.",
+    where: "At the office", ripe: true,
+    what: "The exporter or cooperative reviews the plots that screening flagged, groups receipts into lots, keeps the EU stream apart, and issues the evidence pack.",
   },
   {
-    where: "In Europe", who: "Importer", ripe: false,
-    what: "Opens the pack from a link the exporter sends. No account is needed. The link expires and the exporter can withdraw it.",
+    where: "In Europe", ripe: false,
+    what: "The importer opens the pack from a link the exporter sends. No account is needed. The link expires and the exporter can withdraw it.",
   },
 ];
 
@@ -163,7 +171,6 @@ export function Hands() {
           <li key={w.where} className={w.ripe ? "lp-hang lp-hang-ripe" : "lp-hang"}>
             <Twig />
             <Land i={i} className="lp-hang-body">
-              <p className="lp-kicker">{w.who}</p>
               <h3 className="font-display text-[clamp(24px,3vw,42px)] leading-[0.95]">{w.where}</h3>
               <p className="text-[14px] leading-[1.4] lg:text-[16px]">{w.what}</p>
             </Land>
@@ -200,21 +207,35 @@ const FIGURES: { figure: string; unit?: string; means: string }[] = [
   { figure: "0", means: "bars of signal needed to weigh coffee and give a receipt. It sends later." },
 ];
 
-/** The rules the app keeps, as four big figures on a band of verdigris. */
+/**
+ * The rules the app keeps, as four big figures on a band of verdigris.
+ *
+ * Rebuilt after the audit of 9 Dec 2026 (U6). There were four tall cards in a row, each a figure at the top and
+ * a small sentence at the foot with empty card between them. Now nothing is in a box: each figure hangs from a
+ * twig under a cherry and a leaf, like the hands above, and its sentence stands right beside it. The sentence
+ * carries on from the figure, so each rule is one line of text: "6 decimal places in every plot coordinate".
+ * Phones hang the four one under another; a wide window hangs two to a row.
+ */
 export function Rules() {
   return (
     <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-green">
       <h2 id="rules-title" className="lp-head"><Word>The rules it keeps</Word></h2>
-      <dl className="lp-figures">
+      <ul className="lp-rules">
         {FIGURES.map((f, i) => (
-          <Settle key={f.means} i={i} className="lp-figure">
-            <dt className="num font-display leading-[0.8]">
-              {f.figure}{f.unit && <span className="ml-[0.08em] text-[0.36em]">{f.unit}</span>}
-            </dt>
-            <dd className="text-[14px] leading-[1.4] lg:text-[16px]">{f.means}</dd>
-          </Settle>
+          <li key={f.means} className="lp-hang lp-rule">
+            <Twig />
+            <Land i={i}>
+              <p className="lp-rule-line">
+                <span className="lp-rule-figure num font-display">
+                  {f.figure}{f.unit && <span className="ml-[0.08em] text-[0.36em]">{f.unit}</span>}
+                </span>
+                {" "}
+                <span className="lp-rule-means">{f.means}</span>
+              </p>
+            </Land>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }
@@ -285,7 +306,10 @@ export function Foot() {
             office to add your mobile number, then sign in with it. Buying coffee from Uganda? Ask your
             supplier for the evidence pack link for your lot.
           </p>
-          <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
+            <Link href={SAMPLE_PACK} className="lp-link">See a sample evidence pack</Link>
+          </div>
         </InView>
         <InView i={1} className="lp-foot-photo">
           {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
