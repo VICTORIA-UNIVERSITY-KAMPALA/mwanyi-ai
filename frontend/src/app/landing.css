@@ -530,6 +530,20 @@ html:has(.lp-page) {
   color: var(--primary-foreground);
   padding: clamp(14px, 2.4vh, 26px) clamp(14px, 1.6vw, 24px);
 }
+/* A short phone, such as 375 by 667: "Four hands" was about 32 px taller than the window. The room under each
+   twig, the gap between the two rows and the padding of the filled leaf are drawn tighter, which gives back
+   about 40 px. The cherry and the leaf still clear the words under them. */
+@media (max-width: 959px) and (max-height: 700px) {
+  #hands .lp-hang {
+    padding-top: 15px;
+  }
+  #hands .lp-twig {
+    row-gap: 14px;
+  }
+  .lp-hang-ripe .lp-hang-body {
+    padding: 10px 10px;
+  }
+}
 
 /* ---- Photographs. Each one sits in room the screen already had, and is left out where there is none.
    No card, frame or shadow: a photo is cut by its shape (a strip, a circle) or set on the ground as a cut-out. ---- */
@@ -613,7 +627,9 @@ html:has(.lp-page) {
     right: -3vw;
     bottom: 0;
     display: block;
-    height: min(74vh, 720px);
+    /* The photo is about half as wide as it is tall (436 by 883). Its height is held to twice the room beside
+       the list, 24 px short of it, so at 1280 px the leaves no longer reach the plus and minus marks. */
+    height: min(74vh, 720px, calc(((100vw - 860px) / 2 + 3vw - 24px) * 2.02));
     pointer-events: none;
     /* on the wrapper, not the img: the wrapper's own opacity and transform would isolate the img from the ground */
     mix-blend-mode: multiply;
@@ -635,7 +651,8 @@ html:has(.lp-page) {
     /* a cut-out has no edge to keep inside: the beans run off the left of the window, under the list */
     left: -5vw;
     display: block;
-    width: min(calc((100vw - 860px) / 2 + 5vw), 420px);
+    /* the room beside the list, less 24 px, so no bean touches the first letter of a question */
+    width: min(calc((100vw - 860px) / 2 + 5vw - 24px), 420px);
     pointer-events: none;
   }
   #questions .lp-head,
@@ -756,6 +773,13 @@ html:has(.lp-page) {
 }
 .lp-faq summary::-webkit-details-marker {
   display: none;
+}
+/* A short phone, such as 375 by 667: with an answer open the list ran about 9 px past the foot of the window.
+   Each question keeps the 44 px a thumb needs and no more, which gives back about 25 px. */
+@media (max-width: 959px) and (max-height: 700px) {
+  .lp-faq summary {
+    min-height: 44px;
+  }
 }
 /* The mark is a filled square that turns from plus to minus. */
 .lp-faq summary::after {

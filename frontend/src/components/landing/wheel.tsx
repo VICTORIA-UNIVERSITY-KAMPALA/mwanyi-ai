@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useRef, useState, type CSSProperties } from "react";
 import { Word } from "./motion";
 
@@ -45,6 +45,11 @@ export function Harvest() {
     const next = Math.round(v);
     setAt((was) => (was === next ? was : next));
   });
+  // A visitor who asks for less motion does not see the wheel turn: it stands still on one photo and changes
+  // to the next at the same points on the page, the way the record flip changes.
+  const still = useReducedMotion();
+  const stepped = useTransform(turn, (v) => Math.round(v));
+  const shown = still ? stepped : turn;
 
   return (
     <section
@@ -57,7 +62,7 @@ export function Harvest() {
         {/* Wide windows: the arc. Decoration only: the row below says the same to everyone. */}
         <div className="lp-wheel-arc" aria-hidden="true">
           <span className="lp-wheel-rim" />
-          {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={turn} />)}
+          {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={shown} />)}
         </div>
 
         <div className="lp-wheel-say" aria-hidden="true">
