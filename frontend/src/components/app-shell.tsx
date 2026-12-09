@@ -311,15 +311,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">
         Skip to the page
       </a>
-      {/* One slim line at the top: what is still on this phone, and the menu. */}
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-3 sm:px-7">
-        <SyncStatus />
+      {/* No bar across the top: two small chips float in the corners, like the dock below.
+          What is still on this phone at the left, the person and the menu at the right. */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-2.5 sm:px-5 sm:pt-3">
+        <SyncStatus className="top-chip pointer-events-auto" />
         <button
-          className="min-h-11 max-w-56 shrink-0 truncate text-[13px] font-medium underline underline-offset-4 hover:no-underline"
+          className="top-chip pointer-events-auto max-w-56 shrink-0 gap-2 pl-1.5 text-[13px] font-medium hover:bg-foreground/5"
           aria-haspopup="dialog" aria-label={`Menu, ${session.fullName}`} onClick={() => setMenu(true)}
         >
-          <span className="lg:hidden">Menu</span>
-          <span className="hidden lg:inline">{session.fullName}</span>
+          <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[11px] text-background">
+            {session.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+          </span>
+          <span className="truncate">{session.fullName}</span>
         </button>
       </header>
       <SyncWarnings />

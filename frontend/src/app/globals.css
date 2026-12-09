@@ -191,7 +191,7 @@ p {
     /* room for the leaf over each twig, so it never touches the words hanging on the twig above */
     row-gap: 14px;
     /* the room for the floating dock is inside the hub, so its stone grain runs to the foot of the window */
-    padding: 0 6px calc(4px + var(--dock-space, 0px));
+    padding: var(--top-space, 0px) 6px calc(4px + var(--dock-space, 0px));
   }
   .hub > .panel {
     border: 0;
@@ -403,7 +403,7 @@ p {
     .hub {
       grid-template-columns: repeat(4, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;
-      padding: 0 28px calc(6px + var(--dock-space, 0px));
+      padding: var(--top-space, 0px) 28px calc(6px + var(--dock-space, 0px));
     }
     .hub > .hub-c {
       padding: 20px 20px 24px;
@@ -456,7 +456,7 @@ p {
 
   /* Screens not yet rebuilt as hubs keep a readable column inside the shell. */
   .shell-main:not(:has(> .hub, > .full)) {
-    padding: 24px max(16px, calc((100% - 64rem) / 2)) calc(24px + var(--dock-space, 0px));
+    padding: calc(16px + var(--top-space, 0px)) max(16px, calc((100% - 64rem) / 2)) calc(24px + var(--dock-space, 0px));
   }
 }
 
@@ -606,6 +606,7 @@ p {
 .fit {
   /* Room kept clear at the foot of the page for the floating dock: its height plus the gap under it. */
   --dock-space: 76px;
+  --top-space: 56px;
   zoom: var(--fit, 1);
   /* Zoom also scales the height, so ask for the window height before scaling. */
   height: calc(100dvh / var(--fit, 1));
@@ -620,7 +621,18 @@ p {
 /* A full screen keeps the floating dock's room inside itself, so its own ground runs to the foot of the
    window. Outside any layer on purpose: it must win over each screen's own padding utilities. */
 .shell-main > .full {
+  padding-top: var(--top-space, 0px);
   padding-bottom: calc(16px + var(--dock-space, 0px));
+}
+/* The two chips at the top: small, solid, in the corners. The ground runs to the top of the window under them. */
+.top-chip {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--card);
+  padding: 0 14px;
 }
 
 /* A long list still scrolls inside its panel. Its bar is a hairline, never the grey system bar. */
