@@ -76,7 +76,8 @@ export function NoConnection({
         // The answer to the press sits beside the button, so the lines under it do not move.
         <div className="flex w-full items-center gap-3">
           <Button
-            type="button" className="shrink-0"
+            // While it reads, a second press does nothing. The line beside it says it is trying.
+            type="button" className="shrink-0" busy={busy}
             onClick={async () => {
               setBusy(true); setTried("");
               await onRetry();

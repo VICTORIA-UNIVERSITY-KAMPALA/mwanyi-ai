@@ -4,7 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { Ticks, useCountUp } from "@/components/evidence";
-import { shake } from "@/components/feedback";
+import { Swap, shake } from "@/components/feedback";
 import { Hub, Label, Panel, StateTag, type PanelTone } from "@/components/hub";
 import { Hold, LastKnown, NoConnection, isOffline, lastSyncAt } from "@/components/states";
 import { Button, Field, Input } from "@/components/ui";
@@ -278,8 +278,9 @@ export default function DashboardPage() {
             <span className={shownEuKg.length > 6 ? "text-[24px] sm:text-[30px]" : "text-[30px] sm:text-[40px]"}>{lots ? shownEuKg : loading ? <Hold className="w-20" say="Loading" /> : DASH}</span>
             <span className="ml-1.5 text-base text-muted-foreground">kg</span>
           </h2>
-          {/* One mark per EU lot, as tall as its weight. There is no room for it on a phone. */}
-          <Ticks values={euWeights} className="max-sm:hidden" />
+          {/* One mark per EU lot, as tall as its weight. There is no room for it on a phone.
+              While the lots load, an empty band keeps the marks' place, so the row of panels does not grow when they arrive. */}
+          {loading ? <span aria-hidden="true" className="h-9 max-sm:hidden" /> : <Ticks values={euWeights} className="max-sm:hidden" />}
         </div>
         <span className="text-sm text-muted-foreground">
           {!lots ? (fromPhone ? "Needs a connection" : "Input weight") : euWeights.length === 0 ? "No EU lots yet" : <><span className="num font-mono">{euWeights.length}</span> {euWeights.length === 1 ? "lot" : "lots"}, input weight</>}
@@ -416,8 +417,13 @@ function ReviewRow({
           {/* The error is written here, not through Field, because Field's cherry is too dark to read on the ink panel. */}
           {noteError && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-refused">{noteError}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button type="button" busy={busy} onClick={(e) => void decide("low_risk", e.currentTarget)}>{doing === "low_risk" ? "Saving" : "Accept as low risk"}</Button>
-            <Button type="button" busy={busy} onClick={(e) => void decide("high_risk", e.currentTarget)}>{doing === "high_risk" ? "Saving" : "Mark high risk"}</Button>
+            {/* Each label keeps its width while it says "Saving", so the button beside it does not move. */}
+            <Button type="button" busy={busy} onClick={(e) => void decide("low_risk", e.currentTarget)}>
+              <Swap show={doing === "low_risk" ? "busy" : "idle"} lines={{ idle: "Accept as low risk", busy: "Saving" }} />
+            </Button>
+            <Button type="button" busy={busy} onClick={(e) => void decide("high_risk", e.currentTarget)}>
+              <Swap show={doing === "high_risk" ? "busy" : "idle"} lines={{ idle: "Mark high risk", busy: "Saving" }} />
+            </Button>
           </div>
           {/* A save that never reached the server is not a refusal: the same words, in the neutral note. */}
           {saveError && (saveCut
