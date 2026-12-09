@@ -6,7 +6,8 @@ import {
 import { normalizeUgPhone } from "./phone";
 import { intakeFieldErrors, likelyStream, receiptCode, totalUgx, validateIntake } from "./receipt";
 import { homeFor, navFor, shellNavFor } from "./session";
-import { plotFromWire, toCamel, toSnake, toWire } from "./sync";
+import { orderForSend, plotFromWire, toCamel, toSnake, toWire } from "./sync";
+import type { OutboxOp } from "./types";
 import { uuidTimestamp, uuidv7 } from "./uuid";
 
 // A 100 m x 100 m square near Mbale (1 ha). 1 degree of latitude is about 111,195 m.
@@ -196,5 +197,49 @@ describe("sync operations", () => {
     expect(p.areaHectares).toBe(1.2);
     expect(p.captureAccuracyM).toBe(6);
     expect(p.riskStatus).toBe("low_risk");
+  });
+});
+
+describe("orderForSend", () => {
+  const op = (id: string, type: OutboxOp["type"], payload: object, createdAt: number, lastError: string | null = null): OutboxOp =>
+    ({ id, type, payload: { id, ...payload }, createdAt, attempts: 0, lastError });
+
+  it("sends a farmer before its plot even when the farmer was edited later", () => {
+    const plot = op("p1", "plot", { farmerId: "f1" }, 1);
+    const farmer = op("f1", "farmer", {}, 2);
+    const { ready, waiting } = orderForSend([plot, farmer], new Set());
+    expect(ready.map((o) => o.id)).toEqual(["f1", "p1"]);
+    expect(waiting.size).toBe(0);
+  });
+
+  it("orders a whole chain: farmer, plot, receipt", () => {
+    const receipt = op("r1", "receipt", { farmerId: "f1", plotId: "p1" }, 1);
+    const plot = op("p1", "plot", { farmerId: "f1" }, 2);
+    const farmer = op("f1", "farmer", {}, 3);
+    expect(orderForSend([receipt, plot, farmer], new Set()).ready.map((o) => o.id)).toEqual(["f1", "p1", "r1"]);
+  });
+
+  it("holds children of a rejected farmer instead of sending them to fail", () => {
+    const farmer = op("f1", "farmer", {}, 1, "rejected: phone in use");
+    const plot = op("p1", "plot", { farmerId: "f1" }, 2);
+    const ping = op("s1", "sell_ready_ping", { farmerId: "f1" }, 3);
+    const other = op("f2", "farmer", {}, 4);
+    const { ready, waiting } = orderForSend([farmer, plot, ping, other], new Set());
+    expect(ready.map((o) => o.id)).toEqual(["f2"]);
+    expect([...waiting.keys()]).toEqual(["p1", "s1"]);
+    expect(waiting.get("p1")).toMatch(/not accepted/);
+  });
+
+  it("holds a receipt whose plot is held for this run", () => {
+    const plot = op("p1", "plot", { farmerId: "f1" }, 1);
+    const receipt = op("r1", "receipt", { farmerId: "f1", plotId: "p1" }, 2);
+    const { ready, waiting } = orderForSend([plot, receipt], new Set(["p1"]));
+    expect(ready).toEqual([]);
+    expect(waiting.has("r1")).toBe(true);
+  });
+
+  it("sends records whose parents are already on the server", () => {
+    const receipt = op("r1", "receipt", { farmerId: "f9", plotId: null }, 1);
+    expect(orderForSend([receipt], new Set()).ready.map((o) => o.id)).toEqual(["r1"]);
   });
 });

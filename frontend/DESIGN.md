@@ -101,11 +101,14 @@ Navigation is a dock at the bottom centre of every signed-in screen, under the t
 
 ### Images
 
-A photograph is a cut-out: the object alone, background removed, placed straight on the ground.
+A photograph is cut by its shape or cut out, never boxed. Revised 9 December 2026: the owner asked for photos cropped into circles, strips and other cuts, after seven Framer templates (section 11), to add to the page rather than replace or cover what is there. A photo replaces something only where the two would clash.
 
-- No card, no frame, no rounded corner and no shadow around an image.
-- One cut-out per screen at most. It may overlap the display line.
-- Use real photographs of real things: a cherry branch, a parchment bean, a jute sack, a scale. No stock scenes and no generated art.
+- No card, no frame and no shadow around an image. The shape is the cut: a circle, vertical strips, or the object alone on the ground.
+- One photo per screen at most, and only in room the screen already has. Where there is no room (phones, short windows) the photo is left out, never squeezed in.
+- A photo taken on white is set on cream with `mix-blend-mode: multiply` instead of a cut-out, so no ragged edge shows.
+- Real coffee: cherry on the branch, a farm on a hillside, cherry being picked. No café scenes, no cups, no floating beans and no images with a watermark or a checkerboard baked in.
+- Files live in `public/images/` as WebP, sized for their slot. Plain `<img>`: the Worker has no image optimiser.
+- On the public page now: the hillside in four strips under "Four hands" (`.lp-slices`), the cherry branch beside the questions (`.lp-faq-branch`), the picker in a circle in the foot (`.lp-foot-photo`). Rights to all three are still to be confirmed before launch.
 - In the app a cut-out appears only on a home screen. Form screens such as Buy have none.
 - On the public site one cut-out carries the scroll story: it stays in place while the stages change around it.
 - Every cut-out has alt text that names the object, or empty alt text when it only decorates.
@@ -299,3 +302,5 @@ Three Framer templates were studied on 8 December 2026. Take the idea named here
 | Ember Cafe & Coffe | https://cafe-coffee.framer.website/ | Cream and espresso colour. One product shown being made as the page scrolls, with numbered stage captions. | Rounded photo cards, glows, italic headline words, the ticker strip. |
 | Noirfolio | https://noirfolio.framer.website/ | Navigation as a dock at the bottom centre, two links on each side of the centre. | Blur, glow, the custom cursor, the chat bubble. |
 | OX | https://ox.framer.website/ | One cut-out object on the ground, overlapping the display line. | Images that appear only on hover: a phone has no hover. |
+
+Seven more were studied on 9 December 2026 for how photos are cut: Nubo, TD Tomas, Noir Hotel, Ateliers, Principal Career, TD Lovera and Furnevora (all on framer.com/marketplace/templates/). What we took: one photo split into strips (Lovera), a photo seen through a shape at the edge of a section (Nubo, Tomas). What we left: full-bleed hero photos under the type (Noir), photo cards with prices (Furnevora), blur and glow.

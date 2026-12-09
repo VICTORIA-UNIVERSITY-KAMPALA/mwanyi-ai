@@ -307,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
     {veil}
-    <div className="arrive fit flex h-dvh min-h-0 flex-none flex-col overflow-hidden">
+    <div className="arrive fit relative flex h-dvh min-h-0 flex-none flex-col overflow-hidden">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">
         Skip to the page
       </a>
@@ -324,14 +324,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <SyncWarnings />
 
-      <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto outline-none">{children}</main>
+      <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto pb-(--dock-space) outline-none">{children}</main>
 
       {/*
         The dock: navigation sits at the bottom centre, under the thumb. Two links on each side of the name,
-        which leads home. It has its own row, so it never covers the page. It is an espresso pill in both modes.
+        which leads home. It floats over the page instead of taking a whole row: the page runs to the bottom
+        of the window and keeps --dock-space clear at its end, so nothing is ever hidden behind the dock.
+        It is an espresso pill in both modes.
       */}
-      <div className="flex shrink-0 justify-center px-3 pb-3 pt-2 sm:pb-4">
-        <div className="dark dock grid w-full max-w-[560px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-background px-2 py-2 text-sm font-medium text-foreground sm:gap-5 sm:px-5 sm:text-[15px]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-3 sm:pb-4">
+        <div className="pointer-events-auto dark dock grid w-full max-w-[560px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-background px-2 py-2 text-sm font-medium text-foreground sm:gap-5 sm:px-5 sm:text-[15px]">
           <nav aria-label="Main, first half" className="flex min-w-0 items-center justify-around gap-2">
             {left.map(navLink)}
           </nav>

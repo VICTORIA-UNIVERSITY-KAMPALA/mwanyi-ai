@@ -188,6 +188,8 @@ p {
     flex: 1;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: minmax(0, 1fr) auto auto;
+    /* room for the leaf over each twig, so it never touches the words hanging on the twig above */
+    row-gap: 14px;
     padding: 0 6px 4px;
   }
   .hub > .panel {
@@ -528,9 +530,17 @@ p {
 
 /* ---- The frame scales to the window. See useFitScale in components/app-shell.tsx. ---- */
 .fit {
+  /* Room kept clear at the foot of the page for the floating dock: its height plus the gap under it. */
+  --dock-space: 76px;
   zoom: var(--fit, 1);
   /* Zoom also scales the height, so ask for the window height before scaling. */
   height: calc(100dvh / var(--fit, 1));
+}
+
+@media (min-width: 640px) {
+  .fit {
+    --dock-space: 88px;
+  }
 }
 
 /* A long list still scrolls inside its panel. Its bar is a hairline, never the grey system bar. */

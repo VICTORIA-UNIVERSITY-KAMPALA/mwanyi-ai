@@ -424,6 +424,83 @@ html:has(.lp-page) {
   padding: clamp(14px, 2.4vh, 26px) clamp(14px, 1.6vw, 24px);
 }
 
+/* ---- Photographs. Each one sits in room the screen already had, and is left out where there is none.
+   No card, frame or shadow: a photo is cut by its shape (a strip, a circle) or set on the ground as a cut-out. ---- */
+
+/* Four hands: a hillside farm cut into four strips, one under each hand, each starting a little lower. */
+.lp-slices {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 760px) {
+  #hands .lp-twig {
+    flex: none;
+    align-content: start;
+    padding-top: clamp(12px, 3vh, 40px);
+  }
+  .lp-slices {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 14px;
+    padding: 0 24px;
+  }
+  .lp-slice {
+    margin-top: var(--drop, 0);
+    border-radius: 2px;
+    background: url("/images/farm-hillside.webp") no-repeat;
+    /* the strips are cut from one photo, so they read as one hillside seen through slats */
+    background-size: calc(400% + 42px) auto;
+    background-position: calc(var(--i) * 33.333%) 64%;
+  }
+  /* each strip starts at its own height, so the hillside reads as cut, not boxed */
+  .lp-slice:nth-child(2) { --drop: 5vh; }
+  .lp-slice:nth-child(3) { --drop: 1.5vh; }
+  .lp-slice:nth-child(4) { --drop: 7vh; }
+}
+
+/* Questions: a branch of ripe cherry stands at the right edge, beside the list, on a wide window.
+   The photo was taken on white; multiply lays the white onto the cream ground, so no cut-out edge shows. */
+.lp-faq-branch {
+  display: none;
+}
+@media (min-width: 1280px) and (min-height: 700px) {
+  .lp-faq-branch {
+    position: absolute;
+    right: -3vw;
+    bottom: 0;
+    display: block;
+    height: min(74vh, 720px);
+    pointer-events: none;
+    /* on the wrapper, not the img: the wrapper's own opacity and transform would isolate the img from the ground */
+    mix-blend-mode: multiply;
+  }
+  .lp-faq-branch img {
+    height: 100%;
+    width: auto;
+  }
+}
+
+/* The foot: the farmer picking cherry, in a circle beside "Get access". */
+.lp-foot-photo {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 700px) {
+  .lp-foot-photo {
+    display: block;
+    width: min(30vw, 36vh);
+    flex: none;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+  .lp-foot-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
 /* ---- The band of figures. ---- */
 
 .lp-figures {

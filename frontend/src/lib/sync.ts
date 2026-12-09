@@ -171,6 +171,69 @@ async function buildWire(op: OutboxOp): Promise<Record<string, unknown> | { wait
   }
 }
 
+/** The records an op needs the server to have first: a plot needs its farmer, a receipt its farmer and plot. */
+export function parentsOf(op: OutboxOp): string[] {
+  switch (op.type) {
+    case "consent": return [(op.payload as Consent).farmerId];
+    case "plot": return [(op.payload as Plot).farmerId];
+    case "receipt": {
+      const r = op.payload as Receipt;
+      return r.plotId ? [r.farmerId, r.plotId] : [r.farmerId];
+    }
+    case "planting_session": {
+      const s = op.payload as PlantingSession;
+      return [s.farmerId, s.plotId].filter((x): x is string => !!x);
+    }
+    case "sell_ready_ping": return [(op.payload as SellReadyPing).farmerId];
+    case "photo": return [(op.payload as PhotoOp).recordId];
+    default: return [];
+  }
+}
+
+const LABEL: Record<OutboxOp["type"], string> = {
+  farmer: "farmer", consent: "consent", plot: "plot", receipt: "receipt",
+  planting_session: "planting photo", sell_ready_ping: "sell-ready ping", photo: "photo",
+};
+
+/**
+ * Put waiting ops in an order the server can accept: every record after the records it needs.
+ * The server runs one batch in order, so a parent placed earlier in the same batch is enough.
+ *
+ * `ops` is every op still in the outbox, oldest first. Returns the ops that can go now, in
+ * order, and for each op that cannot, the reason. An op waits while a record it needs is
+ * rejected or held; it goes as soon as that record is fixed and sent. Editing a farmer gives
+ * its op a newer createdAt than its plots, which is why order by time alone is not enough.
+ */
+export function orderForSend(ops: OutboxOp[], skip: Set<string>): { ready: OutboxOp[]; waiting: Map<string, string> } {
+  const byId = new Map(ops.map((o) => [o.id, o]));
+  const ready: OutboxOp[] = [];
+  const placed = new Set<string>();
+  const waiting = new Map<string, string>();
+
+  // Why an op cannot go, or null when it can. A parent that is not in the outbox is already on the server.
+  const blocker = (op: OutboxOp, seen: Set<string>): string | null => {
+    for (const pid of parentsOf(op)) {
+      const parent = byId.get(pid);
+      if (!parent || placed.has(pid)) continue;
+      const name = LABEL[parent.type];
+      if (isRejected(parent)) return `waiting for the ${name} it belongs to, which was not accepted. Fix that first.`;
+      if (skip.has(pid) || seen.has(pid)) return `waiting for the ${name} it belongs to.`;
+      const why = blocker(parent, new Set(seen).add(op.id));
+      if (why) return `waiting for the ${name} it belongs to.`;
+      place(parent);
+    }
+    return null;
+  };
+  const place = (op: OutboxOp) => { if (!placed.has(op.id)) { placed.add(op.id); ready.push(op); } };
+
+  for (const op of ops) {
+    if (placed.has(op.id) || isRejected(op) || skip.has(op.id)) continue;
+    const why = blocker(op, new Set());
+    if (why) waiting.set(op.id, why); else place(op);
+  }
+  return { ready, waiting };
+}
+
 /** After the server accepts a record, queue its photo if the photo did not go with it. */
 async function queuePhoto(op: OutboxOp, wire: Record<string, unknown>): Promise<void> {
   const blobId = op.type === "receipt" ? (op.payload as Receipt).photoBlobId
@@ -230,13 +293,20 @@ async function run(): Promise<SyncOutcome> {
   const held = new Set<string>();
   try {
     for (;;) {
-      const candidates = (await d.outbox.orderBy("createdAt").toArray())
-        .filter((o) => !isRejected(o) && !held.has(o.id)).slice(0, BATCH);
+      const { ready, waiting } = orderForSend(await d.outbox.orderBy("createdAt").toArray(), held);
+      for (const [id, why] of waiting) {
+        // not counted as an attempt: the op itself is fine, it goes once its parent does
+        await d.outbox.update(id, { lastError: why });
+        held.add(id);
+      }
+      const candidates = ready.slice(0, BATCH);
       if (candidates.length === 0) break;
       // One at a time, so photo uploads do not compete for a weak connection.
       const ops: OutboxOp[] = [];
       const wire: Record<string, unknown>[] = [];
       for (const op of candidates) {
+        // a parent that could not be built in this batch holds its children back too
+        if (parentsOf(op).some((p) => held.has(p))) { held.add(op.id); continue; }
         const w = await buildWire(op);
         if ("wait" in w && typeof w.wait === "string") {
           held.add(op.id);
@@ -250,11 +320,19 @@ async function run(): Promise<SyncOutcome> {
       if (ops.length === 0) continue;
       const res = await api<{ results: PushResult[] }>("/v1/sync/push", { method: "POST", json: { ops: wire } });
       let progressed = false;
+      const refused = new Set<string>();
       for (let i = 0; i < ops.length; i++) {
         const op = ops[i];
         const r = res.results.find((x) => x.index === i) ?? res.results.find((x) => x.id === op.id);
         if (r?.warnings?.length) out.warnings.push(...r.warnings);
-        if (r && r.status !== "rejected") {
+        const parentRefused = parentsOf(op).find((p) => refused.has(p));
+        if (r?.status === "rejected") refused.add(op.id);
+        if (r?.status === "rejected" && parentRefused) {
+          // Rejected only because its parent was. Keep it: it goes again once the parent is fixed.
+          const parent = ops.find((o) => o.id === parentRefused);
+          await d.outbox.update(op.id, { lastError: `waiting for the ${parent ? LABEL[parent.type] : "record"} it belongs to, which was not accepted. Fix that first.` });
+          held.add(op.id); progressed = true;
+        } else if (r && r.status !== "rejected") {
           await applyResult(op, r);
           await queuePhoto(op, wire[i]);
           await d.outbox.delete(op.id); out.pushed++; progressed = true;

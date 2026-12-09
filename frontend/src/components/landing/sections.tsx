@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CoffeeBranch } from "@/components/illustrations";
 import { Logo } from "@/components/logo";
 import { Flip, type Stage } from "./flip";
@@ -144,7 +145,23 @@ export function Hands() {
           </li>
         ))}
       </ol>
+      <Slices />
     </section>
+  );
+}
+
+/**
+ * A coffee farm on a hillside, cut into four strips that stand under the four hands, each at its own height.
+ * It fills the ground under the twig on a wide window and is left out where there is no room for it.
+ * It only decorates: the hands above say everything.
+ */
+function Slices() {
+  return (
+    <div className="lp-slices" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <InView key={i} i={i} className="lp-slice" style={{ "--i": i } as CSSProperties} />
+      ))}
+    </div>
   );
 }
 
@@ -207,6 +224,11 @@ export function Questions() {
   return (
     <section id="questions" aria-labelledby="questions-title" className="lp-scene">
       <h2 id="questions-title" className="lp-head"><Word>Questions</Word></h2>
+      {/* A cherry branch at the edge, where a wide window leaves room beside the list. */}
+      <InView className="lp-faq-branch" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src="/images/cherry-branch.webp" alt="" width={436} height={883} loading="lazy" decoding="async" />
+      </InView>
       <InView className="lp-faq">
         {QUESTIONS.map((item, i) => (
           <details key={item.q} name="lp-faq" open={i === 0}>
@@ -223,7 +245,7 @@ export function Questions() {
 export function Foot() {
   return (
     <footer id="contact" className="lp-scene lp-ink lp-foot">
-      <div className="flex flex-1 flex-col justify-center gap-5">
+      <div className="flex flex-1 items-center justify-between gap-10">
         <InView className="flex max-w-[36rem] flex-col items-start gap-4">
           <h2 className="font-display text-[clamp(30px,4.4vw,56px)] leading-[0.95]">Get access</h2>
           <p className="text-[16px] leading-[1.45] lg:text-[18px]">
@@ -232,6 +254,13 @@ export function Foot() {
             supplier for the evidence pack link for your lot.
           </p>
           <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
+        </InView>
+        <InView i={1} className="lp-foot-photo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+          <img
+            src="/images/cherry-picking.webp" width={418} height={418} loading="lazy" decoding="async"
+            alt="A farmer, seen from above, picking ripe red coffee cherry into a basket among the coffee trees."
+          />
         </InView>
       </div>
       <p aria-hidden="true" className="lp-foot-name font-display"><Word>Mwanyi Ai</Word></p>

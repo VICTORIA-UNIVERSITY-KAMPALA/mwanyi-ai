@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig, motion } from "motion/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 // The project's one easing curve (--ease in tokens.css), written out because Motion needs numbers.
 const EASE = [0.2, 0.7, 0.1, 1] as const;
@@ -30,9 +30,12 @@ export function Arrive({ i = 0, className, children }: { i?: number; className?:
 }
 
 /** The same arrival for something further down: it happens once, when the part is scrolled to. */
-export function InView({ i = 0, className, children }: { i?: number; className?: string; children: ReactNode }) {
+export function InView({ i = 0, className, style, children, ...aria }: {
+  i?: number; className?: string; style?: CSSProperties; children?: ReactNode; "aria-hidden"?: boolean | "true";
+}) {
   return (
     <motion.div
+      {...aria} style={style}
       className={join(className)} initial={FROM} whileInView={TO} viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: 0.28, ease: EASE, delay: i * 0.06 }}
     >
