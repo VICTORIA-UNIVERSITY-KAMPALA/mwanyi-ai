@@ -7,7 +7,7 @@ Read this before you build or change any screen. If a screen needs something thi
 
 ## 1. Visual theme and atmosphere
 
-Mwanyi Ai proves where coffee grew. The interface should feel like a record that can be trusted: flat cream surfaces, soft rounded cards, and numbers set like a ledger. Nothing glows, floats or bounces.
+Mwanyi Ai proves where coffee grew. The interface should feel like a record that can be trusted: flat cream surfaces, soft rounded cards, and numbers set like a ledger. Nothing glows or bounces. In the app nothing loops; the public page may move more (see "The public page").
 
 Four ideas carry the whole look:
 
@@ -175,8 +175,8 @@ Components in [src/components/evidence.tsx](src/components/evidence.tsx). Each n
 
 ### Panel details
 
-- Each side panel of a hub shows its number, 01 to 04, in the bottom inner corner.
-- A panel that can be pressed shows a small diagonal arrow beside its number, and wipes at 135° on hover. A panel with no arrow is information only.
+- Panels carry no number and no arrow (see Panels). A panel that can be pressed answers hover and press; a panel that cannot is information only.
+- The leaf beside each hanging panel stirs once as the screen arrives, one after another, then stands still.
 - The focus outline of a panel is drawn 8 px inside its edge, so a rounded corner never hides it.
 
 ### Other components
@@ -198,7 +198,7 @@ One line weight (1.5 px at 24 px), square ends, sharp corners. An icon always si
 - **Every screen is one full page.** Nothing scrolls on the main screens. Long lists scroll inside their own panel.
 - **The most important thing sits in the centre.** Four smaller panels sit around it, two on each side, mirrored.
 - **Choosing a link swings that section into the centre.** The frame never changes.
-- **The diagonal.** Unproven things are hatched at 135°. That hatch is the only slanted thing. Panels do not lean and corners are not cut (dropped 8 Dec 2026: a cut edge cannot be round).
+- **The diagonal.** Unproven things are hatched at 135°. In the app that hatch is the only slanted thing. Panels do not lean and corners are not cut (dropped 8 Dec 2026: a cut edge cannot be round). On the public page the record slip and the photos on the harvest wheel may tilt, because they hang.
 - **Spacing scale:** 4, 8, 12, 20, 28, 44, 72 px.
 - **Form screens** such as Buy use a plain grid of equal panels with the save action last, under the thumb.
 
@@ -261,7 +261,7 @@ Every press is answered: the thing pressed sinks one pixel, and a small ring ope
 **Do not**
 - Do not use colour for decoration, or colour alone for a state.
 - Do not add shadows, gradients, glass effects or emoji. Never put a card inside a card.
-- Do not add a second curve. The logo is the only one.
+- Do not draw curves for decoration. The only curves are drawn plants: the branch, the twigs that panels hang from, and the rim of the harvest wheel. No swooshes, waves or curved boxes.
 - Do not use more than four navigation links.
 - Do not put an image in a card or a frame. Cut it out or leave it out.
 - Do not slant text.
@@ -296,7 +296,7 @@ Rebuilt on 8 Dec 2026 after the owner found the earlier page "very generic". The
 - **The rules.** One band of verdigris with four big stencil figures.
 - **Questions.** One open at a time (`<details name>`), so the list always fits.
 - **The foot.** Espresso, with the name set as wide as the window.
-- **Motion here may loop** in two places only: the band of words and the sway of the branch. Both are transform-only and stop with reduced motion. Everything else arrives once. No shadows, blur or filters are used, and nothing measures the page while it scrolls.
+- **Motion here may loop** in two places only: the band of words and the sway of the branch. Both are transform-only and stop with reduced motion. Everything else arrives once. (On 9 Dec 2026 seven loops ran after the owner asked for more movement; cutting back to two is item U6 in `docs/AUDIT_2026-12-08.md`.) No shadows, blur or filters are used, and nothing measures the page while it scrolls.
 
 ## 11. References
 

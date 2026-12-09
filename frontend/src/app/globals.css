@@ -328,14 +328,15 @@ p {
     display: none;
   }
 
-  /* The leaf on each hanging panel stirs, each out of step with the next. */
+  /* The leaf on each hanging panel stirs once as the screen arrives, one after another,
+     then stands still. The app never loops: it is opened many times a day. */
   @media (prefers-reduced-motion: no-preference) {
     .hub > .panel:not(.hub-c)::after {
       transform-origin: 0 100%;
-      animation: leaf-sway 4.5s ease-in-out infinite alternate;
+      animation: leaf-stir 900ms var(--ease) 300ms both;
     }
-    .hub > .panel:nth-child(2n):not(.hub-c)::after { animation-delay: -1.7s; }
-    .hub > .panel:nth-child(3n):not(.hub-c)::after { animation-delay: -3.1s; }
+    .hub > .panel:nth-child(2n):not(.hub-c)::after { animation-delay: 380ms; }
+    .hub > .panel:nth-child(3n):not(.hub-c)::after { animation-delay: 460ms; }
   }
 
   /* Photos in the app (DESIGN.md, Images): one per screen, cut by a shape, only in room already there. */
@@ -606,7 +607,7 @@ p {
 .fit {
   /* Room kept clear at the foot of the page for the floating dock: its height plus the gap under it. */
   --dock-space: 76px;
-  --top-space: 56px;
+  --top-space: 64px;
   zoom: var(--fit, 1);
   /* Zoom also scales the height, so ask for the window height before scaling. */
   height: calc(100dvh / var(--fit, 1));
@@ -627,7 +628,8 @@ p {
 /* The two chips at the top: small, solid, in the corners. The ground runs to the top of the window under them. */
 .top-chip {
   display: inline-flex;
-  min-height: 40px;
+  /* 48 so it stays above 44 after the frame is scaled down to fit a small phone. */
+  min-height: 48px;
   align-items: center;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -667,6 +669,11 @@ p {
   animation: press-mark var(--t-move) var(--ease) both;
 }
 
+@keyframes leaf-stir {
+  0%, 100% { rotate: 0deg; }
+  40% { rotate: -7deg; }
+  75% { rotate: 4deg; }
+}
 @keyframes leaf-sway {
   from { rotate: -7deg; }
   to { rotate: 5deg; }
