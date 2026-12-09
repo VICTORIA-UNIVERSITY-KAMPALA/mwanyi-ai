@@ -2,8 +2,11 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useCallback, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";import { useSession } from "@/components/app-shell";
+import { useCallback, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
+import { useSession } from "@/components/app-shell";
+import { shake } from "@/components/feedback";
 import { Hub, Label, StateTag } from "@/components/hub";
+import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, ApiError } from "@/lib/api";
@@ -39,7 +42,7 @@ const figure = "num !font-mono text-[21px] font-medium tracking-tight sm:text-[2
  * The arrow is the same drawing the hub gives to a link panel.
  */
 function Side({
-  label, titleClass = big, note, end = false, priority = false, dim = false, current = false, children, ...button
+  label, titleClass = big, note, end = false, priority = false, dim = false, current = false, busy = false, holder, children, ...button
 }: {
   label: string;
   titleClass?: string;
@@ -50,13 +53,19 @@ function Side({
   dim?: boolean;
   /** This panel's section is the one in the centre now. */
   current?: boolean;
+  /** The press is being worked on. The panel keeps its look and its focus, and a second press does nothing. */
+  busy?: boolean;
+  /** The whole panel, for the shake when its press is refused. */
+  holder?: Ref<HTMLDivElement>;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <div
+      ref={holder}
       className={clsx(
         "panel",
         priority && "panel-priority",
-        !dim && (priority ? "hover:bg-primary-hover" : "hover:bg-accent"),
+        !dim && !busy && (priority ? "hover:bg-primary-hover" : "hover:bg-accent"),
+        busy && "cursor-wait",
         end && "items-end text-right",
         dim && "opacity-30",
         // The focus line is drawn inside the panel edge, so the rounded corner cannot hide it.
@@ -67,6 +76,7 @@ function Side({
       <h2 className={titleClass}>
         <button
           type="button" {...button} disabled={dim} aria-current={current ? "true" : undefined}
+          aria-disabled={busy || undefined} aria-busy={busy || undefined}
           className={clsx(
             "after:absolute after:inset-0 focus-visible:outline-none",
             end ? "text-right" : "text-left",
@@ -98,6 +108,8 @@ export default function AdminPage() {
   const [users, setUsers] = useState<User[] | null>(null);
   const [centers, setCenters] = useState<Center[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True when the last request never reached the server. That is a lost connection, not a refusal.
+  const [offline, setOffline] = useState(false);
   const [view, setView] = useState<View>("people");
   const [asking, setAsking] = useState<User | null>(null);
   const [notice, setNotice] = useState("");
@@ -108,6 +120,8 @@ export default function AdminPage() {
   const [role, setRole] = useState<Role>("buying_agent");
   const [inviteErrors, setInviteErrors] = useState<{ uname?: string; uphone?: string }>({});
   const [inviteFail, setInviteFail] = useState("");
+  // The save never reached the server, so the person may or may not have been added.
+  const [inviteCut, setInviteCut] = useState(false);
 
   const [type, setType] = useState<Coffee>("kiboko");
   const [min, setMin] = useState("");
@@ -115,12 +129,21 @@ export default function AdminPage() {
   const [source, setSource] = useState("MAAIF");
   const [priceErrors, setPriceErrors] = useState<{ pmin?: string; pmax?: string }>({});
   const [priceFail, setPriceFail] = useState("");
+  // The same for the price board: with no answer, the figures may or may not be published.
+  const [priceCut, setPriceCut] = useState(false);
+
+  // The form being saved, so the ink panel says so and a second press sends nothing.
+  const [saving, setSaving] = useState<"invite" | "price" | null>(null);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const sending = useRef(false);
+  // The ink panel. It shakes once when the save it was pressed for is refused.
+  const actionPanel = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
       const [u, c] = await Promise.all([api<User[]>("/v1/admin/users"), api<Center[]>("/v1/admin/centers")]);
-      setUsers(u); setCenters(c); setError(null);
-    } catch (e) { setError(errText(e)); }
+      setUsers(u); setCenters(c); setError(null); setOffline(false);
+    } catch (e) { setError(errText(e)); setOffline(isOffline(e)); }
   }, []);
   useLoad(load);
 
@@ -155,13 +178,14 @@ export default function AdminPage() {
       await api(`/v1/admin/users/${u.id}`, { method: "PATCH", json: { is_active: active } });
       await load();
       setNotice(active ? `${u.full_name} can sign in again.` : `${u.full_name} can no longer sign in.`);
-    } catch (e) { setError(errText(e)); }
+    } catch (e) { setError(errText(e)); setOffline(isOffline(e)); }
   }
 
   function closeAsk() { setAsking(null); focusTitle(); }
 
   async function invite() {
-    setNotice(""); setInviteFail("");
+    if (sending.current) return;
+    setNotice(""); setInviteFail(""); setInviteCut(false);
     const p = normalizeUgPhone(phone);
     const errs: typeof inviteErrors = {};
     if (name.trim().length < 3) errs.uname = "Enter the person's full name.";
@@ -169,10 +193,13 @@ export default function AdminPage() {
     setInviteErrors(errs);
     const first = errs.uname ? "uname" : errs.uphone ? "uphone" : null;
     if (first) {
-      // Put the admin on the first field that needs fixing.
+      // Put the admin on the first field that needs fixing. The save was refused, so its panel shakes once.
       requestAnimationFrame(() => document.getElementById(first)?.focus());
+      shake(actionPanel.current);
       return;
     }
+    sending.current = true;
+    setSaving("invite");
     try {
       const added = name.trim();
       await api("/v1/admin/users", { method: "POST", json: { full_name: added, phone_e164: p, role } });
@@ -180,11 +207,19 @@ export default function AdminPage() {
       void load();
       // Back to the list, where the new person appears.
       setView("people"); setNotice(`${added} added.`); focusTitle();
-    } catch (err) { setInviteFail(errText(err)); }
+    } catch (err) {
+      // A lost connection is not a refusal, so nothing shakes.
+      if (isOffline(err)) setInviteCut(true);
+      else { setInviteFail(errText(err)); shake(actionPanel.current); }
+    } finally {
+      sending.current = false;
+      setSaving(null);
+    }
   }
 
   async function publish() {
-    setNotice(""); setPriceFail("");
+    if (sending.current) return;
+    setNotice(""); setPriceFail(""); setPriceCut(false);
     const lo = Number(min), hi = Number(max);
     const errs: typeof priceErrors = {};
     if (!(lo > 0)) errs.pmin = "Enter the lower price.";
@@ -195,12 +230,21 @@ export default function AdminPage() {
     const first = errs.pmin ? "pmin" : errs.pmax ? "pmax" : null;
     if (first) {
       requestAnimationFrame(() => document.getElementById(first)?.focus());
+      shake(actionPanel.current);
       return;
     }
+    sending.current = true;
+    setSaving("price");
     try {
       await api("/v1/admin/price-board", { method: "POST", json: { coffee_type: type, price_min_ugx_per_kg: lo, price_max_ugx_per_kg: hi, source: source.trim() || "MAAIF" } });
       setNotice("Published for today."); setMin(""); setMax("");
-    } catch (err) { setPriceFail(errText(err)); }
+    } catch (err) {
+      if (isOffline(err)) setPriceCut(true);
+      else { setPriceFail(errText(err)); shake(actionPanel.current); }
+    } finally {
+      sending.current = false;
+      setSaving(null);
+    }
   }
 
   /** Marks a field as wrong and points the screen reader at its message. */
@@ -214,13 +258,19 @@ export default function AdminPage() {
   const off = users ? users.length - (active ?? 0) : 0;
   const unverified = centers?.filter((c) => !c.scale_verified_on).length ?? 0;
   const dim = asking !== null;
+  // The server has not answered yet. Until it does, blocks hold the place of every figure and no words are half-written.
+  const loading = !users && !error;
+  // No connection: the read never reached the server. It is said as a quiet note, never as a refusal.
+  const cut = !!error && offline;
   // A holding block keeps the place of a figure that has not arrived, so nothing false is shown.
-  const holding = <span aria-hidden="true" className="h-7 w-24 bg-muted" />;
+  const holding = <span aria-hidden="true" className="h-7 w-24 bg-muted-foreground/20" />;
+  // Under a figure that never arrived: a block while it loads, a plain reason when there is no connection.
+  const missing = loading ? holding : cut ? <span className="text-muted-foreground">Needs a connection</span> : null;
 
   // The ink panel is always the one thing to do: open the form, or save the form that is open.
   const action =
-    view === "add" ? { label: "When the form is right", title: "Save this person", form: "invite" }
-    : view === "prices" ? { label: "Shown on the public board", title: "Publish for today", form: "price" }
+    view === "add" ? { label: "When the form is right", title: saving === "invite" ? "Saving" : "Save this person", form: "invite" }
+    : view === "prices" ? { label: "Shown on the public board", title: saving === "price" ? "Publishing" : "Publish for today", form: "price" }
     : { label: "Someone new", title: "Add a person", form: undefined };
 
   return (
@@ -263,17 +313,31 @@ export default function AdminPage() {
           </div>
         )}
 
-        {!asking && error && (
+        {!asking && error && !cut && (
           <div role="alert" className="panel panel-refused w-full !flex-none gap-2 !p-3 font-medium">
             <p>{error}</p>
             {!users && <Button className="self-start" onClick={() => void load()}>Try again</Button>}
           </div>
         )}
 
+        {!asking && cut && (
+          // A lost connection is not a refusal. With nothing read yet the note always offers Try again.
+          // Once the lists are here, a form has its own save to press again, so only the lists offer the button.
+          <NoConnection
+            alert={!!users} onRetry={!users || view === "people" || view === "centres" ? load : undefined}
+            // Once a list is on the page, the button reads it again. It does not repeat the change that got no answer.
+            retryLabel={users ? "Read the list again" : undefined}
+          >
+            {users
+              ? "The server could not be reached, so the last change is not confirmed. Read the list again when the connection is back, before you repeat it."
+              : "People, centres and prices are kept on the server, so they cannot be shown or changed now. Farmers and every record saved on this phone still open."}
+          </NoConnection>
+        )}
+
         {!asking && view === "people" && !users && !error && (
           // Holding blocks keep the list's place until the server answers.
           <div aria-hidden="true" className="flex w-full flex-col gap-px">
-            <div className="h-14 bg-muted" /><div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+            <div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" />
           </div>
         )}
 
@@ -335,14 +399,20 @@ export default function AdminPage() {
               </Select>
             </Field>
             {(inviteMarked > 0 || inviteFail) && (
-              <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{inviteFail || marked(inviteMarked)}</p>
+              // The save panel shakes when this appears, so this message stands still and only one thing moves.
+              <p role="alert" className="panel panel-refused still !flex-none !p-3 font-medium">{inviteFail || marked(inviteMarked)}</p>
+            )}
+            {inviteCut && (
+              <NoConnection alert>
+                The server could not be reached, so this person is not confirmed. When the connection is back, look at the people list before you save again.
+              </NoConnection>
             )}
           </form>
         )}
 
         {!asking && view === "centres" && !centers && !error && (
           <div aria-hidden="true" className="flex w-full flex-col gap-px">
-            <div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+            <div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" />
           </div>
         )}
 
@@ -395,18 +465,24 @@ export default function AdminPage() {
               </div>
             </div>
             {(priceMarked > 0 || priceFail) && (
-              <p role="alert" className="panel panel-refused !flex-none !p-3 font-medium">{priceFail || marked(priceMarked)}</p>
+              <p role="alert" className="panel panel-refused still !flex-none !p-3 font-medium">{priceFail || marked(priceMarked)}</p>
+            )}
+            {priceCut && (
+              <NoConnection alert>
+                The server could not be reached, so these prices are not confirmed. When the connection is back, look at the price board, then publish again if they are missing.
+              </NoConnection>
             )}
           </form>
         )}
 
         {/* Always on the page, so a screen reader hears each change as it happens. */}
-        <p role="status" className={clsx("font-medium", (asking || !notice) && "sr-only")}>{notice}</p>
+        <p role="status" className={clsx("font-medium", (asking || !notice) && "sr-only")}>{notice || (loading ? "Loading" : cut && !users ? "No connection." : "")}</p>
       </div>
 
-      {/* A new key makes a new button, so the press that opens a form can never also submit it. */}
+      {/* A new key makes a new button, so the press that opens a form can never also submit it.
+          The key follows the form, not the words, so the button keeps its focus while it says "Saving". */}
       <Side
-        key={action.title} priority dim={dim} label={action.label}
+        key={action.form ?? "open"} priority dim={dim} label={action.label} holder={actionPanel} busy={!!saving}
         {...(action.form ? { type: "submit" as const, form: action.form } : { onClick: () => go("add") })}
       >
         {action.title}
@@ -416,11 +492,14 @@ export default function AdminPage() {
       <Side
         end dim={dim} current={view === "people"} label={view === "add" ? "Back without saving" : "People"} titleClass={figure}
         onClick={() => go("people")}
-        note={!users ? holding : off > 0
+        note={!users ? missing : off > 0
           ? <StateTag state="refused"><span className="num">{off}</span> access off</StateTag>
           : <span className="text-muted-foreground">Nobody is switched off</span>}
       >
-        <span className="num">{active ?? "–"}</span> can sign in
+        {/* No half sentence while the count is on its way: a block holds the whole line, and a failed read is a dash alone. */}
+        {users ? <><span className="num">{active}</span> can sign in</>
+          : loading ? <Hold className="w-36" say="People, loading" />
+          : <Unknown say="People, count not known" />}
       </Side>
 
       <Side
@@ -428,12 +507,14 @@ export default function AdminPage() {
         onClick={() => go("centres")}
         // The tag shares its line with the arrow and the panel number, so the words are short.
         // The full wording is in the centre list, and is still read out here.
-        note={!centers ? holding : unverified > 0
+        note={!centers ? missing : unverified > 0
           ? <StateTag state="waiting"><span className="num">{unverified}</span> pending<span className="sr-only">, scale not verified</span></StateTag>
           : centers.length > 0 ? <StateTag state="proven">Verified<span className="sr-only">, all scales</span></StateTag>
           : <span className="text-muted-foreground">None yet</span>}
       >
-        <span className="num">{centers ? centers.length : "–"}</span> {centers?.length === 1 ? "centre" : "centres"}
+        {centers ? <><span className="num">{centers.length}</span> {centers.length === 1 ? "centre" : "centres"}</>
+          : loading ? <Hold className="w-32" say="Collection centres, loading" />
+          : <Unknown say="Collection centres, count not known" />}
       </Side>
 
       <Side end dim={dim} current={view === "prices"} label="Farmers see this" onClick={() => go("prices")}>

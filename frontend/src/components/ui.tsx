@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, MouseEvent, ReactNode, SelectHTMLAttributes } from "react";
+import "./feedback.css";
 
 /*
  * shadcn-style primitives on the app tokens. Controls are 48 px tall for thumbs and sunlight.
@@ -16,19 +17,46 @@ const BUTTON: Record<Variant, string> = {
   destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
 };
 
+// A button that cannot be pressed: a dashed line in the colour of the words around it, no fill, and its label says why.
+const BLOCKED = "cursor-not-allowed border border-dashed border-current bg-transparent px-4 py-1.5";
+
+/** A press on a button that is switched off does nothing. This also stops it from sending its form. */
+const ignore = (e: MouseEvent) => e.preventDefault();
+
+/**
+ * A button never uses the `disabled` attribute, because that takes it out of reach of a keyboard and a screen reader.
+ * It is marked aria-disabled, keeps its place and its focus, and a press on it does nothing.
+ *   - `why`: the button cannot be pressed now. Give the reason in words a clerk would say ("Enter all 6 digits").
+ *     The reason takes the place of the label, and the button is drawn dashed (DESIGN.md, section 4).
+ *   - `busy`: the press is being worked on. The button keeps its look. Pass the busy word as its label ("Sending").
+ * An old `disabled` is treated as switched off with no reason given. Always prefer `why`.
+ */
 export function Button({
-  variant = "outline", className, ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  variant = "outline", className, why, busy = false, disabled, onClick, children, ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  /** Why the button cannot be pressed now. Shown as its label. Leave it empty when the button can be pressed. */
+  why?: string | null | false;
+  /** True while the press is being worked on. */
+  busy?: boolean;
+}) {
+  const blocked = !!why || !!disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true";
+  const off = blocked || busy;
   return (
     <button
       {...props}
+      aria-disabled={off || undefined}
+      aria-busy={busy || undefined}
+      onClick={off ? ignore : onClick}
       className={clsx(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-base font-medium",
-        "transition-colors duration-150 active:translate-y-px",
-        "disabled:pointer-events-none disabled:opacity-50",
-        BUTTON[variant], className,
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-md text-base font-medium",
+        "transition-colors duration-150",
+        blocked ? BLOCKED : ["px-5", BUTTON[variant], busy ? "cursor-wait" : "active:translate-y-px"],
+        className,
       )}
-    />
+    >
+      {why || children}
+    </button>
   );
 }
 
@@ -38,7 +66,9 @@ const CONTROL =
   "disabled:bg-muted aria-[invalid=true]:border-2 aria-[invalid=true]:border-dashed aria-[invalid=true]:border-destructive";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={clsx(CONTROL, className)} />;
+  // A PIN that is refused shakes its field once (feedback.css). Only a password field does this,
+  // so no field on the Buy form ever moves.
+  return <input {...props} className={clsx(CONTROL, props.type === "password" && "fb-refuse", className)} />;
 }
 
 /** A native select: it opens the phone's own picker, which is the fastest control on a small screen. */

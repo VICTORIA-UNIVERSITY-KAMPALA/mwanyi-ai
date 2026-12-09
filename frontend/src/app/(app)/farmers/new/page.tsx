@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
 import { Label, StateTag } from "@/components/hub";
 import { AccuracyBar, PlotCapture, type CapturedPlot } from "@/components/plot-capture";
@@ -53,6 +53,9 @@ export default function NewFarmerPage() {
   const [declaredHa, setDeclaredHa] = useState("");
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [plotErrors, setPlotErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const saving = useRef(false);
 
   const refused = answer === "no";
   // A single point carries no area, so the agent types it. This only decides which field to mark and focus.
@@ -80,6 +83,8 @@ export default function NewFarmerPage() {
   }
 
   async function save(withPlot: boolean) {
+    // A second press while the first is still being written would register the same farmer twice.
+    if (saving.current) return;
     const now = new Date().toISOString();
     const detailErrors = checkDetails();
     const check = withPlot && captured
@@ -113,7 +118,16 @@ export default function NewFarmerPage() {
       };
       items.push({ type: "plot", record: plot });
     }
-    await saveManyAndQueue(items);
+    // The lock stays on after a save that worked: the screen is leaving, and nothing more may be sent from it.
+    saving.current = true;
+    setBusy(true);
+    try {
+      await saveManyAndQueue(items);
+    } catch (e) {
+      saving.current = false;
+      setBusy(false);
+      throw e;
+    }
     void syncNow();
     router.replace("/farmers");
   }
@@ -292,7 +306,7 @@ export default function NewFarmerPage() {
           </p>
         )}
         {captured && !refused && (
-          <Button variant="ghost" type="button" className="mx-4 mt-4 underline underline-offset-4 sm:mx-7 sm:mt-7" onClick={() => void save(false)}>
+          <Button variant="ghost" type="button" busy={busy} className="mx-4 mt-4 underline underline-offset-4 sm:mx-7 sm:mt-7" onClick={() => void save(false)}>
             Save farmer only, map later
           </Button>
         )}
@@ -305,8 +319,12 @@ export default function NewFarmerPage() {
             Cannot save. The farmer does not agree.
           </button>
         ) : (
-          <button type="submit" className="panel panel-priority min-h-24 flex-1 items-center justify-center !gap-2 border-0 text-center">
-            <span className="font-display text-[34px] leading-none sm:text-[44px]">{captured ? "Save farmer and plot" : "Save farmer"}</span>
+          // While it saves the button keeps its look and its focus, says so, and a second press does nothing.
+          <button
+            type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}
+            className="panel panel-priority min-h-24 flex-1 items-center justify-center !gap-2 border-0 text-center aria-disabled:cursor-wait"
+          >
+            <span className="font-display text-[34px] leading-none sm:text-[44px]">{busy ? "Saving" : captured ? "Save farmer and plot" : "Save farmer"}</span>
             {!captured && <Label>No plot yet. Map it later.</Label>}
           </button>
         )}

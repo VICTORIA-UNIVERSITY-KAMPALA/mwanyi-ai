@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useRef, useState, type CSSProperties } from "react";
 import { Word } from "./motion";
 
@@ -25,26 +25,31 @@ const SHOTS: Shot[] = [
 // The angle between two photos on the wheel. Small, so the wheel reads as a long branch, not a dial.
 const STEP = 25;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /**
  * The harvest wheel. On a wide window the screen holds still while the page scrolls past, and the photos
  * turn along a great arc, each hanging from it by a cherry. The one at the top stands straight and full size,
- * and its line is written out beside the count. On a phone the arc flattens into a row the thumb swipes.
+ * and its line stands under the wheel. On a phone the arc flattens into a row the thumb swipes.
  *
  * Cost: one scroll listener; each photo moves by transform and opacity only, from one shared motion value,
  * so nothing re-renders while the page scrolls. The caption changes state five times in all.
+ *
+ * Length: on a wide window the section is 1.75 windows for five photos (it was 3.8). See .lp-wheel in landing.css.
  */
 export function Harvest() {
   const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   // Where the wheel stands: 0 is the first photo at the top, SHOTS.length - 1 the last.
-  const turn = useTransform(scrollYProgress, [0.06, 0.94], [0, SHOTS.length - 1], { clamp: true });
+  const turn = useTransform(scrollYProgress, [0.04, 0.96], [0, SHOTS.length - 1], { clamp: true });
   const [at, setAt] = useState(0);
   useMotionValueEvent(turn, "change", (v) => {
     const next = Math.round(v);
     setAt((was) => (was === next ? was : next));
   });
+  // A visitor who asks for less motion does not see the wheel turn: it stands still on one photo and changes
+  // to the next at the same points on the page, the way the record flip changes.
+  const still = useReducedMotion();
+  const stepped = useTransform(turn, (v) => Math.round(v));
+  const shown = still ? stepped : turn;
 
   return (
     <section
@@ -57,17 +62,18 @@ export function Harvest() {
         {/* Wide windows: the arc. Decoration only: the row below says the same to everyone. */}
         <div className="lp-wheel-arc" aria-hidden="true">
           <span className="lp-wheel-rim" />
-          {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={turn} />)}
+          {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={shown} />)}
         </div>
 
         <div className="lp-wheel-say" aria-hidden="true">
-          <p className="lp-wheel-count">{pad(at + 1)} / {pad(SHOTS.length)}</p>
+          {/* The line arrives whole, with a short rise. It is never written out letter by letter: a visitor
+              who stops between two photos must not be left reading half a sentence. */}
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={at} className="lp-wheel-caption"
-              initial={{ clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.6, ease: "linear" }}
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ duration: 0.2, ease: [0.2, 0.7, 0.1, 1] }}
             >
               {SHOTS[at].caption}
             </motion.p>

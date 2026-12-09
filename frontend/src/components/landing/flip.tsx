@@ -19,13 +19,18 @@ export interface Stage {
  *
  * Cost: one scroll listener that Motion runs off the main layout, one state change per stage (four in all),
  * and only transform and opacity animate. Nothing here measures or lays out the page while it scrolls.
+ *
+ * Length: the section is 1.75 windows for four records (it was 3.55), so the screen is held for 0.75 of a window.
+ * The first record is read while the screen arrives and the last while it leaves, so those two get half the
+ * held scroll of the two in the middle: the records change at 1/6, 1/2 and 5/6 of the way, and each middle
+ * record stays for a quarter of a window of scrolling.
  */
 export function Flip({ stages }: { stages: Stage[] }) {
   const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const [at, setAt] = useState(0);
   useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const next = Math.min(stages.length - 1, Math.max(0, Math.floor(v * stages.length)));
+    const next = Math.min(stages.length - 1, Math.max(0, Math.round(v * (stages.length - 1))));
     setAt((was) => (was === next ? was : next));
   });
   const stage = stages[at];
@@ -33,12 +38,14 @@ export function Flip({ stages }: { stages: Stage[] }) {
   return (
     <section
       ref={track} id="story" aria-labelledby="story-title" className="lp-flip"
-      style={{ height: `${stages.length * 85 + 15}dvh` }}
+      style={{ height: `${100 + stages.length * 18.75}dvh` }}
     >
       <div className="lp-flip-stage" data-tone={stage.tone}>
         <div className="lp-flip-top">
-          <h2 id="story-title" className="lp-kicker">One delivery, four records</h2>
-          {/* A short stem with one cherry for each record. A cherry ripens when its record has been reached. */}
+          {/* The heading of the screen, in the stencil face like every other heading, kept small: the giant word is the picture. */}
+          <h2 id="story-title">One delivery, four records</h2>
+          {/* A short stem with one cherry for each record. A cherry ripens when its record has been reached.
+              This is the only mark of how far along the page is. Nothing on the page is counted in numbers. */}
           <p className="lp-flip-stem" aria-hidden="true">
             {stages.map((st, i) => <i key={st.title} data-ripe={i <= at ? "" : undefined} />)}
           </p>
@@ -49,7 +56,7 @@ export function Flip({ stages }: { stages: Stage[] }) {
           <motion.p
             key={stage.word} aria-hidden="true" className="lp-flip-word font-display"
             initial={{ opacity: 0, y: "18%" }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: "-18%" }}
-            transition={{ duration: 0.32, ease: [0.2, 0.7, 0.1, 1] }}
+            transition={{ duration: 0.28, ease: [0.2, 0.7, 0.1, 1] }}
           >
             {stage.word}
           </motion.p>
@@ -67,7 +74,6 @@ export function Flip({ stages }: { stages: Stage[] }) {
         </AnimatePresence>
 
         <div className="lp-flip-foot" aria-hidden="true">
-          <p className="lp-flip-count">{String(at + 1).padStart(2, "0")} / {String(stages.length).padStart(2, "0")}</p>
           <p className="font-display text-[26px] leading-none lg:text-[34px]">{stage.title}</p>
           <p className="max-w-[34rem] text-[15px] leading-[1.45] lg:text-[17px]">{stage.caption}</p>
         </div>

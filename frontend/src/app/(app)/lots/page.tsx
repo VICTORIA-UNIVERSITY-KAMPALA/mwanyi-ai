@@ -1,10 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/components/app-shell";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
-import { CopyButton, HoldFill, useHold } from "@/components/confirm";
+import { CopyButton, HoldFill, useHold, useTimedFlag } from "@/components/confirm";
+import { DrawnCheck, Spinner, Swap, shake } from "@/components/feedback";
+import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
 import { Button, Chips, Field, Input } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, API_URL, ApiError } from "@/lib/api";
@@ -31,9 +33,18 @@ interface ReceiptRow {
 interface Pack { id: string; plot_count: number; total_weight_kg: string; manifest_sha256: string; issued_at: string; share_expires_at: string | null }
 
 /** A refusal always says what happened, why, and what to do next. */
-interface Refusal { what: string; why: string; next: string }
+interface Refusal {
+  what: string; why: string; next: string;
+  /** Set when the server was never reached. A lost connection is not a refusal, so this plain line is shown in its place. */
+  offline?: string;
+}
 
 const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+
+// A change that got no answer may still have reached the server, so the note never says that nothing was changed.
+const UNCONFIRMED = "The server could not be reached, so this step is not confirmed. When the connection is back, open the lot again before you repeat it.";
+// Lots live on the server only. The line under a missing figure says what it needs, so a dash is not read as a fault.
+const NEEDS_NET = "Needs a connection";
 
 const big = "text-[30px] leading-[1.05] sm:text-[38px]";
 const figure = "num font-mono text-[21px] font-medium tracking-tight sm:text-[28px]";
@@ -53,8 +64,9 @@ function StreamTag({ stream }: { stream: Stream }) {
 }
 
 /** Stands in for a figure the server has not sent yet, so no false number is ever shown. */
-function Dash() {
-  return <><span aria-hidden="true">&ndash;</span><span className="sr-only">Loading</span></>;
+function Dash({ loading }: { loading: boolean }) {
+  // While the answer is on its way a grey block holds the figure's place. After a read that failed, the figure is a dash.
+  return loading ? <Hold say="Loading" /> : <Unknown />;
 }
 
 /** The diagonal arrow that marks a panel as pressable. It uses the hub's own arrow classes. */
@@ -69,9 +81,16 @@ function Go({ end = false }: { end?: boolean }) {
   );
 }
 
-function RefusedBlock({ refusal, children }: { refusal: Refusal; children?: ReactNode }) {
+function RefusedBlock({
+  refusal, still = false, children,
+}: {
+  refusal: Refusal;
+  /** The refusal answers a press, and the control that was pressed shakes. This block then stands still, so one thing moves, not two. */
+  still?: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <div role="alert" className="panel panel-refused w-full !flex-none !justify-start gap-1.5 !p-3 text-left">
+    <div role="alert" className={clsx("panel panel-refused w-full !flex-none !justify-start gap-1.5 !p-3 text-left", still && "still")}>
       <span className="self-start"><StateTag state="refused">Refused</StateTag></span>
       <p className="font-semibold">{refusal.what}</p>
       <p>{refusal.why}</p>
@@ -79,6 +98,11 @@ function RefusedBlock({ refusal, children }: { refusal: Refusal; children?: Reac
       {children}
     </div>
   );
+}
+
+/** Why a step did not go through: a refusal when the server said no, a neutral note when the server was never reached. */
+function Outcome({ refusal }: { refusal: Refusal }) {
+  return refusal.offline ? <NoConnection alert>{refusal.offline}</NoConnection> : <RefusedBlock refusal={refusal} still />;
 }
 
 interface Step {
@@ -136,11 +160,13 @@ export default function LotsPage() {
   const [open, setOpen] = useState<Lot | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // True when the last read never reached the server. That is a lost connection, not a refusal.
+  const [offline, setOffline] = useState(false);
   const [note, setNote] = useState("");
 
   const load = useCallback(async () => {
-    try { setLots(await api<Lot[]>("/v1/lots")); setError(null); }
-    catch (e) { setError(errText(e)); }
+    try { setLots(await api<Lot[]>("/v1/lots")); setError(null); setOffline(false); }
+    catch (e) { setError(errText(e)); setOffline(isOffline(e)); }
   }, []);
   useLoad(load);
 
@@ -166,6 +192,11 @@ export default function LotsPage() {
   const flagged = count((l) => !!l.outturn?.flagged);
   const washing = count((l) => l.stage === "washing_lot");
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+  // The server has not answered yet. Grey blocks hold the place of each figure and each line under it.
+  const loading = lots === null && !error;
+  const cut = !!error && offline;
+  // The line under a figure that is not here: a block while it loads, a plain reason when there is no connection.
+  const missing = loading ? <Hold className="w-32" /> : cut ? NEEDS_NET : "";
 
   const stageStep = (label: string, stage: Stage, extra?: string): Step => ({
     label, figure: count((l) => l.stage === stage),
@@ -189,7 +220,16 @@ export default function LotsPage() {
           {lots && lots.length > 0 && <Label><span className="num">{lots.length}</span> {plural(lots.length, "lot", "lots")}</Label>}
         </div>
 
-        {error && (
+        {cut && (
+          // A lost connection is not a refusal. It is a quiet note on the open ground, with the way to read again.
+          <NoConnection onRetry={load} retryLabel={lots ? "Read the list again" : undefined}>
+            {lots
+              ? "This list was read before the connection was lost, so it may be out of date."
+              : "Lots are kept on the server, so they cannot be shown or changed now. The farmers list and every record saved on this phone still open."}
+          </NoConnection>
+        )}
+
+        {error && !cut && (
           <RefusedBlock refusal={{ what: "The lots could not be loaded.", why: error, next: "Check the network, then try again." }}>
             <Button className="self-start" onClick={() => void load()}>Try again</Button>
           </RefusedBlock>
@@ -198,7 +238,7 @@ export default function LotsPage() {
         {lots === null && !error && (
           // Holding blocks keep the list's place while the server answers.
           <div aria-hidden="true" className="flex w-full flex-col gap-px">
-            <div className="h-14 bg-muted" /><div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+            <div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" />
           </div>
         )}
 
@@ -237,6 +277,8 @@ export default function LotsPage() {
         <p role="status" className={lots?.length === 0 ? undefined : "text-muted-foreground"}>
           {lots === null && !error ? "Loading"
             : lots?.length === 0 ? "No lots yet. Make a collection batch to group today's receipts."
+            // The note above says it in full, so this is for a screen reader only.
+            : lots === null && cut ? <span className="sr-only">No connection.</span>
             : note}
         </p>
       </Panel>
@@ -249,14 +291,14 @@ export default function LotsPage() {
 
       <Panel end>
         <Label>Open now</Label>
-        <h2 className={`${figure} !font-mono`}>{lots ? `${openCount} open` : <Dash />}</h2>
-        <span className="num text-muted-foreground">{lots ? `${closedCount} closed, ${shippedCount} shipped` : ""}</span>
+        <h2 className={`${figure} !font-mono`}>{lots ? `${openCount} open` : <Dash loading={loading} />}</h2>
+        <span className="num text-muted-foreground">{lots ? `${closedCount} closed, ${shippedCount} shipped` : missing}</span>
       </Panel>
 
       <Panel tone={eu.length > 0 ? "proven" : "default"}>
         <Label className={eu.length > 0 ? "!text-proven" : undefined}>EU segregated</Label>
-        <h2 className={`${figure} !font-mono`}>{lots ? `${eu.length} ${plural(eu.length, "lot", "lots")}` : <Dash />}</h2>
-        <span className="text-muted-foreground">{lots ? <><span className="num font-mono">{fmtKg(euKg)}</span> went in</> : ""}</span>
+        <h2 className={`${figure} !font-mono`}>{lots ? `${eu.length} ${plural(eu.length, "lot", "lots")}` : <Dash loading={loading} />}</h2>
+        <span className="text-muted-foreground">{lots ? <><span className="num font-mono">{fmtKg(euKg)}</span> went in</> : missing}</span>
       </Panel>
 
       {flagged > 0 ? (
@@ -268,8 +310,8 @@ export default function LotsPage() {
       ) : (
         <Panel end>
           <Label>Conventional</Label>
-          <h2 className={`${figure} !font-mono`}>{lots ? `${conventional} ${plural(conventional, "lot", "lots")}` : <Dash />}</h2>
-          <span className="text-muted-foreground">{lots ? "Kept apart from EU lots" : ""}</span>
+          <h2 className={`${figure} !font-mono`}>{lots ? `${conventional} ${plural(conventional, "lot", "lots")}` : <Dash loading={loading} />}</h2>
+          <span className="text-muted-foreground">{lots ? "Kept apart from EU lots" : missing}</span>
         </Panel>
       )}
     </Hub>
@@ -281,16 +323,28 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
   const [form, setForm] = useState<CoffeeForm>("red_cherry");
   const [stream, setStream] = useState<Stream>("eudr_segregated");
   const [errors, setErrors] = useState<string[]>([]);
+  // The server was never reached. That is a lost connection, not a refusal, and the lot may or may not exist.
+  const [cut, setCut] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const making = useRef(false);
+  const createButton = useRef<HTMLButtonElement>(null);
   return (
     <form
       aria-label="New lot"
       className={`${formGrid} max-sm:grid-rows-[auto_auto_auto_minmax(min-content,1fr)] sm:grid-rows-2`}
       onSubmit={async (e) => {
-        e.preventDefault(); setBusy(true); setErrors([]);
+        e.preventDefault();
+        if (making.current) return;
+        making.current = true;
+        setBusy(true); setErrors([]); setCut(false);
         try { await api("/v1/lots", { method: "POST", json: { stage, coffee_form: form, eudr_stream: stream } }); onCreated(); }
-        catch (err) { setErrors([errText(err)]); }
-        finally { setBusy(false); }
+        catch (err) {
+          if (isOffline(err)) setCut(true);
+          // The server said no, so the button that was pressed shakes once. A lost connection is not a refusal and does not.
+          else { setErrors([errText(err)]); shake(createButton.current); }
+        }
+        finally { making.current = false; setBusy(false); }
       }}
     >
       <title>New lot | Mwanyi Ai</title>
@@ -317,7 +371,7 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
         <Label>Stream</Label>
         <Chips label="Stream" value={stream} options={STREAM_LABEL} onChange={setStream} />
         {/* The segregation rule stays on every size. On a phone it gives way only while a refusal is shown, so the save button stays on the page. */}
-        <p className={clsx("text-sm", errors.length > 0 && "max-sm:hidden")}>
+        <p className={clsx("text-sm", (errors.length > 0 || cut) && "max-sm:hidden")}>
           A segregated lot takes only mapped, low-risk plots with consent, or other segregated lots. It cannot be made segregated later.
         </p>
       </section>
@@ -326,12 +380,20 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
       <section className="panel -ml-px -mt-px !p-0">
         {errors.length > 0 && (
           <div className="m-4 mb-0 sm:m-7 sm:mb-0">
-            <RefusedBlock refusal={{ what: "The lot was not made.", why: errors.join(" "), next: "Change what the message names, then try again." }} />
+            <RefusedBlock still refusal={{ what: "The lot was not made.", why: errors.join(" "), next: "Change what the message names, then try again." }} />
           </div>
         )}
+        {cut && (
+          <div className="m-4 mb-0 sm:m-7 sm:mb-0">
+            <NoConnection alert>
+              The server could not be reached, so the lot is not confirmed. When the connection is back, look at the lot list before you make it again.
+            </NoConnection>
+          </div>
+        )}
+        {/* Busy is not switched off: the button keeps its look and its focus, says what it is doing, and a second press does nothing. */}
         <button
-          type="submit" disabled={busy}
-          className="panel panel-priority min-h-[72px] flex-1 items-center justify-center border-0 text-center sm:min-h-24"
+          ref={createButton} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}
+          className="panel panel-priority min-h-[72px] flex-1 items-center justify-center border-0 text-center aria-disabled:cursor-wait sm:min-h-24"
         >
           <span className="font-display text-[40px] leading-none sm:text-[56px]">{busy ? "Making the lot" : "Create lot"}</span>
         </button>
@@ -349,7 +411,16 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
   const [view, setView] = useState<"lot" | "close" | "pack">("lot");
   const [output, setOutput] = useState("");
   const [share, setShare] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const working = useRef(false);
+  // Which control is being worked on, so only that one changes its label. The others just wait.
+  const [doing, setDoing] = useState<string | null>(null);
+  const busy = doing !== null;
+  // Issue pack: the arc turns while the server works, then the check draws and stays for a moment.
+  const [issued, setIssued] = useTimedFlag(1400);
+  const issueButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const lotTitle = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -359,35 +430,74 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
         api<Pack[]>(`/v1/lots/${lotId}/evidence-packs`),
       ]);
       setLot(l); setReceipts(r); setPacks(p);
+      // The lot is on the page again, so a note about a read that failed earlier is no longer true.
+      setRefused((was) => (was?.offline ? null : was));
     } catch (e) {
-      setRefused({ what: "This lot could not be loaded.", why: errText(e), next: "Check the network, then try again." });
+      setRefused({
+        what: "This lot could not be loaded.", why: errText(e), next: "Check the network, then try again.",
+        offline: isOffline(e) ? "This lot is kept on the server, so it cannot be read or changed now." : undefined,
+      });
     }
   }, [lotId]);
   useLoad(load);
 
-  /** Runs one action, then reads the lot again. It answers true only when the server accepted the action. */
-  async function act(fn: () => Promise<unknown>, onRefused: Omit<Refusal, "why">, done: string): Promise<boolean> {
-    setBusy(true); setRefused(null); setNote("");
-    try { await fn(); }
-    catch (e) { setRefused({ ...onRefused, why: errText(e) }); setBusy(false); return false; }
-    setNote(done);
-    await load();
-    setBusy(false);
-    return true;
+  /**
+   * Runs one action, then reads the lot again. `key` names the control that was pressed, so only that one says it is working.
+   * When the server says no, the control that was pressed (`from`) shakes once. A lost connection is not a refusal, so nothing shakes.
+   * It answers "done" only when the server accepted the action, and "skipped" when another action was still running.
+   */
+  async function act(
+    key: string, fn: () => Promise<unknown>, onRefused: Omit<Refusal, "why">, done: string, from?: Element | null,
+  ): Promise<"done" | "refused" | "offline" | "skipped"> {
+    if (working.current) return "skipped";
+    working.current = true;
+    setDoing(key); setRefused(null); setNote("");
+    try {
+      try { await fn(); }
+      catch (e) {
+        const cut = isOffline(e);
+        setRefused({ ...onRefused, why: errText(e), offline: cut ? UNCONFIRMED : undefined });
+        if (!cut) shake(from);
+        return cut ? "offline" : "refused";
+      }
+      setNote(done);
+      await load();
+      return "done";
+    } finally {
+      working.current = false;
+      setDoing(null);
+    }
   }
 
-  const hold = useHold(() => void act(
-    () => api(`/v1/lots/${lotId}/evidence-pack`, { method: "POST" }),
-    { what: "The pack was not issued.", next: "Fix what the message names, then issue again." },
-    "Evidence pack issued.",
-  ), { off: busy });
+  // The hold has filled. The arc turns while the server works; when it says yes, the check draws.
+  const hold = useHold(() => {
+    void act(
+      "issue",
+      () => api(`/v1/lots/${lotId}/evidence-pack`, { method: "POST" }),
+      { what: "The pack was not issued.", next: "Fix what the message names, then issue again." },
+      "Evidence pack issued.",
+      issueButton.current,
+    ).then((r) => { if (r === "done") setIssued(true); });
+  }, { off: busy });
 
-  async function download(pack: Pack) {
+  async function download(pack: Pack, from: Element) {
     // fetched with the session token, then handed to the browser as a file
     const token = getSession()?.token;
-    const res = await fetch(`${API_URL}/v1/lots/packs/${pack.id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}/v1/lots/packs/${pack.id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      // The request never reached the server. That is a lost connection, not a refusal.
+      setRefused({
+        what: "The pack was not downloaded.", why: "No connection to the server.", next: "Check the network, then press Download again.",
+        offline: "The pack is kept on the server, so it cannot be downloaded now. Press Download again when the connection is back.",
+      });
+      return;
+    }
     if (!res.ok) {
       setRefused({ what: "The pack was not downloaded.", why: "The pack could not be downloaded.", next: "Check the network, then press Download again." });
+      // The server answered no, so the button that was pressed shakes once.
+      shake(from);
       return;
     }
     const url = URL.createObjectURL(await res.blob());
@@ -406,23 +516,26 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
         <Panel centre className="!justify-start gap-3">
           <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
           <h1 className="text-[36px] leading-none sm:text-[48px]">Lot</h1>
-          {refused ? (
+          {refused?.offline ? (
+            // A lost connection is not a refusal. The note stays in place while it reads again.
+            <NoConnection onRetry={load}>{refused.offline}</NoConnection>
+          ) : refused ? (
             <RefusedBlock refusal={refused}>
               <Button className="self-start" onClick={() => { setRefused(null); void load(); }}>Try again</Button>
             </RefusedBlock>
           ) : (
             <>
               <div aria-hidden="true" className="flex w-full flex-col gap-px">
-                <div className="h-14 bg-muted" /><div className="h-14 bg-muted" /><div className="h-14 bg-muted" />
+                <div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" /><div className="h-14 bg-muted-foreground/20" />
               </div>
               <p role="status" className="text-muted-foreground">Loading</p>
             </>
           )}
         </Panel>
-        <Panel><Label>Next step</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
-        <Panel end><Label>Went in</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
-        <Panel><Label>Evidence pack</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
-        <Panel end><Label>Receipts waiting</Label><h2 className={`${figure} !font-mono`}><Dash /></h2></Panel>
+        <Panel><Label>Next step</Label><h2 className={`${figure} !font-mono`}><Dash loading={!refused} /></h2></Panel>
+        <Panel end><Label>Went in</Label><h2 className={`${figure} !font-mono`}><Dash loading={!refused} /></h2></Panel>
+        <Panel><Label>Evidence pack</Label><h2 className={`${figure} !font-mono`}><Dash loading={!refused} /></h2></Panel>
+        <Panel end><Label>Receipts waiting</Label><h2 className={`${figure} !font-mono`}><Dash loading={!refused} /></h2></Panel>
       </Hub>
     );
   }
@@ -442,14 +555,21 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
         className={`${formGrid} max-sm:grid-rows-[auto_minmax(min-content,1fr)] sm:grid-rows-1`}
         onSubmit={async (e) => {
           e.preventDefault();
+          // The button cannot be pressed yet, or the lot is already being closed. Enter in the field must do nothing too.
           if (!ready || busy) return;
-          const ok = await act(
+          const r = await act(
+            "close",
             () => api(`/v1/lots/${lot.id}/close`, { method: "POST", json: { output_weight_kg: Number(output).toFixed(2) } }),
             // The server gives the reason. The next step does not guess the cause, so it can never contradict it.
             { what: "The lot was not closed.", next: "Nothing was changed. Do what the message says, then try again." },
             "Lot closed.",
+            closeButton.current,
           );
-          if (ok) setView("lot");
+          if (r === "done") {
+            setView("lot");
+            // The form and the button that held focus are gone. Focus goes to the lot's title, not to the top of the page.
+            requestAnimationFrame(() => lotTitle.current?.focus());
+          }
         }}
       >
         <title>{`Close lot ${lot.lot_code} | Mwanyi Ai`}</title>
@@ -473,13 +593,14 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
         </section>
 
         <section className="panel -ml-px -mt-px !p-0">
-          {refused && <div className="m-4 mb-0 sm:m-7 sm:mb-0"><RefusedBlock refusal={refused} /></div>}
-          {/* A button that cannot be pressed is dashed and says why. */}
+          {refused && <div className="m-4 mb-0 sm:m-7 sm:mb-0"><Outcome refusal={refused} /></div>}
+          {/* A button that cannot be pressed is dashed and says why. It keeps its focus, so a keyboard and a screen reader
+              reach the reason. While the lot is being closed it keeps its look and says so. */}
           <button
-            type="submit" disabled={!ready || busy}
+            ref={closeButton} type="submit" aria-disabled={!ready || busy || undefined} aria-busy={busy || undefined}
             className={clsx(
               "panel min-h-[72px] flex-1 items-center justify-center text-center sm:min-h-24",
-              ready ? "panel-priority border-0" : "m-4 border-dashed border-input sm:m-7",
+              ready ? "panel-priority border-0 aria-disabled:cursor-wait" : "m-4 cursor-not-allowed border-dashed border-input sm:m-7",
             )}
           >
             <span className="font-display text-[32px] leading-none sm:text-[48px]">
@@ -505,7 +626,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
           <h1 className="text-[36px] leading-none sm:text-[48px]">Evidence pack</h1>
           <p>Your EU buyer files the due diligence statement. This pack is the evidence they need for it.</p>
 
-          {refused && <RefusedBlock refusal={refused} />}
+          {refused && <Outcome refusal={refused} />}
           {share && (
             <div className="panel panel-proven w-full !flex-none !justify-start gap-1.5 !p-3">
               <span className="self-start"><StateTag state="proven">Buyer link made</StateTag></span>
@@ -526,12 +647,17 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
                       <span className="num font-mono text-[12px] text-muted-foreground" title={p.manifest_sha256}>sha256 {p.manifest_sha256.slice(0, 12)}</span>
                     </span>
                     <span className="flex flex-wrap gap-2">
-                      <Button onClick={() => void download(p)}>Download</Button>
+                      <Button onClick={(e) => void download(p, e.currentTarget)}>Download</Button>
                       {canExport && (
-                        <Button disabled={busy} onClick={() => act(async () => {
-                          const s = await api<{ token: string }>(`/v1/lots/packs/${p.id}/share`, { method: "POST", json: { expires_in_days: 14 } });
-                          setShare(`${window.location.origin}/share/${s.token}`);
-                        }, { what: "The buyer link was not made.", next: "Check the network, then try again." }, "Buyer link made. Copy it now.")}>Create buyer link</Button>
+                        <Button
+                          busy={busy}
+                          onClick={(e) => void act(`share-${p.id}`, async () => {
+                            const s = await api<{ token: string }>(`/v1/lots/packs/${p.id}/share`, { method: "POST", json: { expires_in_days: 14 } });
+                            setShare(`${window.location.origin}/share/${s.token}`);
+                          }, { what: "The buyer link was not made.", next: "Check the network, then try again." }, "Buyer link made. Copy it now.", e.currentTarget)}
+                        >
+                          <Swap show={doing === `share-${p.id}` ? "busy" : "idle"} lines={{ idle: "Create buyer link", busy: "Making the link" }} />
+                        </Button>
                       )}
                     </span>
                   </li>
@@ -540,21 +666,37 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
             </div>
           )}
 
-          <p role="status" className={packs.length === 0 && !note ? undefined : "text-muted-foreground"}>
-            {note || (packs.length === 0 ? "No pack has been issued for this lot yet." : "")}
+          {/* A screen reader or a switch presses with no hold, so the first press asks and this line says what to do. */}
+          <p role="status" className={packs.length === 0 && !note && !hold.asked ? undefined : "text-muted-foreground"}>
+            {note || (hold.asked ? "Press the button again to issue the pack. It cannot be changed after."
+              : packs.length === 0 ? "No pack has been issued for this lot yet." : "")}
           </p>
         </Panel>
 
         {canExport ? (
           // Issuing a pack proves something, so this is the one action that may be filled with verdigris.
           // A pack cannot be changed once issued, so it takes a held press, not a tap.
+          // While another action runs it keeps its look and its focus, and a hold cannot begin.
           <button
-            type="button" disabled={busy} {...hold.handlers}
-            className="panel touch-manipulation select-none border-proven bg-proven text-left text-background [--muted-foreground:var(--background)] [-webkit-touch-callout:none] disabled:border-dashed"
+            ref={issueButton} type="button" aria-disabled={busy || undefined} aria-busy={doing === "issue" || undefined} {...hold.handlers}
+            className="panel touch-manipulation select-none border-proven bg-proven text-left text-background [--muted-foreground:var(--background)] [-webkit-touch-callout:none] aria-disabled:cursor-wait"
           >
             <HoldFill holding={hold.holding} ms={hold.ms} />
-            <Label>{hold.letGo ? "Keep holding to issue" : "Proves this lot. Cannot be changed after."}</Label>
-            <span className={`font-display ${big}`}>{busy ? "Working" : "Hold to issue"}</span>
+            <Label className="relative">
+              {hold.holding ? "Keep holding" : hold.letGo ? "Hold until it fills" : hold.asked ? "Press again to issue"
+                : "Proves this lot. Cannot be changed after."}
+            </Label>
+            {/* The three words share one place, so the panel does not change size when the label changes. */}
+            <Swap
+              className={`relative font-display ${big}`}
+              show={doing === "issue" ? "working" : issued ? "done" : "idle"}
+              lines={{
+                idle: "Hold to issue",
+                working: <span className="inline-flex items-center gap-3">{doing === "issue" ? <Spinner size={28} /> : <span className="size-7" />}Issuing</span>,
+                // The check is put on the page only when the pack is issued, so it draws then and not before.
+                done: <span className="inline-flex items-center gap-3">{issued ? <DrawnCheck size={28} /> : <span className="size-7" />}Issued</span>,
+              }}
+            />
             <Go />
           </button>
         ) : (
@@ -619,7 +761,8 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
           <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
           <Label>{STAGE_LABEL[lot.stage]}, {FORM_LABEL[lot.coffee_form]}</Label>
         </div>
-        <h1 className="num break-all !font-mono text-[28px] font-medium leading-none tracking-tight sm:text-[clamp(28px,3.2vw,52px)]">{lot.lot_code}</h1>
+        {/* The title can take focus from the script, for when the control that held focus is removed. */}
+        <h1 ref={lotTitle} tabIndex={-1} className="num break-all !font-mono text-[28px] font-medium leading-none tracking-tight outline-none sm:text-[clamp(28px,3.2vw,52px)]">{lot.lot_code}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <StreamTag stream={lot.eudr_stream} />
           {flagged && <StateTag state="waiting">Check out-turn</StateTag>}
@@ -637,7 +780,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
           </div>
         )}
 
-        {refused && <RefusedBlock refusal={refused} />}
+        {refused && <Outcome refusal={refused} />}
 
         <Lineage steps={steps} />
         {lot.status === "open" ? (
@@ -663,15 +806,18 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
                           {r.ai_disagreement && <StateTag state="waiting">AI estimate differs from grade</StateTag>}
                           <span className="num font-mono">{fmtKg(left)}</span>
                           <Button
-                            disabled={busy} aria-label={`Add ${r.receipt_code}`}
-                            onClick={() => act(
+                            busy={busy} aria-label={`Add ${r.receipt_code}`}
+                            onClick={(e) => void act(
+                              `add-${r.id}`,
                               () => api(`/v1/lots/${lot.id}/allocations`, { method: "POST", json: { source_receipt_id: r.id, weight_kg: left.toFixed(2) } }),
                               // The server's reason already says where the receipt belongs. The next step does not guess the cause.
                               { what: `${r.receipt_code} was not added to this lot.`, next: "Nothing was changed. Do what the message says, then try again." },
                               `Added ${r.receipt_code}, ${fmtKg(left)}.`,
+                              e.currentTarget,
                             )}
                           >
-                            Add
+                            {/* The label keeps its width while it works, so the row does not move under the finger. */}
+                            <Swap show={doing === `add-${r.id}` ? "busy" : "idle"} lines={{ idle: "Add", busy: "Adding" }} />
                           </Button>
                         </span>
                       </li>

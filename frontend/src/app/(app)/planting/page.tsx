@@ -59,6 +59,8 @@ export default function PlantingPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const sessions = useLiveQuery(() => db().plantingSessions.orderBy("recordedOfflineAt").reverse().limit(20).toArray(), []);
   // The list shows the last 20 only, so the waiting count reads the whole table.
@@ -73,14 +75,22 @@ export default function PlantingPage() {
   }
 
   async function save() {
-    if (!photo) return;
-    const id = uuidv7();
-    await storePhoto(id, photo);
-    const s: PlantingSession = {
-      id, farmerId: null, plotId: null, featureType: "disease_pest_scan", photoBlobId: id,
-      language: "en", recordedOfflineAt: new Date().toISOString(),
-    };
-    await saveAndQueue("planting_session", s);
+    // A ref, not state: a second press in the same frame must see the lock, or the same photo is sent twice.
+    if (!photo || saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      const id = uuidv7();
+      await storePhoto(id, photo);
+      const s: PlantingSession = {
+        id, farmerId: null, plotId: null, featureType: "disease_pest_scan", photoBlobId: id,
+        language: "en", recordedOfflineAt: new Date().toISOString(),
+      };
+      await saveAndQueue("planting_session", s);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
     choose(null); setJustSaved(true);
     // The file input keeps the old file name unless it is cleared by hand.
     // Focus goes back to it because the send button has just become unusable.
@@ -131,14 +141,10 @@ export default function PlantingPage() {
             >
               {photo ? "Take a different photo" : "Take a photo"}
             </label>
-            {photo ? (
-              <Button onClick={() => void save()}>Send for checking</Button>
-            ) : (
-              // A button that cannot be pressed is dashed and says why.
-              <Button disabled className="!border-dashed !border-current !bg-transparent !text-muted-foreground disabled:opacity-100">
-                Send for checking. Take a photo first
-              </Button>
-            )}
+            {/* A button that cannot be pressed is dashed and says why. It keeps its focus, so the reason is read out. */}
+            <Button why={!photo && "Send for checking. Take a photo first"} busy={busy} onClick={() => void save()}>
+              {busy ? "Saving" : "Send for checking"}
+            </Button>
             <p role="status" className="flex min-h-5 items-center gap-2 text-sm">
               {justSaved && (
                 <>
