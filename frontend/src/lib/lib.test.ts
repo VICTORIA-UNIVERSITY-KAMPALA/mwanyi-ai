@@ -516,7 +516,7 @@ describe("the sync state of the chip and the menu", () => {
   });
   it("says demo in the chip and in the menu, and offers nothing to send", () => {
     const s = syncState(facts({ demo: true, lastSyncAt: null, waiting: 2, rejected: 1, lastError: { at: today, reason: "x" } }));
-    expect(s.short).toBe("Demo. Nothing is sent.");
+    expect(s.short).toBe("Demo");
     expect(s.long).toBe("Demo. Nothing is sent. 3 records stay on this phone.");
     expect(s.state).toBe("neutral");
     expect(s.canSend).toBe(false);

@@ -27,6 +27,7 @@ const en = {
   "sync.never.short": "Nothing waiting",
   "sync.never": "Nothing is waiting on this phone. It has not brought down the records from the server yet.",
   "sync.demo": "Demo. Nothing is sent.",
+  "sync.demo.short": "Demo",
   "sync.checking": "Checking this phone.",
   "menu.settings": "Settings",
   // A person's role, as the menu and Settings say it.

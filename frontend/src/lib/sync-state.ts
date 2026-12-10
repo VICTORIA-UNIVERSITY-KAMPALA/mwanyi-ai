@@ -90,7 +90,7 @@ export function syncState(f: SyncFacts): SyncState {
   // A demo session never sends. It says so in the chip and in the menu, whatever else is true.
   if (demo) {
     const long = held ? `${t("sync.demo")} ${records(held)} ${held === 1 ? "stays" : "stay"} on this phone.` : t("sync.demo");
-    return { ...base, state: "neutral", short: t("sync.demo"), long };
+    return { ...base, state: "neutral", short: t("sync.demo.short"), long };
   }
 
   const last = f.lastSyncAt === null ? null : `Last reached the server ${syncWhen(f.lastSyncAt, f.now)}.`;

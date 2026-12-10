@@ -1116,9 +1116,12 @@ h1[tabindex="-1"]:focus-visible {
     animation: none;
   }
 }
-/* The Assistant's title stands in the top left corner, level with the top chip, not under the chip's room. */
-.shell-main > .full.as-page {
-  padding-top: 0;
+/* Computers: the Assistant's title stands in the top left corner, level with the top chip. Narrower, it starts
+   under the chip's room like every other page, so the two never touch. */
+@media (min-width: 1024px) {
+  .shell-main > .full.as-page {
+    padding-top: 0;
+  }
 }
 .as-page .as-col {
   padding-top: 10px;
@@ -1136,8 +1139,8 @@ h1[tabindex="-1"]:focus-visible {
   }
   .as-page .as-lang {
     align-self: flex-end;
-    margin-top: 64px;
-    margin-bottom: 0;
+    margin-top: 0;
+    margin-bottom: 4px;
   }
 }
 
@@ -1222,10 +1225,10 @@ h1[tabindex="-1"]:focus-visible {
   opacity: 0.12;
 }
 
-/* Small phones: the top chip is a little shorter so it sits beside the page title, not over it. */
+/* Phones: the top chip is small, the avatar, one short word for sync and the time, so it never covers a title. */
 @media (max-width: 639.98px) {
   .top-chip {
-    min-height: 44px;
+    min-height: 40px;
   }
 }
 
