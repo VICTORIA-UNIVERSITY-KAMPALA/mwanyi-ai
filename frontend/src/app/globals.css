@@ -705,19 +705,20 @@ p {
 
 /* ---- The Assistant (/planting). One conversation in one column; see app/(app)/planting/page.tsx. ---- */
 .as-page {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
-  justify-content: center;
 }
+/* The page uses the whole width: the title stands at the top left, the conversation and the ask bar run wide,
+   and the side room grows with the window (owner, 10 Dec 2026: "not smashed in the center"). */
 .as-col {
   display: flex;
   width: 100%;
-  max-width: 760px;
   min-height: 0;
   flex-direction: column;
   /* everything stops above the floating bar: the page already keeps its room, this adds a clear gap */
-  padding: 8px 16px 8px;
+  padding: 8px clamp(16px, 4vw, 64px) 8px;
 }
 .as-head {
   display: flex;
@@ -726,16 +727,18 @@ p {
   justify-content: space-between;
   gap: 16px;
 }
+/* The answer language. Phones: beside the title. Wider: top centre, level with the top chip. */
 .as-lang {
   display: inline-flex;
   flex: none;
   margin-bottom: 4px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 2px;
+  background-color: var(--card);
+  padding: 3px;
 }
 .as-lang button {
-  min-height: 32px;
+  min-height: 38px;
   border-radius: 999px;
   padding: 0 10px;
   font-family: var(--font-mono);
@@ -796,7 +799,8 @@ p {
 }
 .as-ai {
   display: flex;
-  max-width: 92%;
+  /* answers keep a readable line on a wide screen */
+  max-width: min(92%, 820px);
   align-items: flex-start;
   gap: 10px;
 }
@@ -846,7 +850,7 @@ p {
 }
 .as-you {
   display: flex;
-  max-width: 80%;
+  max-width: min(80%, 620px);
   flex-direction: column;
   align-items: flex-end;
   align-self: flex-end;
@@ -985,7 +989,16 @@ p {
 }
 @media (min-width: 640px) {
   .as-col {
-    padding: 12px 24px 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .as-lang {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 21;
+    margin: 0;
+    translate: -50% 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
