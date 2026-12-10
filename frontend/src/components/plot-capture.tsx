@@ -236,7 +236,7 @@ export function PlotCapture({ onCaptured }: { onCaptured: (p: CapturedPlot) => v
             Save this point
           </Act>
         )}
-        <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={() => { setMode("idle"); keepFocus(); }}>Cancel</Button>
+        <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={() => { setMode("idle"); keepFocus(); }}>{mode === "walking" ? "Stop walking, keep nothing" : "Stop, keep no point"}</Button>
       </div>
     </div>
   );

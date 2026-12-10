@@ -665,9 +665,18 @@ p {
 
 /* ---- Every press is answered. See components/press.tsx. ---- */
 
-/* The thing pressed sinks one pixel, at once. */
-:where(a[href], button, summary, [role="button"]):active {
+/* A link in a line of text sinks one pixel, at once. */
+:where(a[href]):active {
   translate: 0 1px;
+}
+/* A control squeezes a little under the finger and springs back when let go (owner, 10 Dec 2026):
+   in at once, out with a small overshoot, so it feels like a real button. */
+:where(button, summary, [role="button"], .dock a) {
+  transition: scale var(--t-spring) var(--ease-spring);
+}
+:where(button, summary, [role="button"], .dock a):active {
+  scale: 0.97;
+  transition-duration: 60ms;
 }
 
 /* A ring opens where the press landed, then it is gone. */
@@ -1032,4 +1041,79 @@ p {
     margin-top: 64px;
     margin-bottom: 0;
   }
+}
+
+/* ---- Opening out of what was pressed. See lib/grow.ts. ---- */
+::view-transition-group(grow) {
+  animation-duration: var(--t-move);
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(grow),
+::view-transition-new(grow) {
+  /* both sides keep their own shape while the box grows, so text is never stretched */
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--t-press);
+}
+
+/* ---- The saved receipt: printed out of a slot, then stamped. See app/(app)/intake/page.tsx and lib/stamp.ts. ---- */
+.rc-print {
+  width: 100%;
+  animation: rc-print var(--t-move) var(--ease) both;
+}
+@keyframes rc-print {
+  from { clip-path: inset(0 0 100% 0); translate: 0 -18px; }
+  to { clip-path: inset(0 0 0 0); translate: 0 0; }
+}
+.rc-stamp {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  border: 2px solid var(--proven);
+  border-radius: 50%;
+  outline: 1px solid var(--proven);
+  outline-offset: 3px;
+  color: var(--proven);
+  rotate: -12deg;
+  /* lands after the slip is out: drops from above, squashes on impact, settles; it stays */
+  animation: rc-stamp 420ms var(--ease-spring) 520ms both;
+}
+@keyframes rc-stamp {
+  0% { opacity: 0; scale: 1.6; rotate: -22deg; }
+  55% { opacity: 1; scale: 0.92; rotate: -10deg; }
+  100% { opacity: 1; scale: 1; rotate: -12deg; }
+}
+@media (min-width: 640px) {
+  .rc-stamp { top: 28px; right: 28px; width: 92px; height: 92px; }
+}
+
+/* ---- Paper grain on every screen of the app, not only hubs: the ground reads as paper, not as a flat colour.
+   The same faint noise as the hub's stone grain (".hub::after"). It never moves. ---- */
+.shell-main > .full {
+  position: relative;
+  isolation: isolate;
+}
+.shell-main > .full::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .08 0 0 0 0 .07 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: "";
+  mix-blend-mode: multiply;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.dark .shell-main > .full::after {
+  mix-blend-mode: screen;
+  opacity: 0.12;
 }

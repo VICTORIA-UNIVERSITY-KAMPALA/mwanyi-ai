@@ -17,6 +17,7 @@ import { note, PassingNote, useServerNotes } from "./notes";
 import { lastSyncAt } from "./states";
 import { handover, SplashVeil } from "./splash";
 import { Button, Input } from "./ui";
+import { setSounds, soundsOn } from "@/lib/stamp";
 
 function subscribeSession(cb: () => void) {
   window.addEventListener("mwanyi:session", cb);
@@ -245,6 +246,8 @@ function Menu({
   const { waiting, rejected } = useOutbox();
   const [asking, setAsking] = useState(false);
   const held = waiting + rejected;
+  // The menu is drawn only after the session is read on the phone, so localStorage is there.
+  const [sounds, setSoundsState] = useState(soundsOn);
 
   useEffect(() => {
     const d = ref.current;
@@ -296,6 +299,14 @@ function Menu({
                 {t(`nav.${n.key}` as StringKey)}
               </Link>
             ))}
+            {/* A saved receipt can end with one short thud. Off unless the clerk turns it on here. */}
+            <button
+              type="button" role="switch" aria-checked={sounds}
+              className={clsx(linkCls, "justify-between text-left")}
+              onClick={() => { setSounds(!sounds); setSoundsState(!sounds); }}
+            >
+              Sound when a receipt is saved <span className="font-mono text-sm uppercase tracking-[0.06em]">{sounds ? "On" : "Off"}</span>
+            </button>
             <button
               className={clsx(linkCls, "text-left")}
               onClick={() => { if (held > 0) setAsking(true); else clearSession(); }}
@@ -303,7 +314,7 @@ function Menu({
               Sign out
             </button>
           </nav>
-          <button className="min-h-11 self-start underline underline-offset-4 hover:no-underline" onClick={close}>Close</button>
+          <button className="min-h-11 self-start underline underline-offset-4 hover:no-underline" onClick={close}>Close the menu</button>
         </div>
       )}
     </dialog>

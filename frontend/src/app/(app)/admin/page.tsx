@@ -317,7 +317,7 @@ export default function AdminPage() {
         {!asking && error && !cut && (
           <div role="alert" className="panel panel-refused w-full !flex-none gap-2 !p-3 font-medium">
             <p>{error}</p>
-            {!users && <Button className="self-start" onClick={() => void load()}>Try again</Button>}
+            {!users && <Button className="self-start" onClick={() => void load()}>Load the people again</Button>}
           </div>
         )}
 

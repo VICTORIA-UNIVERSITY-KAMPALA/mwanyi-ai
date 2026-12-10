@@ -1,5 +1,7 @@
 "use client";
 
+import { useSettle } from "@/components/settle";
+import { grow } from "@/lib/grow";
 import clsx from "clsx";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/components/app-shell";
@@ -7,7 +9,7 @@ import { Hub, Label, Panel, StateTag } from "@/components/hub";
 import { CopyButton, HoldFill, useHold, useTimedFlag } from "@/components/confirm";
 import { DrawnCheck, Spinner, Swap, shake } from "@/components/feedback";
 import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
-import { Button, Chips, Field, Input } from "@/components/ui";
+import { Button, Chips, CountChips, Field, Input } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, API_URL, ApiError } from "@/lib/api";
 import { FORM_LABEL, GRADE_LABEL, fmtKg } from "@/lib/receipt";
@@ -154,6 +156,7 @@ function Lineage({ steps }: { steps: Step[] }) {
  * Five states, each one full page: the list, a new lot, one lot, closing it, its evidence pack.
  */
 export default function LotsPage() {
+  const settle = useSettle<HTMLUListElement>();
   const session = useSession();
   const canExport = session?.role === "org_admin" || session?.role === "exporter_manager";
   const [lots, setLots] = useState<Lot[] | null>(null);
@@ -163,6 +166,7 @@ export default function LotsPage() {
   // True when the last read never reached the server. That is a lost connection, not a refusal.
   const [offline, setOffline] = useState(false);
   const [note, setNote] = useState("");
+  const [show, setShow] = useState<"all" | Lot["status"]>("all");
 
   const load = useCallback(async () => {
     try { setLots(await api<Lot[]>("/v1/lots")); setError(null); setOffline(false); }
@@ -170,11 +174,11 @@ export default function LotsPage() {
   }, []);
   useLoad(load);
 
-  if (open) return <LotDetail lotId={open.id} canExport={!!canExport} onBack={() => { setOpen(null); setNote(""); void load(); }} />;
+  if (open) return <LotDetail lotId={open.id} canExport={!!canExport} onBack={() => { grow(() => { setOpen(null); setNote(""); }); void load(); }} />;
   if (creating) {
     return (
       <NewLot
-        onBack={() => setCreating(false)}
+        onBack={() => grow(() => setCreating(false))}
         onCreated={() => { setCreating(false); setNote("Lot created. It is in the list."); void load(); }}
       />
     );
@@ -231,7 +235,7 @@ export default function LotsPage() {
 
         {error && !cut && (
           <RefusedBlock refusal={{ what: "The lots could not be loaded.", why: error, next: "Check the network, then try again." }}>
-            <Button className="self-start" onClick={() => void load()}>Try again</Button>
+            <Button className="self-start" onClick={() => void load()}>Load the lots again</Button>
           </RefusedBlock>
         )}
 
@@ -246,17 +250,29 @@ export default function LotsPage() {
           // Only the list scrolls, inside the panel. The lineage stays in place above it.
           <>
           <Lineage steps={steps} />
+          <CountChips
+            label="Show" value={show} onChange={setShow}
+            options={[
+              { key: "all", label: "All", count: lots.length },
+              { key: "open", label: "Open", count: openCount },
+              { key: "closed", label: "Closed", count: closedCount },
+              { key: "shipped", label: "Shipped", count: shippedCount },
+            ]}
+          />
           <div role="region" aria-label="Lot list" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
-            <ul className="flex flex-col">
-              {lots.map((l) => (
+            <ul ref={settle} className="flex flex-col">
+              {lots.filter((l) => show === "all" || l.status === show).map((l) => (
                 <li key={l.id}>
                   <button
-                    type="button" onClick={() => setOpen(l)}
+                    type="button" onClick={(e) => grow(() => setOpen(l), e.currentTarget)}
                     className="flex min-h-14 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-border py-2.5 text-left hover:bg-accent"
                   >
                     <span className="min-w-0">
                       <span className="num block break-all font-mono font-medium underline underline-offset-4">{l.lot_code}</span>
-                      <span className="block text-sm">{STAGE_LABEL[l.stage]}, {FORM_LABEL[l.coffee_form].toLowerCase()}. {STATUS_LABEL[l.status]}</span>
+                      {/* One quiet details line: what the lot is, its form and where it stands. */}
+                      <span className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[12px] uppercase tracking-[0.06em] text-muted-foreground">
+                        <span>{STAGE_LABEL[l.stage]}</span><span>{FORM_LABEL[l.coffee_form]}</span><span>{STATUS_LABEL[l.status]}</span>
+                      </span>
                     </span>
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       {l.outturn?.flagged && <StateTag state="waiting">Check out-turn</StateTag>}
@@ -283,7 +299,7 @@ export default function LotsPage() {
         </p>
       </Panel>
 
-      <button type="button" onClick={() => { setNote(""); setCreating(true); }} className="panel panel-priority text-left hover:bg-primary-hover">
+      <button type="button" onClick={(e) => grow(() => { setNote(""); setCreating(true); }, e.currentTarget)} className="panel panel-priority text-left hover:bg-primary-hover">
         <Label>Group receipts</Label>
         <span className={`font-display ${big}`}>New lot</span>
         <Go />
@@ -332,6 +348,7 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
   return (
     <form
       aria-label="New lot"
+      data-grow
       className={`${formGrid} max-sm:grid-rows-[auto_auto_auto_minmax(min-content,1fr)] sm:grid-rows-2`}
       onSubmit={async (e) => {
         e.preventDefault();
@@ -403,6 +420,7 @@ function NewLot({ onCreated, onBack }: { onCreated: () => void; onBack: () => vo
 }
 
 function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boolean; onBack: () => void }) {
+  const settle = useSettle<HTMLUListElement>();
   const [lot, setLot] = useState<Lot | null>(null);
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
   const [packs, setPacks] = useState<Pack[]>([]);
@@ -513,7 +531,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
     return (
       <Hub>
         <title>Lot | Mwanyi Ai</title>
-        <Panel centre className="!justify-start gap-3">
+        <Panel centre data-grow className="!justify-start gap-3">
           <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
           <h1 className="text-[36px] leading-none sm:text-[48px]">Lot</h1>
           {refused?.offline ? (
@@ -521,7 +539,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
             <NoConnection onRetry={load}>{refused.offline}</NoConnection>
           ) : refused ? (
             <RefusedBlock refusal={refused}>
-              <Button className="self-start" onClick={() => { setRefused(null); void load(); }}>Try again</Button>
+              <Button className="self-start" onClick={() => { setRefused(null); void load(); }}>Load this lot again</Button>
             </RefusedBlock>
           ) : (
             <>
@@ -618,7 +636,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
     return (
       <Hub>
         <title>{`Evidence pack ${lot.lot_code} | Mwanyi Ai`}</title>
-        <Panel centre className="!justify-start gap-3">
+        <Panel centre data-grow className="!justify-start gap-3">
           <div className="flex w-full flex-wrap items-center justify-between gap-x-3">
             <Button variant="ghost" className={quiet} onClick={() => go("lot")}>Back to lot</Button>
             <Label><span className="num break-all">{lot.lot_code}</span></Label>
@@ -638,7 +656,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
 
           {packs.length > 0 && (
             <div role="region" aria-label="Issued packs" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
-              <ul className="flex flex-col">
+              <ul ref={settle} className="flex flex-col">
                 {packs.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-2.5">
                     <span className="flex min-w-0 flex-col">
@@ -756,7 +774,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
   return (
     <Hub>
       <title>{`Lot ${lot.lot_code} | Mwanyi Ai`}</title>
-      <Panel centre className="!justify-start gap-3">
+      <Panel centre data-grow className="!justify-start gap-3">
         <div className="flex w-full flex-wrap items-center justify-between gap-x-3">
           <Button variant="ghost" className={quiet} onClick={onBack}>Back to lots</Button>
           <Label>{STAGE_LABEL[lot.stage]}, {FORM_LABEL[lot.coffee_form]}</Label>
@@ -792,7 +810,7 @@ function LotDetail({ lotId, canExport, onBack }: { lotId: string; canExport: boo
             {receipts.length === 0 ? <p>Nothing is waiting.</p> : (
               // Only the receipt list scrolls. A lot that takes no more deliveries has no scroll region at all.
               <div role="region" aria-label="Receipts to add" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
-                <ul className="flex flex-col">
+                <ul ref={settle} className="flex flex-col">
                   {receipts.map((r) => {
                     const left = Number(r.net_weight_kg) - Number(r.allocated_kg);
                     return (

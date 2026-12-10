@@ -307,7 +307,7 @@ export default function AssistantPage() {
               {/* eslint-disable-next-line @next/next/no-img-element -- a blob from this phone */}
               <img src={preview} alt="The photo you chose. It is not sent yet." />
               <span className="min-w-0 flex-1 text-sm">One close photo of a leaf, berry or twig.</span>
-              <button type="button" className="as-quiet" onClick={() => { choose(null); if (file.current) file.current.value = ""; }}>Remove</button>
+              <button type="button" className="as-quiet" onClick={() => { choose(null); if (file.current) file.current.value = ""; }}>Remove this photo</button>
             </div>
           )}
           <div className="as-row">

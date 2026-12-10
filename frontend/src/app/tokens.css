@@ -2,12 +2,13 @@
    Cream and espresso neutrals, and three evidence colours: verdigris (proven), ochre (waiting), cherry (refused).
    Colour is never decoration. Light is the default (field use in sunlight); .dark is espresso. */
 :root {
-  --background: #f6ecd9; /* cream */
+  /* Paper, not the yellow cream every generated site uses (owner, 10 Dec 2026). The grain does the rest. */
+  --background: #f2ece0; /* paper */
   --foreground: #241b15; /* espresso, used as ink */
-  --card: #fff8ec; /* milk */
-  --stone: #ece0c9; /* sand, a shade under cream, for depth */
+  --card: #fffaf2; /* milk */
+  --stone: #e7dfcf; /* sand, a shade under paper, for depth */
   --card-foreground: #241b15;
-  --popover: #fff8ec;
+  --popover: #fffaf2;
   --popover-foreground: #241b15;
   --primary: #241b15;
   --primary-foreground: #f6ecd9;
@@ -48,6 +49,9 @@
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   --t-quick: 120ms;
   --t-press: 240ms;
+  /* a spring for presses and things settling: a small overshoot, then rest */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-spring: 260ms;
   --t-move: 480ms;
   --t-reveal: 900ms;
 }
