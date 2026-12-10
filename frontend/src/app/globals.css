@@ -347,7 +347,21 @@ p {
     border-radius: 50%;
     object-fit: cover;
   }
-  @media (min-width: 640px) {
+  /* A tablet's centre panel is short and the frame is scaled up: the slant lay over the label and the note at
+     640 px, and the circle pushed the note out of the panel. No room, so no photo there. */
+  @media (min-width: 640px) and (max-width: 959px) {
+    .panel-photo {
+      display: none;
+    }
+  }
+  /* A short phone: at 375 by 667 the circle stood 2 px out of the top of the panel. */
+  @media (max-width: 639px) and (max-height: 739px) {
+    .panel-photo {
+      display: none;
+    }
+  }
+  /* The slant starts where the wide layout does. */
+  @media (min-width: 960px) {
     .hub > .hub-c:has(> .panel-photo) {
       overflow: hidden;
     }
@@ -359,6 +373,27 @@ p {
       border-radius: 0;
       /* a slanted cut, the photo leaning into the panel from its right edge */
       clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+  /* A small photograph for a screen with nothing on it yet, and for the PIN lock: cut to a circle, no ring,
+     no frame. It is only there in room the screen already has: a short window or a tablet's short centre
+     panel leaves it out, never squeezes it in. See components/photo.tsx. */
+  .empty-photo {
+    width: 112px;
+    height: 112px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  @media (max-height: 739px) {
+    .empty-photo {
+      display: none;
+    }
+  }
+  /* The lock screen is open ground on a tablet too; a hub's centre panel there is not. */
+  @media (min-width: 640px) and (max-width: 959px) {
+    .empty-photo:not(.lock-photo) {
+      display: none;
     }
   }
   /* The leaf and cherry mark what can be pressed; the old arrow is not drawn. */
@@ -671,12 +706,77 @@ p {
 }
 /* A control squeezes a little under the finger and springs back when let go (owner, 10 Dec 2026):
    in at once, out with a small overshoot, so it feels like a real button. */
-:where(button, summary, [role="button"], .dock a) {
+:where(button, summary, [role="button"], [role="option"], .dock a) {
   transition: scale var(--t-spring) var(--ease-spring);
 }
-:where(button, summary, [role="button"], .dock a):active {
+:where(button, summary, [role="button"], [role="option"], .dock a):active {
   scale: 0.97;
   transition-duration: 60ms;
+}
+
+/* ---- The dock is a dial. See Dock in components/app-shell.tsx and lib/dial.ts. ---- */
+
+.dock {
+  /* What a finger needs is 44 px on the glass. The frame is scaled to fit the window (.fit), so on a small
+     window that is more than 44 of the frame's own px. */
+  --dock-tap: max(44px, calc(44px / var(--fit, 1)));
+}
+/* The four places round the middle share the room equally, so the middle pill sits in the true centre of
+   the dock and stays there from page to page. Each place starts a finger wide, because a short word is
+   narrower than a finger. A word longer than its place keeps its own width, and when the dock has no room
+   to spare (home on a phone) the short words give way first, so nothing overlaps and nothing is cut off. */
+.dock-item {
+  position: relative;
+  flex: 1 1 var(--dock-tap);
+}
+/* The pill in the middle keeps its own width. It is cream on espresso, so the plant on it takes the
+   light-mode verdigris, as in .dark .panel-priority above. */
+.dock-item[data-on] {
+  flex: none;
+  --proven: #17695c;
+}
+/* An item at an end also answers a press on the dock's padding beside it (8 px, the px-2 of the dock),
+   so its own box can be that much narrower. There is one end on each side, so the middle stays the middle. */
+.dock-item[data-end] {
+  flex-basis: calc(var(--dock-tap) - 8px);
+}
+/* A window this narrow is scaled as far down as the frame goes and is still short of room. The gaps go,
+   so that every place keeps its 44 px. */
+@media (max-width: 340px) {
+  .dock {
+    column-gap: 1px;
+  }
+}
+/* The part of the target that lies outside the box: above and below it when the frame is scaled down,
+   and out to the dock's edge at the two ends. */
+.dock-item::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--dock-tap)) / 2)) 0;
+}
+.dock-item[data-end="start"]::after {
+  left: -8px;
+}
+.dock-item[data-end="end"]::after {
+  right: -8px;
+}
+
+/* ---- A control that stays 44 px under the finger. ---- */
+
+/* Drawn 48 px tall. The frame is scaled to fit the window (.fit), down to 0.85 on a small phone, where
+   48 px would be under 41. So the control grows just enough to stay 44 px on the glass. */
+.min-tap {
+  min-height: max(48px, calc(44px / var(--fit, 1)));
+}
+
+/* ---- The marked row of a list under a search field. See the farmer field in app/(app)/intake/page.tsx. ---- */
+
+/* The arrow keys mark a row while the focus stays in the field, so the row takes the focus outline
+   (drawn inside, because the panel cuts off what lies outside it) and a fill, never colour alone. */
+[role="option"][aria-selected="true"] {
+  background-color: var(--accent);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 /* A ring opens where the press landed, then it is gone. */
@@ -1095,6 +1195,10 @@ p {
 }
 @media (min-width: 640px) {
   .rc-stamp { top: 28px; right: 28px; width: 92px; height: 92px; }
+}
+/* With less motion every change is at once: the stamp is there with the slip, it does not wait for it. */
+@media (prefers-reduced-motion: reduce) {
+  .rc-stamp { animation-delay: 0s; }
 }
 
 /* ---- Paper grain on every screen of the app, not only hubs: the ground reads as paper, not as a flat colour.

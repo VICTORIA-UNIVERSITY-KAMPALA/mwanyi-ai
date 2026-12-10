@@ -179,7 +179,7 @@ study of the sites in `docs/design_base.md`, plus a new navigation idea. Branch:
 Rules still hold: frontend/DESIGN.md (colour only states facts, nothing glows or loops, verdigris = proven),
 plain `<img>`, no em dashes or emoji in copy, commit only when asked.
 
-### Done (steps 1 to 6 committed with this note and not yet checked in the browser; step 7 checked)
+### Done (steps 1 to 6 committed with this note and not yet checked in the browser; step 7 checked; steps 8 to 11 built on `mark52/photos`, which has that branch merged in, and not committed)
 1. **Spring press.** `globals.css` "Every press is answered": buttons, `[role=button]`, summary and dock links squeeze
    to `scale: 0.97` and spring back (`--ease-spring`, `--t-spring` in `app/tokens.css`). Text links still sink 1 px.
 2. **Grow from what was pressed.** `src/lib/grow.ts` (View Transitions, falls back to an instant change).
@@ -205,21 +205,46 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
    Tip for browser checks: seed `mwanyi.session` with a real role (`buying_agent`, not an invented one, or
    `shellNavFor` throws) and set `mwanyi.unlockedAt` to `Date.now()` to skip the PIN screen.
 
-### Still to do, in this order
-8. **Farmer combobox on Buy** (Headless UI Combobox pattern, or extend the existing search list in intake) and a
-   receipt-printer feel on the receipt panel beyond step 4 if needed (Kokonut UI "Receipt Printer" as reference,
-   restyled to tokens).
-9. **Keep input on error, warn before leaving** half-filled Buy and Register forms (`beforeunload` when dirty,
-   plus a confirm on in-app navigation away). Errors already keep values on Buy; check Register.
-10. **Navigation centres the selected page (owner's idea).** The dock (`app-shell.tsx`, bottom) holds 5 items:
-    2 links, the Mwanyi Ai home pill, 2 links. Make it a dial: the selected page moves into the centre slot as
-    the filled pill and the others rotate around it in a fixed cyclic order (Motion `layout` with a spring,
-    `motion/react` is installed). Home sits in the centre when on home. Pages not in the dock keep home centred.
-    Respect reduced motion. The owner wants to feel this together with the items above.
-11. **DESIGN.md**: add token block at the top (colour, type, radius, motion values), a "Motion" section with the
-    exact numbers above, "Lists" (filters with counts, details line, settling), the stamp moment, the sound
-    toggle, and a "Known gaps" list. Also note the paper ground change.
-12. **Check and ship**: run `npx tsc --noEmit`, `npx eslint src`, `npx vitest run` in `frontend/`; check phone
+8. **Farmer combobox on Buy** (done 10 Dec, not committed). Built by hand on the existing search list, no new
+   package: WAI-ARIA 1.2 editable combobox with a listbox. Rules in `src/lib/combobox.ts` (tested), field in
+   `app/(app)/intake/page.tsx`. Focus stays in the field; arrows mark a row and wrap, Home/End once a row is
+   marked, Enter takes the marked or the only row, Escape closes then empties. The list lies in the page under
+   the field. A status line gives a screen reader the count. `[role="option"]` joined the press rules, and
+   `.min-tap` and the marked-row rule are new in `globals.css`. The receipt panel got no printer beyond step 4;
+   only its reduced-motion wait was removed. Checked by its builder in a browser at 375x812, 1280x800 and
+   320x568. Not verified: a real phone keyboard, a screen reader, the owner's eye.
+9. **Keep input on error, warn before leaving** (done 10 Dec, not committed). `components/leave-guard.tsx`
+   (`useLeaveGuard`, `askToLeave`, `guardLinks`, `LeaveDialog`) and the link rule in `src/lib/leave.ts` (tested).
+   Wired into Buy and Register. Links inside the shell are caught by `onClickCapture={guardLinks}` on the frame
+   in `app-shell.tsx` and need nothing of their own; a button that navigates must call `askToLeave` first.
+   Browser Back is held by one added history entry and asks through the same pop-up (added after review).
+   Reload and tab close ask through the browser's own box. Register now shows a refused panel on a failed save
+   and refuses Save during a plot capture; no field lost its value on an error before or after. Not covered: a
+   jump of more than one history step, a second step back while the question is open, the PIN lock, a session
+   that runs out. Not verified: the Android back gesture on a real phone, Safari and Firefox.
+10. **Navigation centres the selected page** (done 10 Dec, not committed). The dock is a dial: ring rules in
+    `src/lib/dial.ts` (tested), `Dock` in `components/app-shell.tsx`, the block "The dock is a dial" in
+    `globals.css`. Not built with Motion `layout` as this note first said: the frame is scaled with CSS zoom,
+    Motion measures in scaled px and moves in unscaled px, so the turn is done by hand from `offsetLeft` with
+    `element.animate`, using `--t-spring` and `--ease-spring`. An item that leaves one end fades in at the
+    other. No animation with reduced motion. The last dial state lives outside React, so the dock still turns
+    across Prices, which mounts its own shell. After review, `reading-flow: flex-visual` went on the `nav` as
+    an inline style (the CSS build drops it from `globals.css`), and Buy step 1 keeps the one-page frame on an
+    upright tablet. Checked by its builder at 375x812, 768x1024, 1280x800, 1440x900 and 320x568 for
+    `buying_agent` and `org_admin`. Known: at 375 on field home the pill sits about 4 px left of centre; at 320
+    the words stand close. Not verified: the other three roles, Tab order outside Chromium, and the owner has
+    not felt it yet, which is what the owner asked for.
+11. **DESIGN.md** (done 10 Dec, not committed). New section 0 "Tokens at a glance", section 7 "Motion" rewritten
+    with the numbers read from the code, "Lists", "The saved receipt", "Sound", "Leaving a half-filled form"
+    and "A field that searches a list" in section 4, the Navigation bullets rewritten for the dial, "The
+    ground is paper" in section 2, and section 12 "Known gaps" (33 lines). Lines that contradicted the code
+    were corrected (focus offset, field height, body size, grain, the dock's row, the top chip, the press).
+    "Images" and every line about photographs were left alone. Not verified: nothing in it was checked in a
+    browser for this step; the contrast figures are arithmetic on the hex values, and three DESIGN.md lines
+    now follow the code where nobody ruled (Known gaps 26).
+
+### Still to do
+12. **Check and ship** (the lead's): run `npx tsc --noEmit`, `npx eslint src`, `npx vitest run` in `frontend/`; check phone
     375x812, tablet 768, desktop 1280 and 1440 in the browser (sign in by seeding `mwanyi.session` in
     localStorage as done before); confirm nothing overlaps the dock; then commit and push. Deploy to Cloudflare
     only when the owner asks: `$env:NEXT_PUBLIC_SITE_URL="https://mwanyi-ai.noahdevsug.workers.dev"; npm run deploy`.
@@ -227,4 +252,5 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
 ### Not verified yet
 Steps 1 to 6 have not been looked at in the browser. In particular check: the grow transition on Lots, the
 stamp position on the saved receipt (centre panel is now `relative`), the grain not lowering text contrast, and
-CountChips wrapping on a phone.
+CountChips wrapping on a phone (by reading they do not wrap: the row slides sideways). Steps 8 to 10 were each
+checked by their builder only. The full list of what is open is `frontend/DESIGN.md`, section 12.

@@ -231,8 +231,9 @@ html:has(.lp-page) {
     rotate: none;
   }
 }
-/* The burst: on a wide window it lies at the lower right, under the branch, as if the beans had dropped from it.
-   Both pictures keep to the right half, so they no longer pull the eye to the two top corners. */
+/* The heap of cherry: on a wide window it lies at the lower right, under the branch, as if it had dropped from it.
+   Both pictures keep to the right half, so they no longer pull the eye to the two top corners.
+   It is a real photograph with its ground removed (photos/exports.json, "heap"), so it has no frame. */
 .lp-hero-burst {
   display: none;
 }
@@ -258,8 +259,9 @@ html:has(.lp-page) {
     }
   }
 }
+/* It drops a short way and lands. No spin: a heap does not turn. */
 @keyframes lp-burst-in {
-  from { opacity: 0; scale: 0.6; rotate: -14deg; }
+  from { opacity: 0; translate: 0 -18px; }
 }
 /* A slow sway, as if in a light wind. Transform only. */
 .lp-sway {
@@ -452,43 +454,43 @@ html:has(.lp-page) {
   to { translate: 0 calc(-24px - var(--i) * 6px); }
 }
 
-/* Questions: a branch of ripe cherry stands at the right edge, beside the list, on a wide window.
-   The photo was taken on white; multiply lays the white onto the cream ground, so no cut-out edge shows. */
+/* Questions: a branch of Ugandan cherry hangs from the top of the screen at the right edge, beside the list, on a
+   wide window. A real photograph with its ground removed (photos/exports.json, "branch"). The photo's own frame cut
+   the branch straight across its top, so that cut lies on the top edge of the screen; the window's right edge cuts
+   the lower right corner, where the cut-out is weakest. */
 .lp-faq-branch {
   display: none;
 }
 @media (min-width: 1280px) and (min-height: 700px) {
   .lp-faq-branch {
     position: absolute;
-    right: -3vw;
-    bottom: 0;
+    top: 0;
+    right: -5vw;
     display: block;
-    /* The photo is about half as wide as it is tall (436 by 883). Its height is held to twice the room beside
-       the list, 24 px short of it, so at 1280 px the leaves no longer reach the plus and minus marks. */
-    height: min(74vh, 720px, calc(((100vw - 860px) / 2 + 3vw - 24px) * 2.02));
+    /* the room beside the list, less 24 px, so no cherry touches the plus and minus marks; never above 420 px,
+       well inside the file's own 960 px */
+    width: min(calc((100vw - 860px) / 2 + 5vw - 24px), 420px);
     pointer-events: none;
-    /* on the wrapper, not the img: the wrapper's own opacity and transform would isolate the img from the ground */
-    mix-blend-mode: multiply;
   }
   .lp-faq-branch img {
-    height: 100%;
-    width: auto;
+    width: 100%;
+    height: auto;
   }
 }
 
-/* Questions: beans fall down the left edge, opposite the branch. Cut out, so they lie on the cream. */
-.lp-faq-beans {
+/* Questions: a coffee seedling stands on the foot of the screen at the left, opposite the branch. Cut out
+   (photos/exports.json, "seedling"), so it stands on the ground with no frame. Kept small: the photo is soft. */
+.lp-faq-seedling {
   display: none;
 }
 @media (min-width: 1280px) and (min-height: 700px) {
-  .lp-faq-beans {
+  .lp-faq-seedling {
     position: absolute;
-    top: calc(var(--lp-bar) + 2vh);
-    /* a cut-out has no edge to keep inside: the beans run off the left of the window, under the list */
-    left: -5vw;
+    bottom: 0;
+    left: clamp(16px, 2.5vw, 56px);
     display: block;
-    /* the room beside the list, less 24 px, so no bean touches the first letter of a question */
-    width: min(calc((100vw - 860px) / 2 + 5vw - 24px), 420px);
+    /* the room beside the list, less its own margin and 24 px, so no leaf touches the first letter of a question */
+    width: min(calc((100vw - 860px) / 2 - 2.5vw - 24px), 240px);
     pointer-events: none;
   }
   #questions .lp-head,
@@ -496,16 +498,16 @@ html:has(.lp-page) {
     position: relative;
     z-index: 1;
   }
-  .lp-faq-beans img {
+  .lp-faq-seedling img {
     width: 100%;
     height: auto;
-    max-height: 76vh;
+    max-height: 62vh;
     object-fit: contain;
-    object-position: left top;
+    object-position: left bottom;
   }
 }
 
-/* The foot: the farmer picking cherry, in a circle beside "Get access". */
+/* The foot: ripe cherry in a farmer's cupped hands, in a circle beside "Get access". */
 .lp-foot-photo {
   display: none;
 }

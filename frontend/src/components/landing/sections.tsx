@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CoffeeBranch } from "@/components/illustrations";
 import { Logo } from "@/components/logo";
+import { Photo } from "@/components/photo";
 import { Flip, type Stage } from "./flip";
 import { InView, Land, Word } from "./motion";
 import { Lot, Pack, Plot, Receipt } from "./story";
@@ -90,10 +91,9 @@ export function Hero() {
           <CoffeeBranch className="lp-sway block h-full w-full text-foreground" />
         </div>
       </div>
-      {/* Beans and grounds, as if dropped from the branch above them: a cut-out, so it lies on the cream. Wide windows only. */}
+      {/* A heap of picked cherry, as if dropped from the branch above it: a cut-out, so it lies on the ground. Wide windows only. */}
       <div className="lp-hero-burst" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-        <img src="/images/beans-burst.webp" alt="" width={670} height={731} loading="lazy" decoding="async" />
+        <Photo id="heap" sizes="(min-width: 960px) 20vw, 1px" />
       </div>
       <div className="lp-hero-ground">
         {/* The three lines are set by hand, so the headline breaks the same way at every size. */}
@@ -218,15 +218,13 @@ export function Questions() {
   return (
     <section id="questions" aria-labelledby="questions-title" className="lp-scene">
       <h2 id="questions-title" className="lp-head"><Word>Questions</Word></h2>
-      {/* Roasted beans falling down the left edge, where a wide window leaves room beside the list. */}
-      <InView className="lp-faq-beans" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-        <img src="/images/beans-falling.webp" alt="" width={481} height={978} loading="lazy" decoding="async" />
+      {/* A coffee seedling stands at the left, on the foot of the screen, where a wide window leaves room beside the list. */}
+      <InView className="lp-faq-seedling" aria-hidden="true">
+        <Photo id="seedling" sizes="(min-width: 1280px) 15vw, 1px" />
       </InView>
-      {/* A cherry branch at the edge, where a wide window leaves room beside the list. */}
+      {/* A branch of Ugandan cherry hangs from the top at the right edge, opposite the seedling. */}
       <InView className="lp-faq-branch" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-        <img src="/images/cherry-branch.webp" alt="" width={436} height={883} loading="lazy" decoding="async" />
+        <Photo id="branch" sizes="(min-width: 1280px) 24vw, 1px" />
       </InView>
       {/* The list only moves into place and is never see-through, so it can be read before the page's script has run. */}
       <Land className="lp-faq">
@@ -260,11 +258,7 @@ export function Foot() {
           </div>
         </Land>
         <InView i={1} className="lp-foot-photo">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-          <img
-            src="/images/cherry-picking.webp" width={418} height={418} loading="lazy" decoding="async"
-            alt="A farmer, seen from above, picking ripe red coffee cherry into a basket among the coffee trees."
-          />
+          <Photo id="hands" sizes="(min-width: 960px) 30vw, 1px" />
         </InView>
       </div>
       <p aria-hidden="true" className="lp-foot-name font-display"><Word>Mwanyi Ai</Word></p>
@@ -274,6 +268,7 @@ export function Foot() {
           <a href="#story" className={plain}>Records</a>
           <a href="#questions" className={plain}>Questions</a>
           <Link href="/market-board" className={plain}>Prices</Link>
+          <Link href="/credits" className={plain}>Photo credits</Link>
         </nav>
       </div>
     </footer>

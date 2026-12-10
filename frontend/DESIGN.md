@@ -1,22 +1,108 @@
-# Mwanyi Ai — Design System
+# Mwanyi Ai: design system
 
-**Direction:** the branch. Open cream ground, live data, in the colours of coffee. The main thing on a screen lies on the open ground; the rest hangs from a drawn branch like cherries. Almost nothing sits in a box. Simple, a little ancient, modern.
+**Direction:** the branch. Open paper ground, live data, in the colours of coffee. The main thing on a screen lies on the open ground; the rest hangs from a drawn branch like cherries. Almost nothing sits in a box. Simple, a little ancient, modern.
 **Status:** approved on the design canvas, December 2026. Revised 8 December 2026 after three reference templates: cream and espresso colour (Ember Cafe), navigation as a bottom dock (Noirfolio), cut-out images on the ground (OX). The references are listed in section 11. Tokens live in [src/app/tokens.css](src/app/tokens.css). The logo lives in [src/components/logo.tsx](src/components/logo.tsx).
 
 Read this before you build or change any screen. If a screen needs something this file does not cover, add it here first.
 
+Brought up to date with the code on 10 December 2026, after the feel pass (`docs/ROADMAP.md`, last section). Where the code and this file still disagree, section 12 says so.
+
+## 0. Tokens at a glance
+
+This block is a copy for reading. The design is decided in this file; the values the app runs on are in [src/app/tokens.css](src/app/tokens.css) and in the `@theme` block at the top of [src/app/globals.css](src/app/globals.css). The two must say the same. When a value changes, change both in the same commit. Values as built on 10 December 2026.
+
+### Colour
+
+| Token | Light | Dark | What it is |
+|-------|-------|------|------------|
+| `--background` | `#f2ece0` | `#241b15` | Paper, the ground. Espresso in dark mode. |
+| `--foreground` | `#241b15` | `#f6ecd9` | Espresso, used as ink. Cream in dark mode. |
+| `--card`, `--popover` | `#fffaf2` | `#30251d` | Milk, the raised surface and the fill of a field. Roast in dark mode. |
+| `--stone` | `#e7dfcf` | `#19120d` | Sand, one shade under the ground. |
+| `--border` | `#d9c9b4` | `#4a3b2f` | Hairline. |
+| `--muted-foreground` | `#6b5a4b` | `#c4b29c` | Taupe: labels and secondary text. |
+| `--input` | `#6b5a4b` | `#c4b29c` | The line of a field and of a chip that is not chosen. |
+| `--muted` | `#efe3cc` | `#30251d` | A quiet block. |
+| `--accent` | `#efe3cc` | `#3a2c22` | Hover fill, and the fill of a marked row. |
+| `--primary` | `#241b15` | `#f6ecd9` | The fill of the priority action. |
+| `--primary-foreground` | `#f6ecd9` | `#241b15` | Words on that fill. |
+| `--primary-hover` | `#3a2c22` | `#fff8ec` | |
+| `--primary-pressed` | `#140e0a` | `#d9c9b4` | |
+| `--secondary` | `#6b5a4b` | `#c4b29c` | |
+| `--secondary-foreground` | `#ffffff` | `#241b15` | |
+| `--secondary-hover` | `#54463a` | `#d9c9b4` | |
+| `--chrome` | `#241b15` | `#30251d` | |
+| `--chrome-foreground` | `#f6ecd9` | `#f6ecd9` | |
+| `--proven`, `--success`, `--ring` | `#17695c` | `#5fc2ae` | Verdigris: proven. Also the focus outline. |
+| `--waiting` | `#7a5a0e` | `#e0b550` | Ochre as text or line: waiting. |
+| `--warning` | `#e0b550` | `#e0b550` | Ochre as a fill. |
+| `--refused`, `--destructive` | `#a8361f` | `#f08a6e` | Cherry: refused. |
+| `--destructive-foreground` | `#ffffff` | `#241b15` | |
+| `--success-subtle` / `--success-on-subtle` | `#d5e6d9` / `#0f4a41` | `#1c3a32` / `#9adccd` | |
+| `--warning-subtle` / `--warning-on-subtle` | `#f2e2b4` / `#5a4208` | `#40321a` / `#ebcb7c` | |
+| `--danger-subtle` / `--danger-on-subtle` | `#f6d9cb` / `#7a2413` | `#43231a` / `#f5b19e` | |
+
+`--card-foreground`, `--popover-foreground`, `--accent-foreground` and `--brand-text` equal `--foreground`. The priority panel, the pop-up and the dock are espresso in light mode, so inside them the state colours take their dark values.
+
+### Type
+
+| Token | Value | Weights loaded |
+|-------|-------|----------------|
+| `--font-display` | Big Shoulders Stencil, then Impact, Haettenschweiler, sans-serif | 700, 800, 900 |
+| `--font-sans` | Schibsted Grotesk, then ui-sans-serif, system-ui, sans-serif | 400, 500, 600, 700 |
+| `--font-mono` | Martian Mono, then ui-monospace, monospace | 400, 500, 700 |
+
+`h1`, `h2` and `font-display` are weight 800, capitals, letter-spacing 0.005em. The body is 16 px on a line of 1.5. Sizes are not tokens: they are written on each element, and section 3 gives the steps and the sizes as built.
+
+### Shape
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `--radius-sm` | 4 px | Tags. |
+| `--radius-md` | 8 px | Buttons, fields, chips, a passing note. |
+| `--radius-panel`, `--radius-lg` | 10 px, 12 px from 960 px wide | Panels and cards. |
+| `--leaf` | 32 px 8 px 32 px 8 px, 48 px 10 px 48 px 10 px from 960 px wide | The one filled panel. |
+| Pill, not a token | 999 px | The dock, the pill in it, the top chip. |
+| Pop-up, not a token | 14 px | The menu and every pop-up (`.pop`). |
+
+### Layout
+
+| Name | Value | Use |
+|------|-------|-----|
+| `--breakpoint-sm` | 960 px | Where the wide drawing starts. Tailwind `sm:` means 960 px here. |
+| `--top-space` | 64 px | Room each screen keeps for the top chip. |
+| `--dock-space` | 76 px, 88 px from a window 640 px wide | Room each screen keeps for the dock. |
+| `--fit` | 0.85 to 1.5 under 960 px, 0.75 to 1.3 from 960 px | The scale of the signed-in frame, set by `useFitScale`. See "Fit to the window". |
+| `--dock-tap` | 44 px on the glass: `max(44px, 44px / --fit)` | The least width and height of a place in the dock. |
+
+Spacing is not a token. Section 5 gives the scale.
+
+### Motion
+
+| Token | Value |
+|-------|-------|
+| `--ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` |
+| `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` |
+| `--t-quick` | 120 ms |
+| `--t-press` | 240 ms |
+| `--t-spring` | 260 ms |
+| `--t-move` | 480 ms |
+| `--t-reveal` | 900 ms |
+
+Section 7 says what each one is for, and lists the numbers that are not tokens.
+
 ## 1. Visual theme and atmosphere
 
-Mwanyi Ai proves where coffee grew. The interface should feel like a record that can be trusted: flat cream surfaces, soft rounded cards, and numbers set like a ledger. Nothing glows or bounces. In the app nothing loops; the public page may move more (see "The public page").
+Mwanyi Ai proves where coffee grew. The interface should feel like a record that can be trusted: flat paper surfaces, soft rounded cards, and numbers set like a ledger. Nothing glows. A few things overshoot once and then rest: a pressed control springing back, the dock turning, the stamp landing on a saved receipt (owner, 10 Dec 2026: a control should feel like a real button). In the app nothing loops; the public page may move more (see "The public page").
 
 Four ideas carry the whole look:
 
-1. **Stone, in coffee colours.** Grounds are cream (light) or espresso (dark). Corners are gently rounded, not pills: panels 12 px (10 px on phones), inputs, buttons and chips 8 px, tags 4 px. Only the dock, the lockup inside it, the top chip and a cherry are fully round. There are no shadows. (The owner found full pills and 24 px cards "too much radius" on 8 Dec 2026.)
+1. **Stone, in coffee colours.** Grounds are paper (light) or espresso (dark). Corners are gently rounded, not pills: panels 12 px (10 px on phones), inputs, buttons and chips 8 px, tags 4 px. Only the dock, the pill of the current page inside it, the top chip, a cherry and the stamp on a saved receipt are fully round. There are no shadows. (The owner found full pills and 24 px cards "too much radius" on 8 Dec 2026.)
 2. **Colour is evidence.** Colour appears only to state a fact: proven, waiting or refused. It is never decoration.
-3. **Soft shapes.** The layout is rounded cards on a cream ground. Nothing leans and no corner is cut.
+3. **Soft shapes.** The layout is rounded cards on a paper ground. Nothing leans and no corner is cut.
 4. **The evidence is the ornament.** Nothing is drawn for decoration. What makes a screen rich is real data drawn large: a plot's true outline, one mark per receipt, the day's weight, a coordinate set like an inscription.
 
-Clerks and field agents use the app outdoors on small Android phones, often offline. Light mode is the default for that reason. The public site alternates cream and espresso sections. The importer page uses dark mode.
+Clerks and field agents use the app outdoors on small Android phones, often offline. Light mode is the default for that reason. The public site alternates paper and espresso sections. The importer page uses dark mode.
 
 ## 2. Colour palette and roles
 
@@ -26,9 +112,10 @@ Clerks and field agents use the app outdoors on small Android phones, often offl
 |------|-----|------|
 | Espresso | `#241B15` | Ink on light. Ground in dark mode. The dock in both modes. |
 | Roast | `#30251D` | Raised surface in dark mode. Hairline in dark mode is `#4A3B2F`. |
-| Cream | `#F6ECD9` | Ground in light mode. Text in dark mode. |
-| Milk | `#FFF8EC` | Raised surface and input fill in light mode. Hairline in light mode is `#D9C9B4`. |
-| Sand | `#ECE0C9` on light, `#19120D` on dark | One shade under the ground. Gives a screen a third depth. Token `--stone`, Tailwind `bg-stone`. |
+| Paper | `#F2ECE0` | Ground in light mode (10 Dec 2026, see "The ground is paper" below). |
+| Cream | `#F6ECD9` | Text in dark mode. Words on an ink fill. It was the light ground until 10 Dec 2026. |
+| Milk | `#FFFAF2` | Raised surface and input fill in light mode. Hairline in light mode is `#D9C9B4`. |
+| Sand | `#E7DFCF` on light, `#19120D` on dark | One shade under the ground. Gives a screen a third depth. Token `--stone`, Tailwind `bg-stone`. |
 | Taupe | `#6B5A4B` on light, `#C4B29C` on dark | Labels and secondary text. |
 
 ### Evidence colours
@@ -39,16 +126,27 @@ Clerks and field agents use the app outdoors on small Android phones, often offl
 | Ochre | `#7A5A0E` | `#E0B550` | Waiting: not sent, not reviewed yet. |
 | Cherry | `#A8361F` | `#F08A6E` | Refused: the system said no, and says why. |
 
-Every text pair above measures at least 5.4 : 1 against its ground, and at least 4.7 : 1 on sand. The three evidence colours were kept when the neutrals changed from limestone and basalt to cream and espresso, because clerks read a state by its colour first.
+Every text pair above measures at least 5.4 : 1 against its ground, and at least 4.8 : 1 on sand, as flat colour, before grain (worked out again on 10 Dec 2026 for paper; the figures are under "The ground is paper"). The three evidence colours were kept when the neutrals changed from limestone and basalt to cream and espresso, because clerks read a state by its colour first.
 
 ### Rules
 
 - Ochre and cherry are evidence only. Never use them for decoration or emphasis.
-- Verdigris is also the brand's one colour, because it is the leaves of the mark. Outside evidence it may appear in four places only: the leaves, the underline of the current navigation link, the focus outline, and the tick on a saved receipt.
+- Verdigris is also the brand's one colour, because it is the leaves of the mark. Outside evidence it may appear in four places only: the leaves, the focus outline (and the outline of a marked row, which stands in for it), the tick on a saved receipt, and the stamp on a saved receipt. The stamp was added in the feel pass on 10 Dec 2026; whether a receipt that is saved but not yet sent may carry the proof colour is an open question in section 12. (The current navigation link had a verdigris underline until 10 Dec 2026. It is now the cream pill of the dial and carries no colour.)
 - Never signal a state with colour alone. A state is always a word, a shape and a line style together (see State tags in section 4).
 - The priority action on a screen is filled with ink, not with colour. A verdigris fill is allowed only on an action that proves something, such as "Issue pack".
 - Aim for roughly 70 % ground, 26 % ink, 4 % evidence colour on any screen.
-- **Tone before hue.** A screen uses three depths, not one: milk for the top chip and a centre panel that is not the priority, cream for the ground, sand for the top-left and bottom-right panels of a hub and for every second panel of a form. A proven panel carries a 9 % verdigris wash.
+- **Tone before hue.** A screen uses three depths, not one: milk for the top chip and a centre panel that is not the priority, paper for the ground, sand for the top-left and bottom-right panels of a hub and for every second panel of a form. A proven panel carries a 9 % verdigris wash.
+
+### The ground is paper (10 Dec 2026)
+
+The light ground changed from cream `#f6ecd9` to paper `#f2ece0`, milk from `#fff8ec` to `#fffaf2`, and sand from `#ece0c9` to `#e7dfcf`. The owner found the yellow cream to be the colour every generated site uses. Paper is cooler and quieter, and the grain does the rest.
+
+- Cream `#f6ecd9` stays as the text colour in dark mode and as the words on an ink fill.
+- A faint paper grain now lies on every signed-in screen, not only on hubs (section 6). It never moves.
+- The app's manifest uses paper as its background colour. The app icon and the share image still use cream; whether they follow is the owner's call (section 12).
+- Where an older note in this file says "cream ground", read "paper ground".
+- As flat colour, on paper: ink 14.4 : 1, taupe 5.6, verdigris 5.6, ochre 5.4, cherry 5.6. On milk: 16.3, 6.3, 6.3, 6.1, 6.3. On sand: 12.8, 5.0, 4.9, 4.8, 4.9. These are worked out from the hex values with the WCAG formula, not measured on a screen.
+- Grain lowers these a little. How much has not been measured (section 12).
 
 Use the Tailwind names that map to the tokens: `bg-background`, `text-foreground`, `bg-card`, `border-border`, `text-muted-foreground`, `text-proven`, `text-waiting`, `text-refused`, `bg-success-subtle`, and so on. Do not write hex values in components.
 
@@ -57,7 +155,7 @@ Use the Tailwind names that map to the tokens: `bg-background`, `text-foreground
 | Role | Family | Tailwind | Use |
 |------|--------|----------|-----|
 | Display | Big Shoulders Stencil, 800 (900 in the logo) | `font-display` | One line per screen, large. Never below 28 px. Always in capitals: `h1`, `h2` and `font-display` set them in CSS, so write the words in sentence case. Also the one large figure on a home screen. Chosen by the owner on 8 Dec 2026 ("font E"): stencil letters, like the marks painted on a coffee sack. |
-| Reading and controls | Schibsted Grotesk, 400–700 | `font-sans` | Body text, buttons, labels above fields, navigation. |
+| Reading and controls | Schibsted Grotesk, 400 to 700 | `font-sans` | Body text, buttons, labels above fields, navigation. |
 | Numbers and codes | Martian Mono, 400/500/700 | `font-mono` | Every weight, price, receipt code, lot code, coordinate and date stamp. |
 
 All three load with the `latin-ext` subset, which carries the Luganda eng (ŋ, Ŋ).
@@ -67,10 +165,25 @@ All three load with the `latin-ext` subset, which carries the Luganda eng (ŋ, �
 | Display | 96 / 0.95 | Display |
 | Title | 48 / 1.0 | Display |
 | Heading | 28 / 1.1 | Display |
-| Body | 17 / 1.45 (16 minimum) | Sans |
+| Body | 16 / 1.5 (the consent text read aloud is 17 / 1.45) | Sans |
 | Small | 14 / 1.4 | Sans |
 | Figure | 44 to 68 / 1.0, one per screen | Mono |
 | Label | 12, capitals, letter-spacing 0.08em | Mono |
+
+Sizes are not tokens. As built on 10 Dec 2026, where a reader will look for them:
+
+| Thing | Size | Where |
+|-------|------|-------|
+| Label above a panel | 12 px mono, weight 500, capitals, 0.08em, taupe | `Label`, `components/hub.tsx` |
+| State tag | 12 px mono, weight 500, capitals, 0.06em, 28 px tall, 4 px radius | `StateTag`, `components/hub.tsx` |
+| Details line of a row | 12 px mono, capitals, 0.06em, taupe | Lots |
+| Button | 16 px, weight 500 | `Button`, `components/ui.tsx` |
+| Chip | 15 px | `Chips` |
+| Filter chip | 14 px, its count 13 px mono at 75 % strength | `CountChips` |
+| Top chip | 13 px, weight 500; initials 11 px mono | `TopChip` |
+| Passing note | 14 px, weight 500 | `components/notes.tsx` |
+| Receipt code | 44 px mono; from 960 px wide between 56 and 104 px, following the window | Buy, the saved receipt |
+| Stamp | SAVED 11 px mono, 0.14em; the date 10 px mono | Buy, the saved receipt |
 
 **Scale.** Every screen has one thing that is very large: the display line, the receipt code, or the day's figure. Everything else stays small. A screen where everything is medium is wrong.
 
@@ -86,22 +199,30 @@ A coffee seed, drawn soft and by hand, with its crease down the middle. The crea
 - **The logo (8 Dec 2026): a plant symbol and the stencil name.** The symbol is a young plant, two leaves on one stem, in verdigris. The name is "MWANYI AI" in the display stencil at weight 900, as live text, in the text colour. The owner rejected every mark drawn in-house as "too fake and generic" and chose this one. It is the "plant" icon (fill weight) from Phosphor Icons, used unchanged under the MIT License, Copyright (c) 2023 Phosphor Icons; the notice stays beside the path in `src/components/logo.tsx` and in both `icon.svg` files. Other products may use the same icon, so it cannot be registered as a trade mark. The older seed drawing described above is retired.
 - Smallest sizes: mark alone 16 px, lockup 96 px wide. The line thickens as the mark shrinks; the `Mark` component handles this.
 - Keep clear space of half the mark's width on every side. Never box, outline, recolour or rotate it.
-- In the navigation, the lockup sits inside a pill. The dock around it is a pill too. Apart from the top chip, nothing else is.
+- In the navigation, the lockup sits inside a pill while home is the current page. On any other page that page's name takes the pill and home is the plant mark alone. The dock around it is a pill too. Apart from the top chip, nothing else is.
 
 ### Navigation
 
 Navigation is a dock at the bottom centre of every signed-in screen, under the thumb.
 
-- The dock is an espresso pill in both modes. It has its own row, so it never covers the page.
-- The name sits in the middle of the dock, in a cream pill, and leads home. Two links sit on each side of it, so there are never more than four destinations.
-- The current link is bold with a thin verdigris underline.
+- The dock is an espresso pill in both modes, 560 px wide at most. It floats over the foot of the page and does not take a row of its own: every screen keeps `--dock-space` clear at its end (76 px, 88 px from a window 640 px wide), so nothing is ever hidden behind it. On a phone it keeps 8 px from the sides of the window.
+- **The dock is a dial** (owner, 10 Dec 2026; built the same day). It has five places: two links, home, two links, so there are never more than four destinations besides home. A role with more keeps the rest in the menu behind the top chip. The page you are on sits in the middle, in a cream pill, in bold. The other places keep their order around it, as on a ring: the ring never changes its order, it only turns.
+- **Home.** In the middle it is the lockup. Out of the middle it is the plant mark alone, and a screen reader still hears "Mwanyi Ai, home". A page that is not in the dock leaves home in the middle, and then nothing is marked as the current page. A screen under a place (a farmer's own page under Farmers) selects that place.
+- **The turn.** Choosing a place turns the dial once, the shorter way round, so no place moves more than two places. Every place slides to its new spot in 260 ms (`--t-spring`) with `--ease-spring`. A place that leaves one end does not cross the dock: it fades in at the other end from behind the dock's edge, which clips it. A second press during a turn starts the new turn from where the places are. With reduced motion nothing is animated: the dial has simply changed.
+- **Why the turn is animated by hand, not with Motion's layout animation** (the roadmap named Motion; this was decided while building). The signed-in frame is scaled with CSS `zoom` (`.fit`). Motion measures with `getBoundingClientRect`, which zoom scales, and then moves things in the frame's own px, which zoom does not. Every place would start too far out by the factor `--fit`, about half as far again on a tablet. So `Dock` reads each place's centre from `offsetLeft` before and after, and plays the difference as a transform with the browser's own `element.animate`. Both are in the frame's own px, so they agree at any scale. The duration and the easing are read from the tokens, not written again.
+- **The links never change place in the document,** only on the screen (CSS `order`). So the pressed link keeps the focus through the turn. Tab and a screen reader follow the order on the screen where the browser knows `reading-flow: flex-visual` (Chromium); elsewhere they follow the document, which is the ring from its start. `reading-flow` is set on the `nav` itself, because the CSS build drops a property it does not know.
+- **Across Prices.** Prices sits outside the signed-in group of pages and mounts a shell of its own, so going there or back makes a new dock. Where the dial last stood is kept outside React, so the new dock still turns from the old places and the link that was pressed gets its focus back.
+- The current page is told by the pill and the bold word, never by colour. There is no underline. `aria-current="page"` is set only on a real current page.
+- Every place is at least 44 px under the finger after the frame is scaled (`--dock-tap`). The four places round the middle share the room equally, so the pill sits in the true centre; a short word gets a place a finger wide. In a window 340 px wide or less the gaps between places drop to 1 px, so every place keeps its 44 px.
+- A dock link is a plain link (`next/link`), so the leave guard covers it with nothing added (see "Leaving a half-filled form"). A dock item that ever navigates without a link must call `askToLeave` first.
+- The rules are in `src/lib/dial.ts` and are tested (`src/lib/lib.test.ts`, "the dock as a dial"). The drawing is `Dock` in `components/app-shell.tsx`. The styles are the block "The dock is a dial" in `globals.css`.
 - No blur, no glow and no shadow on the dock. It must read in sunlight.
 - **The top is one floating chip, not a bar** (9 Dec 2026: the owner found the full-width strip "generic"; 10 Dec: the two corner chips became one). No line runs across the screen and the top-left corner is open ground.
-  - **What it shows:** the person's initials in an ink circle, with the sync state as a small dot on the circle, then the state in a word ("All sent", "3 waiting", "1 sent back", "No network"). Wide screens add the name. When the server has left notes to read, a count sits at the end in a dashed ochre ring. Colour never works alone: the dot has a shape and the word says it.
-  - **What it opens:** the sheet, which takes the centre like every pop-up. From the top: what is on this phone (the whole sentence, when it last reached the server, and Send now when something waits), then the notes from the server (each with Dismiss), then the person (organisation, name, the extra links, Sign out).
-  - The chip is a pill: milk fill, hairline border, at least 48 px tall so it stays above 44 px after the frame is scaled down on a small phone. No shadow and no blur.
+  - **What it shows:** the person's initials in an ink circle, with the sync state as a small dot on the circle, then the state in a word ("All sent", "3 waiting", "1 sent back", "No network"). From 1024 px wide the person's name follows. Then, after a thin divider, where and when (10 Dec 2026): the name of the organisation, from 768 px wide and cut with an ellipsis at 10rem, and the local time, 24 hour, changing on the minute and never counting seconds. Space and the divider set them apart, never a dot. When the server has left notes to read, a count sits at the end in a dashed ochre ring. Colour never works alone: the dot has a shape and the word says it.
+  - **What it opens:** the sheet, which takes the centre like every pop-up. From the top: what is on this phone (the whole sentence, when it last reached the server, and Send now when something waits), then the notes from the server (each with Dismiss), then the person (organisation, name, the extra links, the sound switch, Sign out), and last a plain link, "Close the menu".
+  - The chip is a pill: milk fill, hairline border, 13 px words, at least 48 px tall so it stays above 44 px after the frame is scaled down on a small phone, and never wider than 20rem or the window less 24 px. No shadow and no blur.
   - It floats over the top of the screen (`TopChip`, `.top-chip`, in `components/app-shell.tsx`). Each screen leaves room for it with `--top-space` (64 px, in `globals.css`), so it never covers a heading or a field.
-- The public site has no dock. Its navigation is one espresso bar at the top.
+- The public site has no dock. Its navigation is one floating milk bar at the top (see "The public page").
 
 ### Images
 
@@ -109,26 +230,29 @@ A photograph is cut by its shape or cut out, never boxed. Revised 9 December 202
 
 - No card, no frame and no shadow around an image. The shape is the cut: a circle, vertical strips, or the object alone on the ground.
 - One photo per screen at most (the harvest ring is one set), and only in room the screen already has. Where there is no room (phones, short windows) the photo is left out, never squeezed in.
-- A photo taken on white is set on cream with `mix-blend-mode: multiply` instead of a cut-out, so no ragged edge shows.
+- A photo with its ground removed is a true cut-out with its own soft edge (made by `scripts/photos/`, proofed on paper and on espresso). `mix-blend-mode: multiply` is no longer used: the last photo that needed it left the page on 10 Dec 2026.
 - Real coffee: cherry on the branch, a farm on a hillside, cherry being picked. No café scenes, no cups, no floating beans and no images with a watermark or a checkerboard baked in.
-- Files live in `public/images/` as WebP, sized for their slot. Plain `<img>`: the Worker has no image optimiser.
+- Files are made, never hand-placed (10 Dec 2026). `photos/exports.json` names each shipped photo, its source in `photos/masters/` or `photos/cutouts/`, its crop and its widths; `npm run photos` writes the WebP files to `public/images/p/` with a hash of their bytes in the name, and writes `src/lib/photos.gen.ts`. A screen uses `<Photo id="..." sizes="...">` (`components/photo.tsx`), which is a plain `<img>` with the real width, height and `srcset`: the Worker has no image optimiser, and nobody types a file name or a size by hand. `npm run photos:check` fails if a file, the list or the register is out of step. The five older files in `public/images/` (four on the harvest ring, the sunrise) have no master and stay as they are.
+- Delivery: hashed photo names are cached for a year (`public/_headers`), and the service worker keeps them in a cache of their own that a new version of the app does not empty. The photos the app's own screens use are stored when the app installs, so they show with no network.
 - Field home has no photo: the branch drawing is the picture there.
-- On the public page now: a burst of beans and grounds above the headline on the first screen (`.lp-hero-burst`, a cut-out), falling beans down the left of the questions (`.lp-faq-beans`, a cut-out), the cherry branch beside them (`.lp-faq-branch`), the picker in a circle in the foot (`.lp-foot-photo`). In the app: the hillside cut on a slant into the Prices panel, a circle on phones (`.panel-photo`).
+- On the public page now (10 Dec 2026, every one a photograph from `photos/register.json`): a heap of picked cherry under the branch on the first screen (`.lp-hero-burst`, a cut-out, wide windows); on Questions a coffee seedling standing at the left (`.lp-faq-seedling`, a cut-out) and a branch of Ugandan cherry hanging from the top at the right edge (`.lp-faq-branch`, a cut-out), both on wide windows only; ripe cherry in a farmer's cupped hands in a circle in the foot (`.lp-foot-photo`). In the app: the hills near Sipi Falls cut on a slant into the Prices panel from 960 px, a circle on a tall phone, and left out on a tablet and on a phone under 740 px tall, where the panel has no room for it (`.panel-photo`).
+- A screen with nothing on it yet may carry one small circle (`.empty-photo`, 112 px, no ring): the cupped hands on Farmers while no farmer is on the phone, a cluster of cherry on Office home when nothing waits for review, dry coffee in a woven basket above the PIN. It is left out on a short window and on a tablet's short centre panel, and it goes as soon as there is something to show. Built 10 Dec 2026 on the owner's word that photos go everywhere; the owner has not yet seen these three.
 - The harvest wheel (`#harvest`, `components/landing/wheel.tsx`), after "Four hands": five photos from garden to drying bed turn along a great arc as the page scrolls, each hanging from the rim by a cherry; the one at the crown stands full size and its line is written out beside the count. Phones and tablets get the same photos as a swipe row on a twig. Four are Uganda photos under the free Unsplash licence (Kia Sheikhy in Ibanda, starkie_pics), credited under the wheel.
-- The harvest ring replaced the arc on 10 Dec 2026 (the owner liked the wheel and asked for a different style of it): the photo of the moment fills a large circle, the other four sit in small circles on a hairline ring that turns one fifth per photo, and a cherry at the top marks where the next arrives. Words on the left on wide windows, above the ring on phones. Same five photos and credit.
+- The harvest ring replaced the arc on 10 Dec 2026 (the owner liked the wheel and asked for a different style of it): the photo of the moment fills a large circle, the other four sit in small circles on a hairline ring that turns one fifth per photo, and a cherry at the top marks where the next arrives. Words on the left on wide windows, above the ring on phones. The first photo is now coffee under bananas in a Ugandan garden (Kateregga1, CC BY-SA 4.0, cropped); the other four are unchanged. Each line beside the ring says only what its photo shows.
 - Story carries no photo (owner, 10 Dec 2026: a photo circle behind each record, then a sideways road of photo stops, were both turned down, "even the images"; so was a desk of papers tied by a red thread).
 - Rules (redone 10 Dec 2026): one screen on espresso. First light over hills, cut as an arch (the sun's shape, straight foot for the horizon), beside the four rules in a ruled list with the figures in sunrise amber. The arch goes on top on phones.
 - Photos need not be coffee itself (owner, 10 Dec 2026): a sunrise, as long as it fits where it sits. The sunrise is from Unsplash, free licence: Ravi Sharma (Nepal: it carries no place name on the page). No photo is used twice on the page.
 - People in photos are Black African, and faces are left out: hands, arms and backs only.
 - A cut-out (a photo with its ground removed) gets no frame or margin: it may run off the window's edge.
-- Rights: the Pinterest images (hillside, branch, picker, the three bean cut-outs) are still to be confirmed before launch.
-- In the app a cut-out appears only on a home screen. Form screens such as Buy have none.
+- Rights (settled 10 Dec 2026): the six Pinterest images are gone from the site and from `public/images/`. Every photograph now has a known source and licence. Eleven of the fourteen approved photographs are CC BY or CC BY-SA, so the site carries a credits page (`/credits`, linked from the foot), written from the register by the export script: title, author, source, licence and what was changed. A CC BY-SA photo is shipped as its own file and is never flattened into one image with the logo, a drawing or another photo.
+- The record of every photograph is `photos/register.json`: source page, author, licence, the by-eye checks (no face, a real photograph, not mirrored), limits on how it may be cropped, and every file made from it. Read `photos/README.md` before adding one.
+- In the app a cut-out appears only on a home screen. Form screens such as Buy have none. (The small circles for empty screens are window photos, not cut-outs.)
 - On the public site one cut-out carries the scroll story: it stays in place while the stages change around it.
 - Every cut-out has alt text that names the object, or empty alt text when it only decorates.
 
 ### Panels
 
-A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The main panel (`centre`) lies directly on the cream ground and takes the room: full width, top of the screen. Under it runs one branch, and the four other panels hang from it in a row (two to a twig on phones). Each hanging panel has a cherry on the branch and a verdigris leaf beside it. The cherry carries the state: hollow ink is plain, filled verdigris is proven, hollow ochre is waiting, filled cherry red is refused, and a word always says the same thing. The one filled shape on a screen is the priority panel, drawn as a leaf (`--leaf`: two corners fuller, two tight). Cards remain only for a form sheet, an alert and a pop-up. Panels carry no number and no arrow. The rules live in the `.hub` block of `src/app/globals.css`.
+A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The main panel (`centre`) lies directly on the paper ground and takes the room: full width, top of the screen. Under it runs one branch, and the four other panels hang from it in a row (two to a twig on phones). Each hanging panel has a cherry on the branch and a verdigris leaf beside it. The cherry carries the state: hollow ink is plain, filled verdigris is proven, hollow ochre is waiting, filled cherry red is refused, and a word always says the same thing. The one filled shape on a screen is the priority panel, drawn as a leaf (`--leaf`: two corners fuller, two tight). Cards remain only for a form sheet, an alert and a pop-up. Panels carry no number and no arrow. The rules live in the `.hub` block of `src/app/globals.css`.
 
 **The Assistant is a conversation, not a hub** (`src/app/(app)/planting/page.tsx`, was "Plants", redone 10 Dec 2026 from the owner's approved mock). The page uses the whole width (owner, 10 Dec 2026: not smashed in the centre): the stencil title stands in the top left corner, level with the top chip, with "Advice and estimates for the farm, never orders" under it; the English / Luganda switch for the answer language sits top centre from 1024 px wide, and below the top chip at the right on narrower screens; the conversation and the ask bar run wide, with side room that grows with the window. Answers keep a readable line (820 px at most, your messages 620 px).
 - You ask in words or show it a photo. Your words are an ink bubble on the right; your photo a rounded thumbnail with its time and Sent or Waiting.
@@ -137,11 +261,11 @@ A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The 
 - The ask bar is one milk bar with an ink hairline: quick starts on top (Check a plant opens the camera; the others fill the field), then camera, field and send. It always ends clear of the navigation.
 - Written questions are kept on this phone until the server can answer them; the Assistant says so in its reply.
 
-**Field home and sign-in are open scenes, not hubs.** Field home (`src/app/(app)/field/page.tsx`): the day's kilos stand on the ground in the number face, very large; the branch drawing crosses the page; Farmers, Plants, Prices and the sync state hang on it as solid tags at its knots of cherries; Buy coffee is the one filled shape. Sign-in (`src/app/login/page.tsx`): the branch across the page, the headline on the ground, and each step as one line that holds the field and its action; three cherries count the steps.
+**Field home and sign-in are open scenes, not hubs.** Field home (`src/app/(app)/field/page.tsx`): the day's kilos stand on the ground in the number face, very large; the branch drawing crosses the page; Farmers, Assistant, Prices and (on a wide window) the sync state hang on it as solid tags at its knots of cherries; Buy coffee is the one filled shape. Sign-in (`src/app/login/page.tsx`): the branch across the page, the headline on the ground, and each step as one line that holds the field and its action; three cherries count the steps.
 
 **No clashes.** A drawing never runs through words. Anything placed over a drawing is a solid tag. A drawing may come near a headline but must not touch its letters. Check every screen at 375, 768 and 1280 px.
 
-**Motion library.** Open scenes use Motion (`motion/react`, added 8 Dec 2026) inside `<MotionConfig reducedMotion="user">`: things spring in once, one after another, and answer hover and press. Under 300 ms, never looping, never on the Buy form.
+**Motion library.** Open scenes use Motion (`motion/react`, added 8 Dec 2026) inside `<MotionConfig reducedMotion="user">`: things spring in once, one after another, and answer hover and press. Under 300 ms, never looping, never on the Buy form. Motion is not used inside the scaled frame for anything that must be measured: the dock turns by hand for that reason (see Navigation).
 
 | Panel | Look | Meaning |
 |-------|------|---------|
@@ -157,16 +281,34 @@ A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The 
 - Primary: ink fill. Secondary: ink hairline, no fill. Quiet: underlined text.
 - Proof: verdigris fill, used only where the press proves something.
 - A button that cannot be pressed has a dashed border and says why in its label.
-- Focus: 2 px verdigris outline, 3 px offset, on every interactive element.
+- Focus: 2 px verdigris outline, 2 px offset, on every interactive element. A panel draws it 8 px inside its edge and a marked row 2 px inside, because their box cuts off what lies outside it.
+- A button never uses the `disabled` attribute: it is marked `aria-disabled`, keeps its place and its focus, and a press on it does nothing (`Button`, `components/ui.tsx`).
+- **44 px on the glass.** The signed-in frame is scaled to fit the window, down to 0.85 on a small phone, where a control drawn 48 px tall would measure under 41. A control that must stay a finger wide uses `.min-tap`: `min-height: max(48px, 44px / --fit)`. The dock does the same with `--dock-tap`. Built on the leave question and on the rows of the farmer list; not yet on every control (section 12).
+- How a button answers a press is in section 7, "Press".
 
 ### Fields and choices
 
 - Labels sit above the field, never inside it.
-- Inputs are 52 px tall with an ink hairline and a milk fill. Numbers are typed in the mono face.
-- Choices with four options or fewer are chips, not dropdowns. Chips have an 8 px radius. The selected chip is filled with ink. An unselected chip has a quiet-text border, dark enough to see in sunlight.
+- Inputs are 48 px tall with an ink hairline and a milk fill. Numbers are typed in the mono face.
+- Choices with four options or fewer are chips, not dropdowns. Chips have an 8 px radius and are 44 px tall. The selected chip is filled with ink. An unselected chip has a quiet-text border, dark enough to see in sunlight.
 - An error appears under its own field, in cherry with a dashed border on the field. Focus moves to the first field that needs fixing. A short refused panel beside the save action says how many fields are marked.
+- **An error never empties a field** (feel pass step 9, 10 Dec 2026). A save that is refused, or that fails on the phone, leaves every value as it was typed and says so in a refused panel beside Save: on Buy "The receipt was not saved. Try again. If it keeps failing, the phone may be out of storage.", and the same sentence for a farmer on Register. On Register, Save or Enter in the middle of a plot capture is refused with "Finish the plot capture, or stop it, before you save.", so a walked boundary is never thrown away by a stray Enter.
 - When a value is usually the same as another (net weight and gross weight), fill it in and let the clerk change it.
 - A term the clerk may not know (FAQ, kiboko, EU segregated) gets one plain sentence under the control.
+
+### A field that searches a list (the farmer field on Buy)
+
+Built 10 Dec 2026 (feel pass step 8) by hand, with no new package: the WAI-ARIA 1.2 pattern of an editable combobox with a list, where a row is taken only when the person takes it. The rules are in `src/lib/combobox.ts` and are tested; the field is in `app/(app)/intake/page.tsx`.
+
+- **The list lies in the page under the field.** It is not a floating box. It scrolls in itself. On a phone it shows three and a half rows (the half row says there is more); on a tablet and a wide window it takes the room the panel has, and never less than a row and a half.
+- **The focus stays in the field,** so the phone keyboard stays open. A press on a row does not take the focus away.
+- **What is searched.** A name needs two letters. A phone number needs three digits and may be typed the way people say it: a leading 0, spaces and dashes are ignored. Every farmer on the phone is searched at once, with no network and no wait. At most five rows are shown.
+- **Keys.** Arrow down and arrow up mark a row and wrap round at the ends. Home and End jump to the first and last row once a row is marked; with none marked they move the caret as in any field. Enter takes the marked row, or the only row when there is just one. Escape closes the list; a second Escape empties the field. Alt with arrow down opens the list again, Alt with arrow up closes it. Tab leaves as usual.
+- **The marked row** takes a fill (`--accent`) and the focus outline drawn 2 px inside it, never colour alone. A row is at least 44 px on the glass (`.min-tap`), with a hairline under it, the name in semibold and the phone number in the number face.
+- **A status line tells a screen reader the count** when the list changes: "1 farmer found.", "4 farmers found.". It is shown to everyone only when the list was cut: "12 farmers match. The first 5 are shown. Type more to shorten the list."
+- **Nothing found** is said only once enough is typed to search: "No farmer with that name or number on this phone.", with "Register them now" under it.
+- Rows settle as the list changes (section 7), and a row answers a press like any control.
+- Use this pattern for any field that searches a list. Do not add a combobox package for it.
 
 ### State tags
 
@@ -178,6 +320,20 @@ A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The 
 | Conventional | Square | Solid | Quiet text |
 
 "Conventional" is neutral on purpose. Conventional coffee is not an error.
+
+### Lists
+
+A list is rows on the open ground inside its own panel. Only the list scrolls, never the page. Built in the feel pass (steps 3 and 6, 10 Dec 2026).
+
+- **Rows.** At least 56 px tall, with a hairline under each and no card. The name or the code comes first and is the heaviest thing in the row. State tags and figures sit at the right and wrap under the name on a phone.
+- **The details line.** One quiet line under the code says what the row is: 12 px, number face, capitals, letter-spacing 0.06em, taupe. Its facts are set apart by space, never by a dot or a bar. On Lots it reads stage, form, status. It wraps and is never cut short. Farmers has no such line yet: its second line is the phone number at 14 px in the number face (section 12).
+- **Filters with counts** (`CountChips`, `components/ui.tsx`). A row of chips above the list. Each chip carries its word at 14 px and, in the number face at 13 px, how many rows it keeps, so the reader sees the shape of the list before pressing anything. The chosen chip is ink, as in every chip, and says so to a screen reader (`aria-pressed`). Four filters at most. Farmers: All, Not sent, No plot, EU ready. Lots: All, Open, Closed, Shipped.
+- **What a count counts.** The rows the list can show now. On Farmers that is the search result, so the counts change as the clerk types; on Lots it is every lot.
+- **Shape and width, as built.** The chips are 44 px tall, drawn as full pills, and never wrap: on a narrow phone the row slides sideways under the finger and shows no bar. Both are against the chip rule above (8 px, and nothing hidden) and are open in section 12.
+- **When a filter keeps nothing,** the line under the list says so and names the way back: "No farmer here with this filter. Press All to see everyone."
+- **Settling.** Rows settle into place instead of jumping (`useSettle`): 160 ms. See section 7.
+- **Exact verbs.** A button says what it does to what: "Load the lots again", "Remove this photo", "Stop walking, keep nothing", "Close the menu". Never "OK", "Retry" or "Cancel" alone.
+- **Built on:** Farmers, Lots, the two lists inside a lot (issued packs, receipts to add), the queue on Today, and Farmers found on Buy.
 
 ### Evidence drawings
 
@@ -196,16 +352,53 @@ Components in [src/components/evidence.tsx](src/components/evidence.tsx). Each n
 
 ### Other components
 
-- **Receipt:** milk card with an ink border. The receipt code is the largest thing on it, in mono. A dashed line separates the amount paid.
+- **Receipt:** see "The saved receipt" below. (This line said "milk card with an ink border" until 10 Dec 2026. As built, the receipt is the centre of a hub and has no card.)
 - **Lineage:** four cards in a row, left to right: farm receipts, collection batches, dry mill lots, export lot. A step that needs checking is an attention panel.
 - **GPS accuracy bar:** a track with marks at 10 m (warn) and 20 m (refuse). A shorter bar is better.
 - **Notes come at three levels, each in one place** (`components/notes.tsx`):
   - **Passing** ("Sent", "Published for today"): a milk card with a state shape drops from under the top chip, stays four seconds and goes. A new one takes its place; they never stack and never cover a button. Call `note()`; it also says the words to a screen reader.
   - **Needs reading** (the server renumbered a receipt, merged a farmer): kept in the sheet's notes list, with a count on the top chip, until dismissed. Its arrival drops once as a passing note. Nothing is pinned across the top of a screen.
   - **Blocking** (a save refused, a wrong PIN): stays on the screen, on the control that was refused, with the shake and the refused panel. It never goes away on a timer.
-- **Pop-up:** not a floating box. It takes the centre panel while the other panels dim. One safe button and one plain link.
+- **Pop-up:** not a floating box. It takes the centre panel while the other panels dim. One safe button and one plain link. As built (`.pop`): an espresso panel, 14 px radius, 640 px wide at most, over the ground dimmed to 30 %. The safe button has the focus. Escape and a press on the dimmed ground both mean the safe choice.
 - **Seal:** a verdigris ring around the mark with the issue date and checksum. Shown only on an issued evidence pack.
 - **Loading:** grey blocks that hold the panel's final size, so nothing jumps.
+
+### The saved receipt
+
+Saving a receipt is the win of the buy, and the screen says so once (feel pass step 4, 10 Dec 2026; `app/(app)/intake/page.tsx`, `src/lib/stamp.ts`, the block "The saved receipt" in `globals.css`).
+
+- The receipt takes the centre of the screen on the open ground, with no card and no border. The receipt code is the largest thing on it, in the number face. A dashed ink line separates the amount paid.
+- **Before it:** the check draws on the Save button and is held for 480 ms, so it is seen. Then the receipt takes the screen.
+- **It prints.** The slip comes out of a slot from the top: it is uncovered from its top edge down while it drops 18 px, in `--t-move` (480 ms) with `--ease` (`.rc-print`). The small tick beside "Saved on this phone" draws in `--t-press` after a wait of 150 ms.
+- **Then it is stamped.** A round stamp lands in the top right corner of the centre panel: 76 px across, 18 px in from the top and the right; 92 px and 28 px in from a window 640 px wide. A 2 px verdigris ring with a hairline ring 3 px outside it, the word SAVED and the day and month in the number face, tilted 12 degrees. It starts 520 ms after the slip, falls from 1.6 times its size, squashes to 0.92, and settles, in 420 ms with `--ease-spring` (`.rc-stamp`). It is at rest 940 ms after the receipt showed. It stays.
+- **As it lands** (180 ms after the stamp starts to fall) a phone that can gives one firm double tap: 14 ms, a rest of 50 ms, 22 ms. If the clerk has switched sounds on, one short low thud plays: a tone falling from 150 to 55 hertz, gone in about a sixth of a second, drawn by the browser with no sound file.
+- **With reduced motion** the slip and the stamp are simply there, with no wait. The tap and the thud are not motion and still come.
+- The stamp says saved on this phone. Sent is still said by the top chip. It is the fourth place where verdigris may appear outside evidence (section 2).
+- Nothing else on Buy moves. The stamp is not used on any other screen.
+- Not yet seen by the owner on a phone: whether the stamp touches the "Saved on this phone" row at 375 px, and that the words paint over the stamp where they meet (section 12).
+
+### Sound
+
+The app is silent unless the clerk chooses otherwise.
+
+- One sound exists: the thud of the stamp.
+- The switch is a row in the menu behind the top chip: "Sound when a receipt is saved", with On or Off in the number face (`role="switch"`). It is off until chosen.
+- The choice is kept on the phone (`localStorage`, `mwanyi.sounds`, "on" or "off"), not with the person, so a shared phone keeps what was last chosen. Signing out does not clear it.
+- The tap of the phone does not depend on the switch.
+- Add no other sound without adding it here first.
+
+### Leaving a half-filled form
+
+Typed work is never lost without a question (feel pass step 9, 10 Dec 2026; `components/leave-guard.tsx`, the rule for links in `src/lib/leave.ts`, tested).
+
+- A form says it holds unsaved work with `useLeaveGuard(dirty, title, body)`. Built on Buy and on Register.
+- **What counts as work.** On Buy: a typed weight, reason, moisture or price, or a photo. The chips and the plot are one press to set again, so they alone do not count. On Register: anything typed, chosen or walked; not the chips that start with a choice, and nothing once the farmer has said no. After a save that worked nothing is asked.
+- **The question is a pop-up** (`LeaveDialog`, drawn once by the shell): a label "Before you leave", the title in the form's own words ("This receipt is not saved.", "This farmer is not saved."), one sentence on what would be lost, one filled button "Stay and finish", which has the focus, and one plain link "Leave without saving". Escape and a press on the dimmed ground mean stay.
+- **Links inside the app** need nothing of their own. The shell's frame catches every press on a link (`guardLinks`), and if the person chooses to leave, the same link is pressed again, so it navigates exactly as it was written. A press that opens a new tab, a download and a link to a place on the same screen are not held.
+- **Anything that leaves without a link** (a button that navigates, signing out) calls `askToLeave` first: `if (!askToLeave(() => router.push(href))) router.push(href);`
+- **The browser's Back,** and the back gesture on Android, ask through the same pop-up. Next.js cannot stop a step back, so a dirty form adds one more history entry with the same address; the first step back lands on the same screen and the question is asked. When the form is saved or emptied the entry is taken out again.
+- **Reload, closing the tab and a link to another site** ask through the browser's own box (`beforeunload`). Its words are the browser's, not ours.
+- **Not covered:** a jump of more than one step through the history, a second step back while the question is open, the PIN lock, and a session that runs out.
 
 ### Icons
 
@@ -217,34 +410,75 @@ One line weight (1.5 px at 24 px), square ends, sharp corners. An icon always si
 - **The most important thing sits in the centre.** Four smaller panels sit around it, two on each side, mirrored.
 - **Choosing a link swings that section into the centre.** The frame never changes.
 - **The diagonal.** Unproven things are hatched at 135°. In the app that hatch is the only slanted thing. Panels do not lean and corners are not cut (dropped 8 Dec 2026: a cut edge cannot be round). On the public page the record slip and the photos on the harvest wheel may tilt, because they hang.
-- **Spacing scale:** 4, 8, 12, 20, 28, 44, 72 px.
+- **Spacing scale:** 4, 8, 12, 20, 28, 44, 72 px. This is the aim. The code uses Tailwind's 4 px steps freely (6, 10, 14, 16 px and more), so the scale is not yet what is built (section 12).
 - **Form screens** such as Buy use a plain grid of equal panels with the save action last, under the thumb.
 
 ## 6. Depth and elevation
 
-There is none. No shadows, no blur, no gradients. Depth comes from four things only: a hairline, the three tones (milk, cream, sand), the ink fill of the priority panel, and grain.
+There is none. No shadows, no blur, no gradients. Depth comes from four things only: a hairline, the three tones (milk, paper, sand), the ink fill of the priority panel, and grain.
 
-- **Grain.** Hub screens carry a faint stone grain over the whole page (`.hub::after`). Form screens such as Buy do not.
+- **Grain.** Every signed-in screen carries a faint paper grain (10 Dec 2026; before that, hub screens only and never Buy). It is one tile of noise, 200 px square, at 40 % strength, darkening the ground in light mode; in dark mode it lightens it, at 12 %. On a hub it lies over the whole page, words included (`.hub::after`). On a full screen it lies under the content (`.shell-main > .full::after`), so the panels of a form such as Buy cover it and only the open ground between them shows it. It never moves and never carries meaning. That the two placements differ is noted in section 12.
 - **The large mark.** A home screen may place the mark behind its centre panel, large, pushed to the right edge and cropped: hairline seed and stem, leaves in verdigris (`<Mark faint className="watermark" />`). Home screens only, one per screen, never behind a form. A pop-up is shown by dimming everything else to 30 % opacity.
 
 ## 7. Motion
 
-Motion only ever shows that something happened: saved, closed, proven, refused.
+Motion only ever shows that something happened: pressed, opened, saved, closed, proven, refused. In the app nothing loops. Three things may overshoot, once: a pressed control springing back, the dock turning, and the stamp landing on a saved receipt. The numbers below were read from the code on 10 December 2026.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--t-quick` | 120 ms | Hover and press feedback. |
-| `--t-press` | 240 ms | Receipt tick, notice drop, pop-up arrival. |
-| `--t-move` | 480 ms | A section swinging into the centre, lot code growing into the title, seal press. |
-| `--t-reveal` | 900 ms | Headline rise, count-up, boundary drawing closed. Public site and one-off moments. |
-| `--ease` | `cubic-bezier(.2, .7, .1, 1)` | Everything. |
+| `--t-quick` | 120 ms | Hover on a hub panel. The app arriving after the splash, and the splash fading over it. |
+| `--t-press` | 240 ms | The receipt tick, the hover wipe on a panel that is a link, a refusal shaking, the page fading across under a screen that grows or when going back. |
+| `--t-spring` | 260 ms | A pressed control springing back. The dock turning. |
+| `--t-move` | 480 ms | A home screen arriving, receipt marks rising, a row growing into its screen, the receipt printing, the ring where a press landed. |
+| `--t-reveal` | 900 ms | Headline rise, count-up, a boundary drawing closed, the plant of the splash rising. Public site and one-off moments. |
+| `--ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | Everything that is not a spring. |
+| `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | A small overshoot, then rest. Presses, the dock and the stamp only. |
 
-- The Buy form has no motion at all.
-- A home screen arrives once: the centre opens from its middle, the four side panels settle after it, the leaves of the large mark open, plot outlines draw closed and receipt marks rise (`<Hub motion>`).
-- A refusal shakes once and never repeats.
-- Count-ups use real figures only.
-- With `prefers-reduced-motion`, every motion becomes an instant change. This is already enforced globally in `globals.css`.
+### Press
+
+Every press is answered, the same way everywhere (owner, 10 Dec 2026: it should feel like a real button). The rules are the block "Every press is answered" in `globals.css` and `components/press.tsx`.
+
+- **A control squeezes.** A button, a `summary`, anything with `role="button"` or `role="option"`, and a link in the dock shrink to 97 % of their size under the finger, in 60 ms, and spring back when let go in 260 ms (`--t-spring`) with `--ease-spring`.
+- **A link sinks.** Any other link sinks one pixel, at once. A panel that is a link does this too, and does not squeeze.
+- **A ring opens where the press landed:** 44 px wide, a 1.5 px line, from 30 % of its size to full while it fades, in `--t-move`. It is drawn in difference, so the one ring reads on paper and on ink alike.
+- **A phone that can gives one short tap** of 8 ms. Touch only: a mouse has its own click.
+- **A control that is switched off** (`aria-disabled`) does none of this. Nothing happened, so nothing moves, no ring opens and the phone does not tap.
+- **With reduced motion** there is no ring and no spring: the squeeze is an instant change. The tap of the phone stays.
+- Hold to confirm (something that cannot be undone) gives a tap of 15 ms (`components/confirm.tsx`).
+
+### Opening out of what was pressed
+
+A row that opens a screen grows into it, so the reader sees where the screen came from (`src/lib/grow.ts`; the block "Opening out of what was pressed" in `globals.css`).
+
+- Call `grow(update, pressed)`. Put `data-grow` on the one element the change opens.
+- The pressed thing grows into that element in `--t-move` with `--ease`. Both keep their own shape while the box grows, so words are never stretched. The rest of the page fades across in `--t-press`.
+- Going back fades across in `--t-press`. Nothing shrinks back into its row (section 12).
+- It uses the browser's view transitions, under the one name `grow`. Where they are missing, or with reduced motion, the change simply happens.
+- Built on Lots only: a lot's row into the lot, and the New lot panel into the form. Use it for any row that opens a screen. Never use it on a save.
+
+### Lists settle
+
+A list never jumps (`useSettle`, `components/settle.ts`, on the package `@formkit/auto-animate`). A row that arrives slides in, a row that leaves folds away, and the rest close the gap, in 160 ms with the curve of `--ease`. It is short on purpose: a list used all day must never feel slow. It is off with reduced motion. See "Lists" in section 4 for where it is built.
+
+### The dock turns
+
+260 ms (`--t-spring`) with `--ease-spring`, by hand. See "Navigation" in section 4 for the rules and for why Motion's layout animation is not used.
+
+### The stamp
+
+The one moment that is a little louder: a saved receipt ends the buy on a win. Slip 480 ms, then the stamp from 520 ms to 940 ms, the tap at 700 ms. The full numbers are in "The saved receipt" in section 4.
+
+### Rules
+
+- **Buy.** The form itself (step 2, the six panels) does not move: it is used hundreds of times a day. The one motion on it is the check that draws on Save (240 ms), held 480 ms. Its refused panels do not shake. Finding the farmer and the saved receipt are not the form: the list of farmers found settles, and the receipt prints and is stamped. (This file said "The Buy form has no motion at all" until 10 Dec 2026; the owner approved the settling list and the stamp as feel pass steps 3 and 4.)
+- A home screen arrives once: the centre opens from its middle (from 96 % of its size, `--t-move`), the four side panels settle after it, 80, 140, 200 and 260 ms later, the leaves of the large mark open at 520 ms, plot outlines draw closed and receipt marks rise (`<Hub motion>`).
+- The leaf beside each hanging panel stirs once, for 900 ms, starting 300, 380 or 460 ms after the screen arrives.
+- A refusal shakes once, in `--t-press`, and never repeats. A refused PIN shakes its field the same way.
+- A passing note drops 8 px in 240 ms and stays four seconds.
+- Count-ups use real figures only, and take 900 ms.
+- With `prefers-reduced-motion`, every motion becomes an instant change. This is enforced globally in `globals.css`, and the dock, the grow and the press ring also check it themselves. A tap of the phone and the sound are not motion and stay.
 - Smooth scrolling and scroll-driven effects are for the public site only, never the app.
+- A duration belongs in `tokens.css`. The numbers above that are not tokens yet are listed in section 12.
 
 ### Splash
 
@@ -261,9 +495,10 @@ The whole-app loading screen is the mark alone, large, in the centre of the scre
 
 Screens are drawn for a window of 1280 by 760, and for a phone 390 wide. A window under 960 px wide, such as a tablet held upright, gets the phone drawing scaled up (to 1.5 at most), never the wide drawing squeezed down. The signed-in frame is scaled as a whole to fit the window it is in (between 0.75 and 1.3), so a screen stays one page on a small laptop, a large monitor, or a display set to 150 % scaling. Nothing scrolls except a long list inside its own panel, and that bar is a hairline.
 
-### Press
-
-Every press is answered: the thing pressed sinks one pixel, and a small ring opens and fades where the press landed. Phones that can give one short tap. No mark for people who ask for less motion.
+- The scale is `--fit`, set on the page by `useFitScale` in `components/app-shell.tsx` and applied as CSS `zoom` on `.fit`. Under 960 px wide it is the smaller of width / 390 and height / 700, kept between 0.85 and 1.5. From 960 px it is the smaller of width / 1280 and height / 760, kept between 0.75 and 1.3.
+- So a phone 375 by 812 is drawn at 0.96, an upright tablet 768 by 1024 at 1.46, a window 1280 by 800 at 1.0 and 1440 by 900 at 1.125.
+- Two things follow. A control drawn 44 px tall is under 44 px on the glass wherever the scale is under 1, so a control that must stay a finger wide uses `.min-tap` or `--dock-tap` (section 4, Buttons). And anything measured on the screen (`getBoundingClientRect`) is in scaled px while the layout is in the frame's own px, so a library that measures and then moves, such as Motion's layout animation, is wrong inside the frame by the factor `--fit` (section 4, Navigation).
+- Media queries read the real window, not the frame. Tailwind `sm:` is 960 px here; `md:` (768) and `lg:` (1024) keep their own values, and a few plain rules use 640 px (`--dock-space`, the size of the stamp).
 
 ## 8. Do and do not
 
@@ -289,14 +524,15 @@ Every press is answered: the thing pressed sinks one pixel, and a small ring ope
 
 | Width | Layout |
 |-------|--------|
-| Phone and upright tablet, under 960 px | The centre panel comes first and spans the full width. The four other panels follow in two pairs. Corner slots in the navigation are hidden. Body text 16 px minimum. |
+| Phone and upright tablet, under 960 px | The centre panel comes first and spans the full width. The four other panels follow in two pairs. The dock keeps its five places, with smaller gaps. Body text 16 px minimum. |
 | Wide, 960 px and up | Three columns in the ratio 1 : 2 : 1. The centre panel spans both rows. |
 
 The same screen, the same words and the same order of panels appear at both sizes. Only the grid changes.
 
 ## 10. Notes for anyone building with an AI agent
 
-- Start from the tokens. If a colour, size or duration is not in `tokens.css`, it is not in the design.
+- Start from the tokens (section 0). If a colour, size or duration is not in `tokens.css`, it is not in the design. Section 12 lists the numbers in the code that break this today; do not add to them.
+- Inside the signed-in frame, never trust a measured rectangle: the frame is scaled with CSS `zoom` (section 7, "Fit to the window").
 - Ask for "the one priority panel in the centre, four panels around it, mirrored" and name each panel's state (default, priority, attention, refused, proven).
 - Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Assistant, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states.
 - This project runs Next.js 16. Read the guide in `node_modules/next/dist/docs/` before writing Next code, as [AGENTS.md](AGENTS.md) says.
@@ -327,3 +563,64 @@ Three Framer templates were studied on 8 December 2026. Take the idea named here
 | OX | https://ox.framer.website/ | One cut-out object on the ground, overlapping the display line. | Images that appear only on hover: a phone has no hover. |
 
 Seven more were studied on 9 December 2026 for how photos are cut: Nubo, TD Tomas, Noir Hotel, Ateliers, Principal Career, TD Lovera and Furnevora (all on framer.com/marketplace/templates/). What we took: one photo split into strips (Lovera), a photo seen through a shape at the edge of a section (Nubo, Tomas). What we left: full-bleed hero photos under the type (Noir), photo cards with prices (Furnevora), blur and glow.
+
+## 12. Known gaps
+
+Things that are built but do not match this file, or that this file does not yet decide. As of 10 December 2026, after feel pass steps 1 to 11. Each line was read from the code; "not seen" means nobody has yet looked at it in a browser. Take a line out when it is closed.
+
+**Not yet seen in a browser**
+
+1. Feel pass steps 1 to 6 were built without a browser check: the grow on Lots, the place of the stamp on the saved receipt, text contrast under grain, and the filter chips on a 375 px phone. Step 12 of the roadmap is that check.
+2. The stamp comes before the slip in the document and both make a layer of their own, so where they meet the receipt's words paint over the stamp. Whether they meet at 375 px (the stamp ends 94 px below the top of the panel) is not seen.
+3. Contrast under grain is not measured. Flat, the lowest pair is ochre on sand at 4.8 : 1.
+
+**Built against this file**
+
+4. Filter chips with counts (`CountChips`) are full pills. Chips are 8 px, and the owner found pills "too much radius" on 8 Dec 2026.
+5. Filter chips never wrap. On a narrow phone the row slides sideways with no bar and nothing to show that it moves, and the row can cut off the focus outline of a chip.
+6. Other full pills this file does not allow: the lockup above the PIN, and on the Assistant the language switch, the quick starts and the tags.
+7. Chips and filter chips are 44 px tall before the frame is scaled, so about 42 px on a 375 px phone. Only the dock, the leave question and the rows of the farmer list use `--dock-tap` or `.min-tap` so far.
+8. Since the spring press, the rule that gives every button its spring also replaces a `Button`'s 150 ms colour fade and the hover fade of a hub panel that is a button: their hover colour changes at once. A `Button` both sinks one pixel and squeezes. A dock link does both too.
+9. Going back from a lot fades. It does not shrink into its row, although the comment in `src/lib/grow.ts` says it does.
+10. On a hub the grain lies over the words. On a full screen it lies under the content.
+11. Two things in the app loop, against "nothing loops": the verdigris hairline that runs along the top while a screen loads (`.wait-line`, 1.1 s, again and again; it is also verdigris outside the four places of section 2), and the spinner on a busy button. With reduced motion both stand still.
+12. The Assistant's conversation fades out at its top and foot through a mask, which is a gradient. Section 6 says there are none.
+13. The spacing scale of section 5 is not what the code uses. Type sizes are written on each element.
+14. A passing note can drop over the corner of the stamp if one arrives as a receipt is saved. Buy itself raises none.
+
+**Not tokens yet**
+
+15. Durations written as plain numbers: 60 ms (press in), 160 ms (lists settle), 420 ms and 520 ms (the stamp), 180 ms (the tap after the stamp starts), 480 ms (the check held on Save), 240 ms (the drawn check, the PIN shake), 4 s (a passing note), 900 ms with waits of 300, 380 and 460 ms (the leaf stir), 80 to 260 ms and 520 ms (a home screen arriving), 1.1 s (the wait line), 2.8 s and 6 s (the splash).
+16. `--t-arrive` is used by the passing note and by the Assistant's "newest" button but is defined nowhere. Both fall back to 240 ms.
+17. The easing of the settling list is `--ease` written out as numbers, because the package takes a string.
+18. Hex written outside `tokens.css`: the dark state colours inside the priority panel and the pop-up, the light verdigris on the pill of the dock, the white ring of a press, and cream in the app icon and the share image.
+19. Radii that are not tokens: the pop-up (14 px), the pills (999 px), the leaf of the priority side panel on a wide window (36 px 10 px 36 px 10 px), and the Assistant's cards and bubbles.
+
+**Not decided (for the owner)**
+
+20. The stamp is verdigris on a receipt that is saved but not yet sent, while the top chip says "1 waiting" in ochre at the same moment. Verdigris means proven.
+21. The app icon and the share image still use cream `#f6ecd9`. The ground is paper.
+22. The sound switch is kept per phone, not per person, and its label is English only (it is not in `src/lib/i18n.ts`).
+23. With reduced motion the tap of the phone and the thud still come.
+24. The Farmers list has no details line in the form Lots has.
+25. On Farmers the counts on the filter chips follow the search. On Lots they count every lot.
+26. Which side gives way where they differ and nobody has ruled: this file now follows the code on the focus offset (2 px, was 3), the height of a field (48 px, was 52) and the body text (16 on 1.5, was 17 on 1.45).
+
+**The dock as a dial**
+
+27. At 375 px on field home the pill sits about 4 px left of the true centre (about 2 px on Farmers): the two long words beside the lockup leave no room. Reported by the builder, not checked again for this file.
+28. At 320 px wide the gaps drop to 1 px and the words stand close together.
+29. Tab follows the order on the screen only where the browser knows `reading-flow` (Chromium). Elsewhere it follows the ring from its start.
+
+**Leaving a half-filled form**
+
+30. Not covered: a jump of more than one step through the history, a second step back while the question is open, the PIN lock, and a session that runs out.
+31. Reload and closing the tab ask in the browser's own words, which the app cannot set.
+
+**This file against itself**
+
+32. The public page: "The rules" is described as one band of verdigris in "The public page" and as one screen on espresso under Images. The harvest wheel is described both as an arc and as the ring that replaced it, and sections 5 and 8 still speak of the wheel. These lines belong to the photo and landing work and were left alone on 10 Dec 2026.
+
+**Stale comments in code**
+
+33. `globals.css`: "Stone grain. Hub screens only, never on Buy." above `.hub::after`; "limestone" in the press ring. `tokens.css`, first line: "Cream and espresso neutrals". `src/lib/grow.ts`: "the screen shrinks back into nothing". `app/(app)/intake/page.tsx`, the header comment: "Only the saved tick draws". `components/notes.tsx`: "section 7", where the notes are in section 4. `components/press.css`: "sinks every pressed control one pixel". `src/lib/stamp.ts` and `components/settle.ts` point to "Motion" for what is now also under "The saved receipt" and "Lists".

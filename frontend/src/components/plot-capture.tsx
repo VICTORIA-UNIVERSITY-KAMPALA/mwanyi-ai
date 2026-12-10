@@ -81,8 +81,11 @@ function Act({ blocked, onClick, children }: { blocked: string | null; onClick: 
  * Plot capture with no map tiles. The agent walks the boundary and the screen draws the
  * trace, the live GPS accuracy and the area. A map is not needed to walk a field, and
  * tiles are exactly what is missing where plots are.
+ *
+ * `onActive` tells the form around it when a capture starts and when it ends, so the form does not
+ * save or leave while a boundary is being walked and throw the walk away.
  */
-export function PlotCapture({ onCaptured }: { onCaptured: (p: CapturedPlot) => void }) {
+export function PlotCapture({ onCaptured, onActive }: { onCaptured: (p: CapturedPlot) => void; onActive?: (on: boolean) => void }) {
   const [mode, setMode] = useState<"idle" | "walking" | "point">("idle");
   const [fix, setFix] = useState<Fix | null>(null);
   const [ring, setRing] = useState<LngLat[]>([]);
@@ -129,7 +132,13 @@ export function PlotCapture({ onCaptured }: { onCaptured: (p: CapturedPlot) => v
     if (!("geolocation" in navigator)) { setGeoError("This phone does not share its location with the browser."); return; }
     if (next === "walking") { setRing([]); worst.current = 0; }
     setMode(next);
+    onActive?.(true);
     keepFocus();
+  }
+
+  function stop() {
+    setMode("idle");
+    onActive?.(false);
   }
 
   const area = ring.length >= 3 ? areaHectares(ring) : 0;
@@ -139,14 +148,14 @@ export function PlotCapture({ onCaptured }: { onCaptured: (p: CapturedPlot) => v
     const geom = polygonFromRing(ring);
     const check = checkPlot(geom, null, worst.current || null);
     if (!check.ok) { setErrors(check.errors); return; }
-    setMode("idle");
+    stop();
     onCaptured({ geom, method: "walked_polygon", accuracyM: worst.current, areaHa: check.areaHa });
   }
 
   function savePoint() {
     const avg = averageFixes(recent.current);
     if (!avg) { setErrors([`GPS accuracy must be ${ACCURACY_REFUSE_M} m or better. Move to open sky and wait.`]); return; }
-    setMode("idle");
+    stop();
     onCaptured({ geom: pointFrom(avg), method: "single_point", accuracyM: avg.accuracy, areaHa: null });
   }
 
@@ -236,7 +245,7 @@ export function PlotCapture({ onCaptured }: { onCaptured: (p: CapturedPlot) => v
             Save this point
           </Act>
         )}
-        <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={() => { setMode("idle"); keepFocus(); }}>{mode === "walking" ? "Stop walking, keep nothing" : "Stop, keep no point"}</Button>
+        <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={() => { stop(); keepFocus(); }}>{mode === "walking" ? "Stop walking, keep nothing" : "Stop, keep no point"}</Button>
       </div>
     </div>
   );

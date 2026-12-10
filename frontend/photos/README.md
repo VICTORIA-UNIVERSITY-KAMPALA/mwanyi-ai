@@ -25,6 +25,7 @@ All commands run from `frontend/`.
 | `clean-cutout.cjs` | Node, `sharp` | Turns a raw cut-out into the final file: takes the colour from the master, clears haze, makes the inside solid, drops loose specks, pulls the edge in, feathers, takes the old ground's colour out of the edge, trims, writes WebP. |
 | `cut-white.cjs` | Node, `sharp` | Cuts an object off a plain white ground with no model. |
 | `proof.cjs` | Node, `sharp` | Sets images side by side on chosen ground colours, to judge an edge. |
+| `export.mjs` | Node, `sharp` | Makes the files the site ships, from `exports.json`. Run it as `npm run photos`. `npm run photos:check` changes nothing and fails if anything is out of step; it needs no `sharp`. |
 
 ### Setting up background removal
 
@@ -72,7 +73,7 @@ Then look at the proof at full size. A fringe shows on one of the two grounds, n
 
 The script prints `solidPct`, the share of the object that is fully solid. A good cut-out is above 90. The exact options used for each of the seven cut-outs are in `register.json`, under `derived[0].method`.
 
-`sharp` is not declared in `package.json`. It is present because `next` lists it as an optional dependency, at 0.35.6, the version these files were made with. If it is ever missing, the tools stop: add it to `devDependencies` at that version.
+`sharp` is declared in `package.json` under `devDependencies`, pinned at 0.35.6, the version these files were made with. It is only for these tools: the site build and the Worker never load it.
 
 To fetch a photo at a larger size: set `"master"` to `null` in its register row, change `fetchUrl`, delete the file, run `fetch-masters.mjs`, then make its cut-out again.
 
@@ -91,3 +92,18 @@ To fetch a photo at a larger size: set `"master"` to `null` in its register row,
 3. It is not mirrored. A flipped hand turns a right hand into a left.
 4. It is not flattened into one image with the logo, a drawing or another photo. Layer them in CSS.
 5. If its licence is CC BY or CC BY-SA, its credit line is on the credits page, with what was changed.
+
+## Shipping a photograph
+
+The site never reads this folder. A photograph reaches a screen in four steps:
+
+1. Add a row to `exports.json`: a short `id`, the `photo` (a file name in the register), `from` (`master` or `cut-out`), a `crop` in pixels of that source, the `widths` to make, the `alt` text (empty when the photo only decorates), what was `changes`d, and where it is `usedOn`. Add `precache` with one of the widths only for a photo an app screen shows, so it is there with no network.
+2. Run `npm run photos`. It checks the source against its SHA-256 in the register, refuses a crop that is enlarged or that touches an area the register says to avoid, writes the WebP files to `public/images/p/` with a hash of their bytes in the name, and writes `src/lib/photos.gen.ts`, `public/sw-photos.js` and the `shipped` rows of the register.
+3. Look at every new file at full size. The script cannot see a face, a watermark or a bad edge: a person or a viewing agent must.
+4. Use it: `<Photo id="hands" sizes="(min-width: 960px) 30vw, 1px" />` from `src/components/photo.tsx`. The slot's own CSS cuts it (a circle, a slant) or leaves a cut-out alone.
+
+Commit the files in `public/images/p/` together with the generated module, the worker's list and the register. The build never runs the export. A shipped file is never overwritten: change the export and the name changes with it.
+
+Limits live on the register row, under `limits`: `maxWidth` (the hands are capped at 1200 px, because ridge detail can identify a person) and `avoid` (boxes in master pixels that no shipped file may include).
+
+The credits page (`/credits`) is written from the register by the same script. A photograph is on it as soon as one of its files ships.

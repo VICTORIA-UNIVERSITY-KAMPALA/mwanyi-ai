@@ -49,10 +49,98 @@
           "method": "cut.py; clean-cutout.cjs --rgb=master --floor=11 --ceil=150 --max=1200",
           "grade": "A",
           "note": "Clean and solid on cream and on espresso. The wrists end in one straight edge at the top, where the photo frame cut them: put that edge against a window or section edge."
+        },
+        {
+          "file": "public/images/p/hands-240.9b7d6433cc.webp",
+          "kind": "shipped",
+          "export": "hands",
+          "from": "photos/masters/hands-cherry.jpg",
+          "crop": {
+            "left": 720,
+            "top": 80,
+            "width": 2400,
+            "height": 2400
+          },
+          "width": 240,
+          "height": 240,
+          "bytes": 10488,
+          "sha256": "9b7d6433cc7cdda13b3c13bc24b3aa8c3ede47a7cf3d1ff144695ddbd27fe337",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":78,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "ca08c8eabcdaaa60",
+          "hold": "#8e4941",
+          "position": "50% 50%",
+          "alt": "Ripe red coffee cherry held in a farmer's two cupped hands.",
+          "usedOn": [
+            "/",
+            "/farmers"
+          ],
+          "precache": true
+        },
+        {
+          "file": "public/images/p/hands-420.016e05eb5b.webp",
+          "kind": "shipped",
+          "export": "hands",
+          "from": "photos/masters/hands-cherry.jpg",
+          "crop": {
+            "left": 720,
+            "top": 80,
+            "width": 2400,
+            "height": 2400
+          },
+          "width": 420,
+          "height": 420,
+          "bytes": 24314,
+          "sha256": "016e05eb5b6deb1a685995da72eedbb94be9c5a2a8fb69c834aff7ad738f5bc1",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":78,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "459edddb8e4c2858",
+          "hold": "#8e4941",
+          "position": "50% 50%",
+          "alt": "Ripe red coffee cherry held in a farmer's two cupped hands.",
+          "usedOn": [
+            "/",
+            "/farmers"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/hands-800.6933bd2054.webp",
+          "kind": "shipped",
+          "export": "hands",
+          "from": "photos/masters/hands-cherry.jpg",
+          "crop": {
+            "left": 720,
+            "top": 80,
+            "width": 2400,
+            "height": 2400
+          },
+          "width": 800,
+          "height": 800,
+          "bytes": 69694,
+          "sha256": "6933bd2054b9d90c273f3a42f8a015fd2dca84cecda2420af851f76c13ffa39c",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":78,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "02ab4b67f97ced94",
+          "hold": "#8e4941",
+          "position": "50% 50%",
+          "alt": "Ripe red coffee cherry held in a farmer's two cupped hands.",
+          "usedOn": [
+            "/",
+            "/farmers"
+          ],
+          "precache": false
         }
       ],
       "creditLine": "\"Coffee beans in a farmer's hands\" by Jameswasswa, CC BY-SA 4.0, via Wikimedia Commons",
-      "authorNote": "The file page gives only the username Jameswasswa. No real name is stated there, so the credit uses the username."
+      "authorNote": "The file page gives only the username Jameswasswa. No real name is stated there, so the credit uses the username.",
+      "limits": {
+        "maxWidth": 1200
+      },
+      "usedOn": [
+        "/",
+        "/farmers"
+      ]
     },
     {
       "file": "ripe-ugandan-3.jpg",
@@ -101,9 +189,90 @@
           "method": "cut.py --matting at full size; clean-cutout.cjs --rgb=master --floor=110 --ceil=150 --islands=3",
           "grade": "B",
           "note": "Cherries solid. Pale fragments of two blurred cherries remain at the lower right end of the stem, from about 82 percent of the height down: let a window or section edge crop that corner. The top of the branch is cut straight by the photo frame, so hang it from a top edge. The red band is sharp; the upper green cluster is slightly soft, so never draw it above its stored size. An ant sits on one lower red cherry."
+        },
+        {
+          "file": "public/images/p/branch-320.2d1bea8928.webp",
+          "kind": "shipped",
+          "export": "branch",
+          "from": "photos/cutouts/ripe-ugandan-3.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1697,
+            "height": 1649
+          },
+          "width": 320,
+          "height": 311,
+          "bytes": 21352,
+          "sha256": "2d1bea892830a78561bc176d28cce79fdb093dfac563f08b21bb71d5eeabf71a",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "54f1cd5872ab5da8",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/branch-640.900dc88fb6.webp",
+          "kind": "shipped",
+          "export": "branch",
+          "from": "photos/cutouts/ripe-ugandan-3.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1697,
+            "height": 1649
+          },
+          "width": 640,
+          "height": 622,
+          "bytes": 49994,
+          "sha256": "900dc88fb6b5b733623552c2c4849ca81f33bf7da2e8692a18dc3b8d0888065b",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "cacd47c3b5d1983e",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/branch-960.b037d8154a.webp",
+          "kind": "shipped",
+          "export": "branch",
+          "from": "photos/cutouts/ripe-ugandan-3.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1697,
+            "height": 1649
+          },
+          "width": 960,
+          "height": 933,
+          "bytes": 85408,
+          "sha256": "b037d8154a762a87b146c90b277595f567863478f14d6f6150e34e471d16b562",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "caaaa3d9973ee149",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
         }
       ],
-      "creditLine": "\"Ripe Ugandan coffee 3\" by Denis Kasozi, CC BY-SA 4.0, via Wikimedia Commons"
+      "creditLine": "\"Ripe Ugandan coffee 3\" by Denis Kasozi, CC BY-SA 4.0, via Wikimedia Commons",
+      "usedOn": [
+        "/"
+      ]
     },
     {
       "file": "ripe-ugandan-4.jpg",
@@ -140,9 +309,65 @@
         "readableMarks": false,
         "note": "No people in frame."
       },
-      "derived": [],
+      "derived": [
+        {
+          "file": "public/images/p/cluster-240.722a8d74ce.webp",
+          "kind": "shipped",
+          "export": "cluster",
+          "from": "photos/masters/ripe-ugandan-4.jpg",
+          "crop": {
+            "left": 700,
+            "top": 700,
+            "width": 1400,
+            "height": 1400
+          },
+          "width": 240,
+          "height": 240,
+          "bytes": 8852,
+          "sha256": "722a8d74cea81b1beed1cdcd453a82805f79cc16dfb338de619330eadc6b2b7f",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":78,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "d9fb924b057dfd7a",
+          "hold": "#a69a61",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/dashboard"
+          ],
+          "precache": true
+        },
+        {
+          "file": "public/images/p/cluster-420.608d38a9f5.webp",
+          "kind": "shipped",
+          "export": "cluster",
+          "from": "photos/masters/ripe-ugandan-4.jpg",
+          "crop": {
+            "left": 700,
+            "top": 700,
+            "width": 1400,
+            "height": 1400
+          },
+          "width": 420,
+          "height": 420,
+          "bytes": 18138,
+          "sha256": "608d38a9f5a6297849b6b9c03f546f1e599c9a0b0c4b90090e2c98d5dda88108",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":78,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "cd598c2c84b75eb0",
+          "hold": "#a69a61",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/dashboard"
+          ],
+          "precache": false
+        }
+      ],
       "cutOutNote": "Tried as a cut-out three ways (plain, alpha matting, both combined). The blurred ground shows through the lower cluster each time. Use it uncut, as a window photo.",
-      "creditLine": "\"Ripe Ugandan coffee 4\" by Denis Kasozi, CC BY-SA 4.0, via Wikimedia Commons"
+      "creditLine": "\"Ripe Ugandan coffee 4\" by Denis Kasozi, CC BY-SA 4.0, via Wikimedia Commons",
+      "usedOn": [
+        "/dashboard"
+      ]
     },
     {
       "file": "harvesting-1.jpg",
@@ -218,9 +443,65 @@
         "readableMarks": false,
         "note": "No people in frame."
       },
-      "derived": [],
+      "derived": [
+        {
+          "file": "public/images/p/basket-240.5bcd5205ec.webp",
+          "kind": "shipped",
+          "export": "basket",
+          "from": "photos/masters/basket-dry-coffee.jpg",
+          "crop": {
+            "left": 260,
+            "top": 33,
+            "width": 1400,
+            "height": 1400
+          },
+          "width": 240,
+          "height": 240,
+          "bytes": 21454,
+          "sha256": "5bcd5205ec388b782e39d01e5739e369643b822f727e337de99a08740618aee0",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":68,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "104e036648a25be9",
+          "hold": "#b88c58",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "PIN lock"
+          ],
+          "precache": true
+        },
+        {
+          "file": "public/images/p/basket-420.4704171b44.webp",
+          "kind": "shipped",
+          "export": "basket",
+          "from": "photos/masters/basket-dry-coffee.jpg",
+          "crop": {
+            "left": 260,
+            "top": 33,
+            "width": 1400,
+            "height": 1400
+          },
+          "width": 420,
+          "height": 420,
+          "bytes": 52858,
+          "sha256": "4704171b441df18d520b0162f388c7e4229bde85dbe169b039687fd9f165e8d7",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":68,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "8ab6560d36ebcdfe",
+          "hold": "#b88c58",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "PIN lock"
+          ],
+          "precache": false
+        }
+      ],
       "creditLine": "\"Well dry coffee beans in a locally woven basket\" by Jameswasswa, CC BY-SA 4.0, via Wikimedia Commons",
-      "authorNote": "The file page gives only the username Jameswasswa. No real name is stated there, so the credit uses the username."
+      "authorNote": "The file page gives only the username Jameswasswa. No real name is stated there, so the credit uses the username.",
+      "usedOn": [
+        "PIN lock"
+      ]
     },
     {
       "file": "seedling-02.jpg",
@@ -269,10 +550,91 @@
           "method": "cut.py; clean-cutout.cjs --rgb=master --floor=140 --ceil=220 --islands=4 --max=850",
           "grade": "B",
           "note": "Good at small size. Capped at 850 px wide because the phone photo is soft. Leaf edges carry a thin pale rim on cream and one leaf tip is burnt white by the sun in the photo itself."
+        },
+        {
+          "file": "public/images/p/seedling-200.c4b4f77326.webp",
+          "kind": "shipped",
+          "export": "seedling",
+          "from": "photos/cutouts/seedling-02.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 850,
+            "height": 1951
+          },
+          "width": 200,
+          "height": 459,
+          "bytes": 19894,
+          "sha256": "c4b4f7732614c72e291e9fd541cc8cf19e19165846b4a912966f30d3d403c95f",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "a8d9798661e1478f",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/seedling-400.4c1bbb8de2.webp",
+          "kind": "shipped",
+          "export": "seedling",
+          "from": "photos/cutouts/seedling-02.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 850,
+            "height": 1951
+          },
+          "width": 400,
+          "height": 918,
+          "bytes": 50874,
+          "sha256": "4c1bbb8de22052946c843c3abdaba38678cb798e4501f2f1cd74f064be6071f9",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "abcdef98cd845457",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/seedling-640.01a43a55f4.webp",
+          "kind": "shipped",
+          "export": "seedling",
+          "from": "photos/cutouts/seedling-02.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 850,
+            "height": 1951
+          },
+          "width": 640,
+          "height": 1469,
+          "bytes": 97396,
+          "sha256": "01a43a55f4bbb2039f337d2d17aab23b0a746823a0c5c634dd738b8a8346d330",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "379b89b86b89678e",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
         }
       ],
       "creditLine": "\"Coffee seedlings ready for planting 02\" by Geossegawa, CC BY 4.0, via Wikimedia Commons",
-      "sizeNote": "A phone photo, soft at full size: real detail is about half the pixel size. The cut-out is capped at 850 px wide."
+      "sizeNote": "A phone photo, soft at full size: real detail is about half the pixel size. The cut-out is capped at 850 px wide.",
+      "usedOn": [
+        "/"
+      ]
     },
     {
       "file": "coffee-banana-garden.jpg",
@@ -310,9 +672,102 @@
         "note": "No people in frame.",
         "openPoint": "A shape about 9 x 18 px at x 106 to 115, y 515 to 533 of the master, in the crown of a banana plant at the left edge, could not be told apart: most likely a banana flower bell, possibly a distant person. Keep every shipped crop clear of x under 170 between y 500 and 545, or have a person look at the 4032 x 2268 original on the source page."
       },
-      "derived": [],
+      "derived": [
+        {
+          "file": "public/images/p/garden-240.39b068972d.webp",
+          "kind": "shipped",
+          "export": "garden",
+          "from": "photos/masters/coffee-banana-garden.jpg",
+          "crop": {
+            "left": 600,
+            "top": 180,
+            "width": 900,
+            "height": 900
+          },
+          "width": 240,
+          "height": 240,
+          "bytes": 15604,
+          "sha256": "39b068972d0768fa58d54cb8c57367efc4215e89deb78c66ea772d0100f8af22",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "abd509eeafe7bffc",
+          "hold": "#5f6457",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/garden-416.77f02e2219.webp",
+          "kind": "shipped",
+          "export": "garden",
+          "from": "photos/masters/coffee-banana-garden.jpg",
+          "crop": {
+            "left": 600,
+            "top": 180,
+            "width": 900,
+            "height": 900
+          },
+          "width": 416,
+          "height": 416,
+          "bytes": 47530,
+          "sha256": "77f02e22195d30d53acbae0089402d23b29e02bcf676564b61aedc8dd98b9b62",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "bcbcdd0eaeadafbb",
+          "hold": "#5f6457",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/garden-800.b70acd8291.webp",
+          "kind": "shipped",
+          "export": "garden",
+          "from": "photos/masters/coffee-banana-garden.jpg",
+          "crop": {
+            "left": 600,
+            "top": 180,
+            "width": 900,
+            "height": 900
+          },
+          "width": 800,
+          "height": 800,
+          "bytes": 171030,
+          "sha256": "b70acd82916554851e59c12f68bd574ae1ed4d049f2ee1498b5290e9e38fa979",
+          "changes": "cropped to a square",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "cb2c3474497d9811",
+          "hold": "#5f6457",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        }
+      ],
       "creditLine": "\"Coffee and banana plantation in Uganda\" by Kateregga1, CC BY-SA 4.0, via Wikimedia Commons",
-      "sizeNote": "Fetched at 1920 px; the original is 4032 x 2268. A brick building and roofs show at the mid left. Fine for strips and a small panel. Not large enough for a full-width ground on a 2x screen."
+      "sizeNote": "Fetched at 1920 px; the original is 4032 x 2268. A brick building and roofs show at the mid left. Fine for strips and a small panel. Not large enough for a full-width ground on a 2x screen.",
+      "limits": {
+        "avoid": [
+          {
+            "left": 0,
+            "top": 500,
+            "width": 170,
+            "height": 45,
+            "why": "a shape that may be a distant person"
+          }
+        ]
+      },
+      "usedOn": [
+        "/"
+      ]
     },
     {
       "file": "sipi-landscape.jpg",
@@ -349,9 +804,117 @@
         "readableMarks": false,
         "note": "No people in frame."
       },
-      "derived": [],
+      "derived": [
+        {
+          "file": "public/images/p/hills-240.790b79f745.webp",
+          "kind": "shipped",
+          "export": "hills",
+          "from": "photos/masters/sipi-landscape.jpg",
+          "crop": {
+            "left": 1000,
+            "top": 0,
+            "width": 864,
+            "height": 1080
+          },
+          "width": 240,
+          "height": 300,
+          "bytes": 7888,
+          "sha256": "790b79f745fda70906474f4c9c968cee4bb494caf2d6cdd32b2c8bda3f82e1f2",
+          "changes": "cropped to an upright shape",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "acfb6163a1de5520",
+          "hold": "#727177",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/market-board"
+          ],
+          "precache": true
+        },
+        {
+          "file": "public/images/p/hills-480.fc4c103820.webp",
+          "kind": "shipped",
+          "export": "hills",
+          "from": "photos/masters/sipi-landscape.jpg",
+          "crop": {
+            "left": 1000,
+            "top": 0,
+            "width": 864,
+            "height": 1080
+          },
+          "width": 480,
+          "height": 600,
+          "bytes": 40484,
+          "sha256": "fc4c1038204272df33e6be4f97f401aebc5537c8529b56c722ef82d0783df592",
+          "changes": "cropped to an upright shape",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "bf426221cf242dea",
+          "hold": "#727177",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/market-board"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/hills-640.5b60e342fb.webp",
+          "kind": "shipped",
+          "export": "hills",
+          "from": "photos/masters/sipi-landscape.jpg",
+          "crop": {
+            "left": 1000,
+            "top": 0,
+            "width": 864,
+            "height": 1080
+          },
+          "width": 640,
+          "height": 800,
+          "bytes": 77120,
+          "sha256": "5b60e342fb644d5881932e1ed3039ddd997a643e81743008b00ba399a7ddfc8b",
+          "changes": "cropped to an upright shape",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "03d1e5eb29d4d4ef",
+          "hold": "#727177",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/market-board"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/hills-864.86d6fecae0.webp",
+          "kind": "shipped",
+          "export": "hills",
+          "from": "photos/masters/sipi-landscape.jpg",
+          "crop": {
+            "left": 1000,
+            "top": 0,
+            "width": 864,
+            "height": 1080
+          },
+          "width": 864,
+          "height": 1080,
+          "bytes": 149788,
+          "sha256": "86d6fecae0f5f7ded62f1310451c41cddf35605c2ff4fbd69c19df3ba02fc8df",
+          "changes": "cropped to an upright shape",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":62,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "4f49bab795426cbf",
+          "hold": "#727177",
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/market-board"
+          ],
+          "precache": false
+        }
+      ],
       "creditLine": "\"Landscape near Sipi Falls in Kapchorwa\" by Kateregga1, CC BY-SA 4.0, via Wikimedia Commons",
-      "sizeNote": "Fetched at 1920 px; the original is 4032 x 2268. The foliage is smoothed by the phone and breaks down when enlarged. For a full-width ground, fetch a larger size first."
+      "sizeNote": "Fetched at 1920 px; the original is 4032 x 2268. The foliage is smoothed by the phone and breaks down when enlarged. For a full-width ground, fetch a larger size first.",
+      "usedOn": [
+        "/market-board"
+      ]
     },
     {
       "file": "drying-beds-uganda.jpg",
@@ -583,11 +1146,92 @@
           "method": "cut.py; clean-cutout.cjs --rgb=master --floor=110 --ceil=180 --islands=2",
           "grade": "B",
           "note": "Heap solid and clean. One green cherry at the top right carries a small pale patch of the old ground, and the loose cherries at the right were slightly out of focus. Keep it under about 400 px drawn. Three cherries at the bottom left of the photo were dropped by the cut."
+        },
+        {
+          "file": "public/images/p/heap-256.c95c435263.webp",
+          "kind": "shipped",
+          "export": "heap",
+          "from": "photos/cutouts/cherry-twig-heap.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1048,
+            "height": 799
+          },
+          "width": 256,
+          "height": 195,
+          "bytes": 18776,
+          "sha256": "c95c43526307c25c34703049678f0a09fa91bdc2e06b23c4160bb8c79830aa50",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "46992a15b238107c",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/heap-512.5fac5d7335.webp",
+          "kind": "shipped",
+          "export": "heap",
+          "from": "photos/cutouts/cherry-twig-heap.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1048,
+            "height": 799
+          },
+          "width": 512,
+          "height": 390,
+          "bytes": 45464,
+          "sha256": "5fac5d73357e9c9e188da7276caa19bd77db5e25f3516abeb458e4aef699875d",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "f2d833d950a454ce",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
+        },
+        {
+          "file": "public/images/p/heap-768.7013fc6078.webp",
+          "kind": "shipped",
+          "export": "heap",
+          "from": "photos/cutouts/cherry-twig-heap.webp",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1048,
+            "height": 799
+          },
+          "width": 768,
+          "height": 586,
+          "bytes": 81224,
+          "sha256": "7013fc6078afe6c7b5206c61b5ccc0b9867098a1423e3c846bb4e9b53aeb56ec",
+          "changes": "background removed, cropped",
+          "method": "export.mjs; sharp 0.35.6; webp {\"quality\":82,\"alphaQuality\":90,\"effort\":6,\"smartSubsample\":true}",
+          "recipe": "714c9172cfb3f812",
+          "hold": null,
+          "position": "50% 50%",
+          "alt": "",
+          "usedOn": [
+            "/"
+          ],
+          "precache": false
         }
       ],
       "creditLine": "Photo by tristantan on Pixabay",
       "restrictions": "Pixabay Content License: the unchanged file may not be redistributed on its own. The master is in this repository only because the repository is private. Remove it before the repository is ever made public, and never serve the master itself.",
-      "sizeNote": "The 1280 px preview. Full size needs a Pixabay account, which was not used."
+      "sizeNote": "The 1280 px preview. Full size needs a Pixabay account, which was not used.",
+      "usedOn": [
+        "/"
+      ]
     },
     {
       "file": "cherry-twig.jpg",

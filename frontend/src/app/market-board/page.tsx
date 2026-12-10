@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AppShell, useSession } from "@/components/app-shell";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
 import { Logo } from "@/components/logo";
+import { Photo } from "@/components/photo";
 import { api } from "@/lib/api";
 import { db } from "@/lib/db";
 import { priceFromWire } from "@/lib/sync";
@@ -189,9 +190,9 @@ export default function MarketBoardPage() {
     <Hub>
       <title>Prices | Mwanyi Ai</title>
       <Panel centre tone="priority" className="items-center justify-center gap-2.5 text-center sm:gap-3.5">
-        {/* Where the price comes from: a coffee farm on a hillside, cut on a slant into the panel's edge. */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-        <img src="/images/farm-hillside.webp" alt="" width={736} height={1307} decoding="async" className="panel-photo" />
+        {/* Where the price comes from: the hills near Sipi Falls in Kapchorwa, cut on a slant into the panel's edge.
+            The frame is scaled up to 1.5 times on a tablet, so sizes asks for more than the drawn width. */}
+        <Photo id="hills" sizes="(min-width: 960px) 500px, 120px" className="panel-photo" />
         <Label>{NAME[headType].long}{head?.district ? `, ${head.district}` : ""}. UGX per kg</Label>
         <h1 className="text-[28px] leading-[1.05] sm:text-[36px]">Coffee prices</h1>
 

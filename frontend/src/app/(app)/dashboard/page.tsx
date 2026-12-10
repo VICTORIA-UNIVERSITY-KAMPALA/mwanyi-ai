@@ -7,6 +7,7 @@ import { useSession } from "@/components/app-shell";
 import { Ticks, useCountUp } from "@/components/evidence";
 import { Swap, shake } from "@/components/feedback";
 import { Hub, Label, Panel, StateTag, type PanelTone } from "@/components/hub";
+import { Photo } from "@/components/photo";
 import { Hold, LastKnown, NoConnection, isOffline, lastSyncAt } from "@/components/states";
 import { Button, Field, Input } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
@@ -147,6 +148,9 @@ export default function DashboardPage() {
         centre tone={cut ? "default" : "priority"}
         className={cut ? "!justify-start gap-3 overflow-y-auto" : listing ? "!justify-start gap-3" : "items-center justify-center gap-3.5 text-center"}
       >
+        {/* Only when every plot has its decision: a cluster of Ugandan cherry, cut to a circle, above the day.
+            Decoration, so its alt is empty. Left out where the panel has no room for it. */}
+        {queue?.length === 0 && <Photo id="cluster" sizes="150px" className="empty-photo" />}
         <div className={listing || cut ? "flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5" : "flex flex-col items-center gap-2"}>
           <Label>{session?.orgName ?? "Today"}. {DAY.format(new Date())}</Label>
           {waitingCount > 0 && <StateTag state="waiting"><span className="num">{waitingCount}</span> waiting</StateTag>}

@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { PlotShape } from "@/components/evidence";
 import { Hub, Label, Panel, StateTag, type State } from "@/components/hub";
+import { Photo } from "@/components/photo";
 import { Hold, Unknown, lastSyncAt } from "@/components/states";
 import { CountChips, Field, Input } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -162,6 +163,9 @@ export default function FarmersPage() {
 
         {/* Always on the page, so a screen reader hears it when a search finds nothing. */}
         <p role="status" className="text-muted-foreground">{message}</p>
+        {/* Only while there is nobody on the list: ripe cherry in a farmer's hands, in the room the list will take.
+            Decoration, so its alt is empty; the sentence above says what to do. Left out where there is no room. */}
+        {data && total === 0 && <Photo id="hands" alt="" sizes="190px" className="empty-photo m-auto" />}
       </Panel>
 
       <Panel tone="priority" href="/farmers/new">

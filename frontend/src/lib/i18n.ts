@@ -21,6 +21,20 @@ const en = {
   "sync.offline": "No network. Records are saved on this phone.",
   "sync.rejected": "need attention",
   "sync.now": "Send now",
+  // The farmer field on Buy. {n} and {total} are counts: fill them with fill().
+  "buy.found.one": "1 farmer found.",
+  "buy.found.many": "{n} farmers found.",
+  "buy.found.more": "{total} farmers match. The first {n} are shown. Type more to shorten the list.",
+  // The question asked before leaving a half-filled form (components/leave-guard.tsx).
+  "leave.label": "Before you leave",
+  "leave.stay": "Stay and finish",
+  "leave.go": "Leave without saving",
+  "leave.receipt.title": "This receipt is not saved.",
+  "leave.receipt.body": "What you typed for this receipt will be lost if you leave now.",
+  "leave.farmer.title": "This farmer is not saved.",
+  "leave.farmer.body": "What you recorded for this farmer will be lost if you leave now.",
+  "register.saveFailed": "The farmer was not saved. Try again. If it keeps failing, the phone may be out of storage.",
+  "register.capturing": "Finish the plot capture, or stop it, before you save.",
   "consent.text":
     "We are recording your name, phone number and the location of your coffee plot. " +
     "Your buyer uses this to show that your coffee was not grown on land cleared of forest after 2020, " +
@@ -40,6 +54,14 @@ const catalogue: Record<Lang, { reviewed: boolean; name: string; strings: Partia
 export function t(key: StringKey, lang: Lang = "en"): string {
   const c = catalogue[lang];
   return (c.reviewed ? c.strings[key] : undefined) ?? en[key];
+}
+
+/**
+ * Puts counts into a string that names them in braces, such as "{n} farmers found."
+ * The whole sentence stays one string, so a translator can put the number where the language wants it.
+ */
+export function fill(text: string, values: Record<string, number | string>): string {
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
 }
 
 export function availableLanguages(): { code: Lang; name: string }[] {

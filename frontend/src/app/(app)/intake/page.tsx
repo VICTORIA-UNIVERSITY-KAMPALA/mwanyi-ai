@@ -3,14 +3,17 @@
 import { stampLanded } from "@/lib/stamp";
 import { useSettle } from "@/components/settle";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSession } from "@/components/app-shell";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
 import { DrawnCheck, Spinner, announce, checkSeen } from "@/components/feedback";
 import Link from "next/link";
 import { Hub, Label, Panel, StateTag } from "@/components/hub";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
+import { comboKey, findFarmers } from "@/lib/combobox";
 import { db, saveAndQueue, storePhoto } from "@/lib/db";
+import { fill, t } from "@/lib/i18n";
 import {
   FORM_LABEL, GRADE_LABEL, fmtKg, fmtUgx, intakeFieldErrors, likelyStream, receiptCode, totalUgx,
   type IntakeField,
@@ -21,6 +24,9 @@ import { uuidv7 } from "@/lib/uuid";
 
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
 const FIELD_ORDER: IntakeField[] = ["gross", "net", "reason", "moisture", "price"];
+/** How many farmers the list under the field shows. With more, a line says so and asks for more letters. */
+const FARMER_ROWS = 5;
+const optId = (id: string) => `farmer-opt-${id}`;
 
 function StreamTag({ stream }: { stream: Stream }) {
   return stream === "eudr_segregated"
@@ -41,6 +47,12 @@ export default function IntakePage() {
   const session = useSession();
   const [query, setQuery] = useState("");
   const [farmerId, setFarmerId] = useState<string | null>(null);
+  // The farmer field is a combobox: the arrow keys mark a row of the list while the focus stays in the field.
+  const [active, setActive] = useState(-1);
+  // Escape closed the list for what is typed now. Typing again shows it.
+  const [shut, setShut] = useState(false);
+  // The farmer the plot below was chosen for. A plot must never pass to another farmer's receipt.
+  const plotOf = useRef<string | null>(null);
   const [plotId, setPlotId] = useState("");
   const [form, setForm] = useState<CoffeeForm>("red_cherry");
   const [gross, setGross] = useState("");
@@ -59,13 +71,10 @@ export default function IntakePage() {
   // A ref, not state: a second tap in the same frame must see the lock before React re-renders.
   const saving = useRef(false);
 
-  const matches = useLiveQuery(async () => {
-    const q = query.trim().toLowerCase();
-    if (q.length < 2) return [];
-    return (await db().farmers.toArray())
-      .filter((f) => f.fullName.toLowerCase().includes(q) || (f.phone ?? "").includes(q))
-      .slice(0, 5);
-  }, [query]);
+  // Every farmer on this phone, read once and kept in step by Dexie. The list is filtered as the clerk types,
+  // with no wait, so the rows on the screen always belong to the letters in the field. No network is used.
+  const everyone = useLiveQuery(() => db().farmers.toArray(), []);
+  const found = useMemo(() => findFarmers(everyone ?? [], query, FARMER_ROWS), [everyone, query]);
   const farmer = useLiveQuery(() => (farmerId ? db().farmers.get(farmerId) : undefined), [farmerId]);
   const plots = useLiveQuery(() => (farmerId ? db().plots.where("farmerId").equals(farmerId).toArray() : []), [farmerId]);
   const consent = useLiveQuery(async () => {
@@ -81,6 +90,47 @@ export default function IntakePage() {
   const stream = likelyStream(plot, !!consent);
   const netKg = num(net), unit = num(price);
   const total = useMemo(() => (netKg > 0 && unit >= 0 ? totalUgx(netKg, unit) : null), [netKg, unit]);
+
+  const list = shut ? [] : found.rows;
+  const open = list.length > 0;
+  // The list can become shorter under a marked row.
+  const act = active < list.length ? active : -1;
+  const activeId = act >= 0 ? optId(list[act].id) : undefined;
+
+  useEffect(() => {
+    // Keep the marked row in view: first the list on the page (a short phone scrolls the page), then the row in the list.
+    const row = activeId ? document.getElementById(activeId) : null;
+    const box = row?.parentElement;
+    if (!row || !box) return;
+    box.scrollIntoView({ block: "nearest" });
+    if (row.offsetTop < box.scrollTop) box.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = row.offsetTop + row.offsetHeight - box.clientHeight;
+  }, [activeId]);
+
+  // Typed weights, a price or a photo are work that leaving would lose. The chips and the plot are one press
+  // to set again, so they alone do not count. Once the receipt is stored nothing is lost.
+  const dirty = !saved && !done && (!!photo || [gross, net, reason, moisture, price].some((v) => v.trim() !== ""));
+  useLeaveGuard(dirty, t("leave.receipt.title"), t("leave.receipt.body"));
+
+  function choose(id: string) {
+    if (plotOf.current !== id) setPlotId("");
+    plotOf.current = id;
+    setFarmerId(id);
+    setActive(-1);
+  }
+
+  function onFarmerKey(e: KeyboardEvent<HTMLInputElement>) {
+    // A key that only finishes a letter on the phone keyboard is not a command.
+    if (e.nativeEvent.isComposing) return;
+    const move = comboKey(e.key, e.altKey, { count: found.rows.length, active, shut, hasText: query !== "" });
+    if (!move) return;
+    e.preventDefault();
+    if (move.do === "mark") { setShut(false); setActive(move.index); }
+    else if (move.do === "open") setShut(false);
+    else if (move.do === "shut") { setShut(true); setActive(-1); }
+    else if (move.do === "choose") choose(found.rows[move.index].id);
+    else { setQuery(""); setShut(false); setActive(-1); }
+  }
 
   async function save() {
     if (saving.current) return;
@@ -133,6 +183,7 @@ export default function IntakePage() {
   function next() {
     setSaved(null); setFarmerId(null); setQuery(""); setPlotId(""); setGross(""); setNet("");
     setReason(""); setMoisture(""); setPrice(""); setPhoto(null); setErrors({}); setSaveError(null);
+    setActive(-1); setShut(false); plotOf.current = null;
   }
 
   /** Marks a field as wrong and points the screen reader at its message. */
@@ -213,31 +264,62 @@ export default function IntakePage() {
   /* ---- 1. Find the farmer ---- */
   if (!farmerId) {
     return (
-      <Hub>
+      // On a phone the centre is never made shorter than what it holds, so no row of the list is cut off.
+      // A very short phone scrolls the page instead. Tablets and wide windows keep the one-page frame: there
+      // the list gives way and scrolls in itself.
+      <Hub className="max-[639px]:min-h-min max-[639px]:grid-rows-[minmax(min-content,1fr)_auto_auto]">
         <title>Buy | Mwanyi Ai</title>
         <Panel centre className="justify-start gap-4">
           <Label>Buy. Step 1 of 2</Label>
           <h1 className="text-[40px] leading-none sm:text-[clamp(48px,5.4vw,80px)]">Who is selling?</h1>
+          {/* A combobox with a list (WAI-ARIA 1.2): the focus stays in the field, the arrow keys mark a row,
+              Enter takes it, Escape closes the list and then empties the field. The rules are in lib/combobox.ts. */}
           <Field label="Farmer" htmlFor="farmer" hint="Type a name or phone number.">
-            <Input id="farmer" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-describedby="farmer-hint" />
+            <Input
+              id="farmer" autoFocus value={query} autoComplete="off" spellCheck={false}
+              role="combobox" aria-autocomplete="list" aria-expanded={open}
+              aria-controls={open ? "farmer-list" : undefined} aria-activedescendant={activeId}
+              aria-describedby="farmer-hint"
+              onChange={(e) => { setQuery(e.target.value); setActive(-1); setShut(false); }}
+              onKeyDown={onFarmerKey}
+            />
           </Field>
-          {matches && matches.length > 0 && (
-            <ul ref={settle} className="flex w-full flex-col border-t border-border" aria-label="Farmers found">
-              {matches.map((f) => (
-                <li key={f.id}>
-                  <button
-                    type="button" onClick={() => setFarmerId(f.id)}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-border text-left hover:bg-accent"
-                  >
-                    <span className="font-semibold">{f.fullName}</span>
-                    <span className="num font-mono text-sm text-muted-foreground">{f.phone ?? "no phone"}</span>
-                  </button>
+          {open && (
+            // The list lies in the page under the field, not in a floating box, and scrolls in itself.
+            // On a phone it shows three and a half rows: the half row says there is more. On a tablet it takes
+            // the room the panel has, and never less than a row and a half. When it is brought into view it
+            // stops clear of the top chip and the dock.
+            <ul
+              ref={settle} id="farmer-list" role="listbox" aria-label="Farmers found"
+              className="relative flex min-h-0 w-full scroll-mb-[var(--dock-space)] scroll-mt-[var(--top-space)] flex-col overflow-y-auto border-t border-border min-h-[4.5rem] max-[639px]:max-h-[10.5rem] max-[639px]:shrink-0"
+            >
+              {list.map((f, i) => (
+                // The row itself is the option: a button inside an option is not allowed.
+                <li
+                  key={f.id} id={optId(f.id)} role="option" aria-selected={i === act}
+                  // The press must not take the focus out of the field, or the phone keyboard would close.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(f.id)}
+                  // Set in as far as the words typed in the field, so the names line up under them and the mark
+                  // around a row, and the list's scroll bar, never touch a letter.
+                  className="min-tap flex w-full shrink-0 cursor-pointer items-center justify-between gap-3 border-b border-border px-3 text-left hover:bg-accent"
+                >
+                  <span className="font-semibold">{f.fullName}</span>
+                  <span className="num font-mono text-sm text-muted-foreground">{f.phone ?? "no phone"}</span>
                 </li>
               ))}
             </ul>
           )}
           <div role="status" className="flex w-full flex-col items-start gap-2">
-            {query.trim().length >= 2 && matches?.length === 0 && (
+            {/* Said to a screen reader when the list changes. Shown to everyone only when the list was cut short. */}
+            {open && (
+              <p className={found.total > list.length ? "text-sm text-muted-foreground" : "sr-only"}>
+                {found.total > list.length
+                  ? fill(t("buy.found.more"), { total: found.total, n: list.length })
+                  : list.length === 1 ? t("buy.found.one") : fill(t("buy.found.many"), { n: list.length })}
+              </p>
+            )}
+            {everyone && found.ready && found.total === 0 && (
               <>
                 <p className="text-muted-foreground">No farmer with that name or number on this phone.</p>
                 <Link
@@ -294,7 +376,14 @@ export default function IntakePage() {
             <Label>Step 2 of 2. Who</Label>
             <h1 className="text-[28px] leading-[1.05] sm:text-[34px]">{farmer?.fullName}</h1>
           </div>
-          <Button variant="ghost" type="button" className="underline underline-offset-4" onClick={() => setFarmerId(null)}>Change</Button>
+          {/* Back to the farmer field. What is typed stays. The photo does not: its field comes back empty,
+              and a photo that cannot be seen must not be saved. */}
+          <Button
+            variant="ghost" type="button" className="underline underline-offset-4"
+            onClick={() => { setFarmerId(null); setPhoto(null); setActive(-1); setShut(false); }}
+          >
+            Change
+          </Button>
         </div>
         <div className="flex w-full items-end gap-3">
           <div className="min-w-0 flex-1">

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
 import { Label, StateTag } from "@/components/hub";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { AccuracyBar, PlotCapture, type CapturedPlot } from "@/components/plot-capture";
 import { Button, Chips, ErrorList, Field, Input, Select } from "@/components/ui";
 import { saveManyAndQueue } from "@/lib/db";
@@ -54,8 +55,22 @@ export default function NewFarmerPage() {
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [plotErrors, setPlotErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // The phone could not store the record. Said beside the save action, and it stays until the next try.
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // A boundary is being walked, or a point is being read. Saving or leaving now would throw it away.
+  const [capturing, setCapturing] = useState(false);
   // A ref, not state: a second press in the same frame must see the lock before React re-renders.
   const saving = useRef(false);
+
+  // Anything the agent typed, chose or walked is work that leaving would lose. The chips that start with a
+  // choice (language, how consent was given, coffee) do not count on their own. While it saves, and after
+  // a save that worked, nothing is asked: the screen is leaving by itself. Nothing is asked either when the
+  // farmer said no: without consent there is nothing here that could be saved.
+  const dirty = !busy && answer !== "no" && (
+    capturing || !!captured || answer !== null || tenure !== "" || labour
+    || [name, phone, maaif, plotName, declaredHa].some((v) => v.trim() !== "")
+  );
+  useLeaveGuard(dirty, t("leave.farmer.title"), t("leave.farmer.body"));
 
   const refused = answer === "no";
   // A single point carries no area, so the agent types it. This only decides which field to mark and focus.
@@ -91,9 +106,12 @@ export default function NewFarmerPage() {
       ? checkPlot(captured.geom, captured.method === "single_point" ? Number(declaredHa) || null : null, captured.accuracyM)
       : null;
     const first = FIELD_ORDER.find((k) => detailErrors[k]);
-    if (first || (check && !check.ok)) {
+    setSaveError(null);
+    // Enter in any field sends the form. In the middle of a walk that would save the farmer with no plot
+    // and leave the screen, and the walked boundary would be gone. So the save waits for the capture.
+    if (first || capturing || (check && !check.ok)) {
       setErrors(detailErrors);
-      setPlotErrors(check && !check.ok ? check.errors : []);
+      setPlotErrors(check && !check.ok ? check.errors : capturing ? [t("register.capturing")] : []);
       // Put the agent on the first thing that needs fixing, not back at the top.
       focusField(first ?? (areaWrong ? "ha" : "plot-errors"));
       return;
@@ -123,10 +141,14 @@ export default function NewFarmerPage() {
     setBusy(true);
     try {
       await saveManyAndQueue(items);
-    } catch (e) {
+    } catch {
+      // Nothing was stored. Everything typed is still on the screen, so the agent can try again.
       saving.current = false;
       setBusy(false);
-      throw e;
+      setSaveError(t("register.saveFailed"));
+      // Enter in a field near the top sends the form too, and the message is at the foot. Bring it into view.
+      requestAnimationFrame(() => document.getElementById("save-error")?.scrollIntoView({ block: "nearest" }));
+      return;
     }
     void syncNow();
     router.replace("/farmers");
@@ -259,7 +281,11 @@ export default function NewFarmerPage() {
 
           <div className="flex min-w-0 flex-col gap-3">
             {!captured ? (
-              <PlotCapture onCaptured={(p) => { setCaptured(p); setPlotErrors([]); }} />
+              <PlotCapture
+                onCaptured={(p) => { setCaptured(p); setCapturing(false); setPlotErrors([]); }}
+                // The only plot message shown beside a capture is "finish it first". It goes when the capture starts or stops.
+                onActive={(on) => { setCapturing(on); setPlotErrors([]); }}
+              />
             ) : (
               <>
                 <div className="flex w-full items-center gap-4">
@@ -304,6 +330,9 @@ export default function NewFarmerPage() {
           <p className="panel panel-refused m-4 mb-0 !flex-none !p-3 font-medium sm:m-7 sm:mb-0">
             {errorCount === 1 ? "Not saved. 1 thing needs fixing. It is marked." : `Not saved. ${errorCount} things need fixing. They are marked.`}
           </p>
+        )}
+        {saveError && !refused && (
+          <p id="save-error" role="alert" className="panel panel-refused m-4 mb-0 !flex-none !p-3 font-medium sm:m-7 sm:mb-0">{saveError}</p>
         )}
         {captured && !refused && (
           <Button variant="ghost" type="button" busy={busy} className="mx-4 mt-4 underline underline-offset-4 sm:mx-7 sm:mt-7" onClick={() => void save(false)}>

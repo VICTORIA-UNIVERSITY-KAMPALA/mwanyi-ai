@@ -287,3 +287,12 @@ Seven checkers went over this work before it was committed: three viewed every m
 **Safe to build now, before any owner answer:** the delivery fixes; the sack at the Lot step of the record flip; the Prices photo swap; the foot circle swap; the harvest-wheel swaps; the Plants circle with the leaf rust. Everything else in section 7 changes a rule in `DESIGN.md` or an approved scene, and waits for the owner.
 
 **Two things for the owner to see.** `harvesting-1` shows under-ripe, orange-yellow cherry being stripped, which may not be the picking message a traceability product wants. An ant sits on a cherry in both Ugandan branch photos.
+
+## 14. What was built on 10 December 2026
+
+The pages changed on 10 December (the owner's other agent redid Story, Four hands, the harvest ring, the Rules and the Assistant), so parts of sections 6, 7 and 13 no longer describe the site. What stands now is in `frontend/DESIGN.md`, "Images", and in `frontend/photos/README.md`, "Shipping a photograph". In short:
+
+- The export script, the generated module, the `Photo` component, the service worker's photo cache, `public/_headers` and the credits page are built. `sharp` is declared.
+- All six Pinterest pictures are replaced and their files removed.
+- Shipped: the heap of cherry (first screen), the garden (harvest ring), the seedling and the Ugandan branch (Questions), the cupped hands (foot, and Farmers while empty), the Sipi hills (Prices), the cluster (Office home when nothing waits), the basket (PIN lock).
+- Not used yet: `harvesting-1`, `drying-beds-uganda`, `leaf-rust`, `two-cherries`, `jute-sack`, `cherry-twig`. Each waits for a slot the owner approves. Story and Four hands carry no photograph by the owner's decision of 10 December.

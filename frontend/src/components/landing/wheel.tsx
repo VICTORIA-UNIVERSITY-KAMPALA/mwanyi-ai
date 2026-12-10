@@ -2,10 +2,14 @@
 
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { PHOTOS } from "@/lib/photos.gen";
 import { Word } from "./motion";
 
 interface Shot {
   src: string;
+  /** Every width of a photo made by scripts/photos/export.mjs. The four older files have one width each. */
+  srcSet?: string;
   width: number;
   height: number;
   /** One plain line about what the photo shows. Only what is true of the photo. */
@@ -13,12 +17,14 @@ interface Shot {
 }
 
 // From the garden to the drying bed, in the order the season runs. No faces: the plants and the ground.
-// The four Uganda photos are free under the Unsplash licence: Kia Sheikhy (Ibanda) and starkie_pics.
+// The garden is by Kateregga1 on Wikimedia Commons (CC BY-SA 4.0, cropped to a square): coffee growing under
+// bananas in Uganda, as its source page says. The other four are free under the Unsplash licence: Kia Sheikhy
+// (Ibanda) and starkie_pics. Each line says only what its photo shows. Full credits are on /credits.
 const SHOTS: Shot[] = [
-  { src: "/images/farm-hillside.webp", width: 960, height: 1705, caption: "A coffee garden on a hillside. Its edge is walked once, and kept." },
-  { src: "/images/coffee-tree.webp", width: 1100, height: 733, caption: "Coffee trees in Ibanda, western Uganda." },
-  { src: "/images/cherry-hanging.webp", width: 1100, height: 1650, caption: "Cherry still green on the branch, weeks before the harvest." },
-  { src: "/images/cherry-cluster.webp", width: 1100, height: 698, caption: "A cluster ripening. It is picked red and weighed the same day." },
+  { src: PHOTOS.garden.src, srcSet: PHOTOS.garden.srcSet, width: PHOTOS.garden.width, height: PHOTOS.garden.height, caption: "Coffee under banana plants in a Ugandan garden. Its edge is walked once, and kept." },
+  { src: "/images/coffee-tree.webp", width: 1100, height: 733, caption: "Coffee trees in Ibanda, Uganda." },
+  { src: "/images/cherry-hanging.webp", width: 1100, height: 1650, caption: "Cherry still green on the branch." },
+  { src: "/images/cherry-cluster.webp", width: 1100, height: 698, caption: "A green cluster. Cherry is picked red and weighed the same day." },
   { src: "/images/drying-beds.webp", width: 1100, height: 663, caption: "Cherry drying in the Ugandan sun before it goes to the mill." },
 ];
 
@@ -74,7 +80,10 @@ export function Harvest() {
               </motion.p>
             </AnimatePresence>
           </div>
-          <p className="lp-wheel-credit">Photos of Ibanda and the drying beds: Kia Sheikhy and starkie_pics, on Unsplash.</p>
+          <p className="lp-wheel-credit">
+            Photos: Kateregga1, CC BY-SA 4.0, Wikimedia Commons, cropped. Kia Sheikhy and starkie_pics, Unsplash.{" "}
+            <Link href="/credits" className="underline underline-offset-2">All photo credits</Link>
+          </p>
         </div>
 
         {/* The ring. Decoration only: the list below says the same to everyone. */}
@@ -88,7 +97,7 @@ export function Harvest() {
               transition={{ duration: 0.36, ease: [0.2, 0.7, 0.1, 1] }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-              <img src={shot.src} alt="" width={shot.width} height={shot.height} decoding="async" />
+              <img src={shot.src} srcSet={shot.srcSet} sizes="(min-width: 960px) 28vw, 56vw" alt="" width={shot.width} height={shot.height} decoding="async" />
             </motion.span>
           </AnimatePresence>
           {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={shown} />)}
@@ -113,7 +122,7 @@ function Spoke({ shot, i, turn }: { shot: Shot; i: number; turn: MotionValue<num
     <motion.span className="lp-wheel-spoke" style={{ rotate: angle }}>
       <motion.span className="lp-wheel-dot" style={{ rotate: upright, opacity }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-        <img src={shot.src} alt="" width={shot.width} height={shot.height} loading="lazy" decoding="async" />
+        <img src={shot.src} srcSet={shot.srcSet} sizes="(min-width: 960px) 9vw, 17vw" alt="" width={shot.width} height={shot.height} loading="lazy" decoding="async" />
       </motion.span>
     </motion.span>
   );

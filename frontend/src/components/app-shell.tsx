@@ -1,19 +1,22 @@
 "use client";
 
-import { Logo } from "@/components/logo";
+import { Logo, Mark } from "@/components/logo";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import clsx from "clsx";
 import { db, requestPersistence } from "@/lib/db";
+import { dialSelected, dialSlots, dialTurn, dialWraps } from "@/lib/dial";
 import { t, type StringKey } from "@/lib/i18n";
 import { checkPin, clearSession, getStoredSession, hasPin, hubFor, isExpired, isLocked, shellNavFor, type NavItem } from "@/lib/session";
 import { isRejected, startAutoSync, syncNow } from "@/lib/sync";
 import type { Session } from "@/lib/types";
 import { Spinner } from "./feedback";
 import { Label, StateGlyph, type State } from "./hub";
+import { askToLeave, guardLinks, LeaveDialog } from "./leave-guard";
 import { note, PassingNote, useServerNotes } from "./notes";
+import { Photo } from "./photo";
 import { lastSyncAt } from "./states";
 import { handover, SplashVeil } from "./splash";
 import { Button, Input } from "./ui";
@@ -244,6 +247,9 @@ function PinGate({ session, onUnlock }: { session: Session; onUnlock: () => void
           else { setBad(true); setPin(""); }
         }}
       >
+        {/* Dry coffee in a woven basket, cut to a circle: the lock is the one app screen with open ground on every
+            window. Decoration, so its alt is empty. Left out on a short window, where the keyboard needs the room. */}
+        <Photo id="basket" alt="" sizes="112px" className="empty-photo lock-photo" />
         <Label>{session.fullName}. {session.orgName}</Label>
         <h1 className="text-[44px] leading-none">Enter your PIN</h1>
         <Input
@@ -281,6 +287,8 @@ function Menu({
   }, [open]);
 
   const close = () => { setAsking(false); onClose(); };
+  // Signing out swaps the screen too, so a half-filled form asks first (components/leave-guard.tsx).
+  const signOut = () => { if (!askToLeave(clearSession)) clearSession(); };
   const linkCls = "flex min-h-12 items-center border-b border-current/25 font-medium no-underline hover:underline hover:underline-offset-4";
 
   return (
@@ -304,7 +312,7 @@ function Menu({
             >
               Stay signed in
             </button>
-            <button className="min-h-12 px-2 underline underline-offset-4 hover:no-underline" onClick={() => clearSession()}>
+            <button className="min-h-12 px-2 underline underline-offset-4 hover:no-underline" onClick={signOut}>
               Sign out anyway
             </button>
           </div>
@@ -333,7 +341,7 @@ function Menu({
             </button>
             <button
               className={clsx(linkCls, "text-left")}
-              onClick={() => { if (held > 0) setAsking(true); else clearSession(); }}
+              onClick={() => { if (held > 0) setAsking(true); else signOut(); }}
             >
               Sign out
             </button>
@@ -342,6 +350,156 @@ function Menu({
         </div>
       )}
     </dialog>
+  );
+}
+
+type DialItem = { key: string; href: string; label: string | null };
+const HOME = "home";
+
+/**
+ * Where the dial stood last: which ring, which item in the middle, and where the centre of each item was,
+ * in the frame's own px. Kept outside React because Prices draws its own shell (app/market-board/page.tsx):
+ * going there or back makes a new dock, and it must still turn from where the old one stood. `focus` is
+ * the dock link that held the focus when the dial last changed or left the page, for the same reason.
+ */
+let lastDial: { ring: string; key: string; at: Map<string, number>; focus: string | null } | null = null;
+
+/**
+ * The centre of each dock item, by key. Read from offsetLeft: see the note on zoom in Dock.
+ * Null while the frame has no scale: useFitScale sets it just after the first draw, takes it away when a
+ * shell leaves, and in development React takes it away and sets it again. Places read in such a moment
+ * would be those of an unscaled frame, and the next turn would start from the wrong spots.
+ */
+function dialCentres(nav: HTMLElement): Map<string, number> | null {
+  if (!document.documentElement.style.getPropertyValue("--fit")) return null;
+  const at = new Map<string, number>();
+  nav.querySelectorAll<HTMLElement>("[data-dial]").forEach((el) => at.set(el.dataset.dial ?? "", el.offsetLeft + el.offsetWidth / 2));
+  return at;
+}
+
+/** A time token as milliseconds. The build may hand 260ms back as .26s, so the unit is read, not assumed. */
+function cssMs(time: string): number {
+  const n = parseFloat(time);
+  return /ms\s*$/.test(time) ? n : n * 1000;
+}
+
+/**
+ * The dock is a dial (owner, 10 Dec 2026): the page you are on sits in the middle as the filled pill, and the
+ * others keep their order around it. Home in the middle is the lockup. Out of the middle it is the plant alone.
+ *
+ * The links never change place in the document, only on screen (CSS order). So the pressed link keeps the
+ * focus through the turn. Tab and a screen reader follow the order on the screen where the browser knows
+ * reading-flow (Chromium). Elsewhere they follow the document: the ring, from its start. reading-flow is
+ * set on the nav itself, not in globals.css: the CSS build drops a property it does not know.
+ *
+ * The turn is done by hand, first place to last place, with the browser's own animation call. The roadmap
+ * named Motion's layout animation, and it is not used here on purpose: the signed-in frame is scaled with CSS
+ * zoom (.fit), Motion measures with getBoundingClientRect, which zoom scales, and then moves in the frame's
+ * own px, which zoom does not. Every item would start too far out by the factor --fit (about half as far
+ * again on a tablet). offsetLeft and a transform are both in the frame's own px, so they agree at any zoom.
+ */
+function Dock({ items, selected, current }: { items: DialItem[]; selected: number; current: boolean }) {
+  const nav = useRef<HTMLElement>(null);
+  const slots = dialSlots(items.length, selected);
+  const key = items[selected].key;
+  const ring = items.map((it) => it.key).join(" ");
+
+  useLayoutEffect(() => {
+    const node = nav.current;
+    if (!node) return;
+    const from = lastDial;
+    // Without a reading, the places of the same dial still hold. On a cold open there are none yet, and
+    // the observer below fills them in once the frame has its scale.
+    const at = dialCentres(node) ?? (from && from.ring === ring && from.key === key ? from.at : new Map<string, number>());
+    lastDial = { ring, key, at, focus: null };
+    // Remember a pressed dock link when this dial changes or leaves the page.
+    const leave = () => {
+      const held = document.activeElement;
+      if (lastDial) lastDial.focus = held instanceof HTMLElement && node.contains(held) ? held.dataset.dial ?? null : null;
+    };
+    // Nothing to turn from on a cold open, or when another role has signed in.
+    if (!from || from.ring !== ring) return leave;
+    // Going to Prices or back makes a new dock, and the link that was pressed went with the old one. Its twin
+    // here takes the focus back, unless the new page has already put the focus somewhere of its own.
+    if (from.focus && document.activeElement === document.body) {
+      node.querySelector<HTMLElement>(`[data-dial="${from.focus}"]`)?.focus({ preventScroll: true });
+    }
+    if (from.key === key) return leave;
+    // With less motion asked for, the dial has simply changed.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return leave;
+    const keys = ring.split(" ");
+    const was = keys.indexOf(from.key), now = keys.indexOf(key);
+    const css = getComputedStyle(node);
+    const duration = cssMs(css.getPropertyValue("--t-spring"));
+    const easing = css.getPropertyValue("--ease-spring").trim();
+    if (!duration || !easing) return leave;
+    const turn = dialTurn(keys.length, was, now);
+    const wraps = dialWraps(keys.length, was, now);
+    node.querySelectorAll<HTMLElement>("[data-dial]").forEach((el) => {
+      const i = keys.indexOf(el.dataset.dial ?? "");
+      const a = from.at.get(keys[i]), b = at.get(keys[i]);
+      if (i < 0 || a === undefined || b === undefined) return;
+      // A second press during a turn starts the new turn from the places in the layout.
+      el.getAnimations().forEach((x) => { if (x.id === "dial") x.cancel(); });
+      // transform, because the press rules in globals.css already use scale and translate.
+      el.animate(
+        wraps[i]
+          // An item that leaves one end comes in at the other, from behind the dock's edge. It does not cross the dock.
+          ? [{ transform: `translateX(${Math.sign(turn) * el.offsetWidth}px)`, opacity: 0 }, { transform: "none", opacity: 1 }]
+          : [{ transform: `translateX(${a - b}px)` }, { transform: "none" }],
+        { duration, easing, id: "dial" },
+      );
+    });
+    return leave;
+  }, [ring, key]);
+
+  // The places move without a turn too: the window is resized, the frame gets its scale, the font arrives.
+  // Keep the remembered places true, so the next turn starts where the items are.
+  useEffect(() => {
+    const node = nav.current;
+    if (!node) return;
+    const seen = new ResizeObserver(() => {
+      // A dock that has left the page (Prices has its own shell) must not overwrite the places of the new one.
+      if (!lastDial || !node.isConnected) return;
+      const at = dialCentres(node);
+      if (at) lastDial.at = at;
+    });
+    seen.observe(node);
+    node.querySelectorAll("[data-dial]").forEach((el) => seen.observe(el));
+    return () => seen.disconnect();
+  }, []);
+
+  return (
+    <nav
+      ref={nav} aria-label="Main" style={{ readingFlow: "flex-visual" } as CSSProperties}
+      className="pointer-events-auto dark dock flex w-full max-w-[560px] items-center gap-1.5 overflow-clip rounded-full bg-background px-2 py-2 text-sm font-medium text-foreground sm:gap-5 sm:px-5 sm:text-[15px]"
+    >
+      {items.map((it, i) => {
+        const on = i === selected;
+        const home = it.key === HOME;
+        return (
+          <Link
+            key={it.key} href={it.href} style={{ order: slots[i] }}
+            data-dial={it.key} data-on={on ? "" : undefined}
+            data-end={slots[i] === 0 ? "start" : slots[i] === items.length - 1 ? "end" : undefined}
+            aria-label={home ? "Mwanyi Ai, home" : undefined}
+            aria-current={on && current ? "page" : undefined}
+            className={clsx(
+              "dock-item inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full no-underline",
+              on ? "bg-foreground font-bold text-background" : "hover:underline hover:underline-offset-8",
+              on && (home ? "pl-2.5 pr-3.5 sm:pl-3.5 sm:pr-5" : "px-3.5 sm:px-5"),
+            )}
+          >
+            {!home ? it.label : on ? (
+              <>
+                <span className="sm:hidden"><Logo size={16} /></span>
+                <span className="hidden sm:inline-flex"><Logo size={20} /></span>
+              </>
+            ) : <Mark size={24} />}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -388,23 +546,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!unlocked && (isLocked() || isExpired(session))) return <>{veil}<PinGate session={session} onUnlock={() => setUnlocked(true)} /></>;
 
   const { left, right, more } = shellNavFor(session.role);
-  const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const navLink = (n: NavItem) => (
-    <Link
-      key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}
-      className={clsx(
-        "inline-flex min-h-12 min-w-11 items-center justify-center whitespace-nowrap no-underline hover:underline hover:underline-offset-8",
-        current(n.href) && "font-bold underline decoration-proven decoration-2 underline-offset-8",
-      )}
-    >
-      {t(`nav.${n.key}` as StringKey)}
-    </Link>
-  );
+  // The ring of the dial, in the order it has in the document: two links, home, two links.
+  const link = (n: NavItem): DialItem => ({ key: n.key, href: n.href, label: t(`nav.${n.key}` as StringKey) });
+  const ring: DialItem[] = [...left.map(link), { key: HOME, href: hubFor(session.role), label: null }, ...right.map(link)];
+  const dial = dialSelected(ring.map((r) => r.href), left.length, pathname);
 
   return (
     <>
     {veil}
-    <div className="arrive fit relative flex h-dvh min-h-0 flex-none flex-col overflow-hidden">
+    {/* guardLinks: every link inside the frame (dock, sheet, page) asks before it leaves a half-filled form.
+        A link needs nothing of its own for this. See components/leave-guard.tsx. */}
+    <div className="arrive fit relative flex h-dvh min-h-0 flex-none flex-col overflow-hidden" onClickCapture={guardLinks}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">
         Skip to the page
       </a>
@@ -418,31 +570,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto outline-none">{children}</main>
 
       {/*
-        The dock: navigation sits at the bottom centre, under the thumb. Two links on each side of the name,
-        which leads home. It floats over the page instead of taking a whole row: the page runs to the bottom
-        of the window and keeps --dock-space clear at its end, so nothing is ever hidden behind the dock.
-        It is an espresso pill in both modes.
+        The dock: navigation sits at the bottom centre, under the thumb. It is a dial of five places: two
+        links, home, two links, and the page you are on sits in the middle (see Dock above). A page that is
+        not in the dock leaves home in the middle. It floats over the page instead of taking a whole row: the
+        page runs to the bottom of the window and keeps --dock-space clear at its end, so nothing is ever
+        hidden behind the dock. It is an espresso pill in both modes. On a phone it keeps 8 px from the sides
+        of the window, not 12: home with two long words beside it needs that room for every place to stay a
+        finger wide.
       */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-3 sm:pb-4">
-        <div className="pointer-events-auto dark dock grid w-full max-w-[560px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-background px-2 py-2 text-sm font-medium text-foreground sm:gap-5 sm:px-5 sm:text-[15px]">
-          <nav aria-label="Main, first half" className="flex min-w-0 items-center justify-around gap-2">
-            {left.map(navLink)}
-          </nav>
-          <Link
-            href={hubFor(session.role)} aria-label="Mwanyi AI, home"
-            aria-current={current(hubFor(session.role)) ? "page" : undefined}
-            className="inline-flex h-12 items-center rounded-full bg-foreground pl-2.5 pr-3.5 text-background no-underline [--proven:#17695c] sm:h-12 sm:pl-3.5 sm:pr-5"
-          >
-            <span className="sm:hidden"><Logo size={16} /></span>
-            <span className="hidden sm:inline-flex"><Logo size={20} /></span>
-          </Link>
-          <nav aria-label="Main, second half" className="flex min-w-0 items-center justify-around gap-2">
-            {right.map(navLink)}
-          </nav>
-        </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:pb-4">
+        <Dock items={ring} selected={dial.index} current={dial.current} />
       </div>
 
       <Menu open={menu} onClose={() => setMenu(false)} session={session} more={more} sync={sync} notes={notes} />
+      {/* After the menu, so the question lies over it when both are open. */}
+      <LeaveDialog />
     </div>
     </>
   );
