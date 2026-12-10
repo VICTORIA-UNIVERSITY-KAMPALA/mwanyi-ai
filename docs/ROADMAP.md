@@ -179,7 +179,7 @@ study of the sites in `docs/design_base.md`, plus a new navigation idea. Branch:
 Rules still hold: frontend/DESIGN.md (colour only states facts, nothing glows or loops, verdigris = proven),
 plain `<img>`, no em dashes or emoji in copy, commit only when asked.
 
-### Done (committed with this note, not yet checked in the browser)
+### Done (steps 1 to 6 committed with this note and not yet checked in the browser; step 7 checked)
 1. **Spring press.** `globals.css` "Every press is answered": buttons, `[role=button]`, summary and dock links squeeze
    to `scale: 0.97` and spring back (`--ease-spring`, `--t-spring` in `app/tokens.css`). Text links still sink 1 px.
 2. **Grow from what was pressed.** `src/lib/grow.ts` (View Transitions, falls back to an instant change).
@@ -197,10 +197,15 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
    Not sent / No plot / EU ready with counts. Lots: All / Open / Closed / Shipped with counts, and a mono details
    line under each lot code. Vague buttons renamed ("Remove this photo", "Stop walking, keep nothing",
    "Load the lots again", "Close the menu" ...). Typecheck passes.
+7. **Place and time in the top chip** (done in a second commit, checked in the browser at 375 and desktop).
+   `TopChip` in `components/app-shell.tsx` now ends with a thin divider, then `session.orgName` (hidden below
+   768 px, truncated at 10rem) and the local time as `<time>` using the existing `CLOCK` formatter (24 h,
+   en-UG). `useMinute()` in the same file re-renders on each minute boundary, not every second. No dot between
+   name and time: space and the divider separate them. The aria-label now also reads the centre and time.
+   Tip for browser checks: seed `mwanyi.session` with a real role (`buying_agent`, not an invented one, or
+   `shellNavFor` throws) and set `mwanyi.unlockedAt` to `Date.now()` to skip the PIN screen.
 
 ### Still to do, in this order
-7. **Place and time in the top chip** (`components/app-shell.tsx`, `TopChip`): e.g. "Masaka · 09:12" style but
-   without a middle dot (the anti-slop list bans dots between words); use the org or centre name and local time.
 8. **Farmer combobox on Buy** (Headless UI Combobox pattern, or extend the existing search list in intake) and a
    receipt-printer feel on the receipt panel beyond step 4 if needed (Kokonut UI "Receipt Printer" as reference,
    restyled to tokens).

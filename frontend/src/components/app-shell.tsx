@@ -98,12 +98,31 @@ function initials(name: string) {
  * The one chip at the top right: the person's initials, the sync state on them as a dot, and the state in a word.
  * A count shows when the server has left notes to read. It opens the sheet with sync, notes and the person.
  */
+/** Local time, ticking on the minute. Read once per minute, not every second: the chip states a fact, it does not count. */
+function useMinute() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const d = new Date();
+      setNow(d);
+      id = setTimeout(tick, 60_000 - (d.getSeconds() * 1000 + d.getMilliseconds()));
+    };
+    id = setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return now;
+}
+
 function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: SyncState; notes: number; onOpen: () => void }) {
+  const now = useMinute();
+  const time = CLOCK.format(now);
   return (
     <button
       className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 gap-2.5 pl-1.5 text-[13px] font-medium hover:bg-foreground/5"
       aria-haspopup="dialog"
-      aria-label={`Menu, ${session.fullName}. ${sync.long}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
+      aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${sync.long}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
       onClick={onOpen}
     >
       <span aria-hidden="true" className="relative grid size-8 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[11px] text-background">
@@ -114,6 +133,11 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
       </span>
       <span aria-hidden="true" className={clsx("num truncate", SYNC_TEXT[sync.state])}>{sync.short}</span>
       <span aria-hidden="true" className="hidden truncate text-muted-foreground lg:inline">{session.fullName}</span>
+      {/* Where and when: the centre's name and the local time, set apart by space and weight, never a dot. */}
+      <span aria-hidden="true" className="flex min-w-0 shrink-0 items-baseline gap-2 border-l border-foreground/10 pl-2.5">
+        <span className="hidden max-w-[10rem] truncate text-muted-foreground md:inline">{session.orgName}</span>
+        <time dateTime={now.toISOString()} className="num tabular-nums">{time}</time>
+      </span>
       {notes > 0 && (
         <span aria-hidden="true" className="num grid h-6 min-w-6 shrink-0 place-items-center rounded-full border border-dashed border-waiting px-1.5 text-[12px] text-waiting">
           {notes}
