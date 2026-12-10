@@ -441,10 +441,17 @@ p {
     color: var(--primary-foreground);
     --muted-foreground: #c4b29c;
     --ring: #5fc2ae;
+    /* The pop-up is espresso in light mode, so its state words take the dark-mode colours. */
+    --proven: #5fc2ae;
+    --waiting: #e0b550;
+    --refused: #f08a6e;
   }
   .dark .pop {
     --muted-foreground: #6b5a4b;
     --ring: #17695c;
+    --proven: #17695c;
+    --waiting: #7a5a0e;
+    --refused: #a8361f;
   }
   .pop::backdrop {
     background: color-mix(in srgb, var(--background) 70%, transparent);
@@ -625,15 +632,20 @@ p {
   padding-top: var(--top-space, 0px);
   padding-bottom: calc(16px + var(--dock-space, 0px));
 }
-/* A sync warning stands below the two chips, in the room they keep clear. The screen under it then keeps
-   only a small gap at its top, since the warning already holds the chips' room. */
-.fit > .sync-warn {
-  margin-top: var(--top-space);
+/* A passing note drops from under the top chip, stays four seconds and goes. See components/notes.tsx. */
+.passing-note {
+  top: calc(var(--top-space) - 4px);
 }
-.fit:has(> .sync-warn) > .shell-main {
-  --top-space: 12px;
+.passing-note-card {
+  animation: note-drop var(--t-arrive, 240ms) var(--ease) both;
 }
-/* The two chips at the top: small, solid, in the corners. The ground runs to the top of the window under them. */
+@keyframes note-drop {
+  from { opacity: 0; translate: 0 -8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passing-note-card { animation: none; }
+}
+/* The chip at the top: small, solid, in the top-right corner. The ground runs to the top of the window under them. */
 .top-chip {
   display: inline-flex;
   /* 48 so it stays above 44 after the frame is scaled down to fit a small phone. */

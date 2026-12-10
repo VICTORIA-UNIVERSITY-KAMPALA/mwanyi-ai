@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { handover, Splash } from "@/components/splash";
-import { getSession, homeFor } from "@/lib/session";
+import { homeFor, usableSession } from "@/lib/session";
 
 // A person who is signed in on this phone opens the app at "/", and must land on their home
 // screen, not on the public page. The session lives in the browser, so the server cannot know.
@@ -28,13 +28,14 @@ function showPage() {
 export function HomeGate() {
   const router = useRouter();
   useEffect(() => {
-    const session = getSession();
+    // The same test the shell uses, so "/" never sends someone to a screen that sends them back.
+    const session = usableSession();
     if (session) {
       // Tell the next screen a splash is already showing, so it carries the same one on and fades it out.
       handover.at = performance.now();
       router.replace(homeFor(session.role));
     } else {
-      // No session, or one that has run out: show the public page after all.
+      // Nobody is signed in on this phone: show the public page after all.
       showPage();
     }
   }, [router]);

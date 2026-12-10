@@ -1,5 +1,6 @@
 "use client";
 
+import { note } from "@/components/notes";
 import clsx from "clsx";
 import Link from "next/link";
 import { useCallback, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
@@ -177,7 +178,7 @@ export default function AdminPage() {
     try {
       await api(`/v1/admin/users/${u.id}`, { method: "PATCH", json: { is_active: active } });
       await load();
-      setNotice(active ? `${u.full_name} can sign in again.` : `${u.full_name} can no longer sign in.`);
+      note(active ? `${u.full_name} can sign in again.` : `${u.full_name} can no longer sign in.`);
     } catch (e) { setError(errText(e)); setOffline(isOffline(e)); }
   }
 
@@ -206,7 +207,7 @@ export default function AdminPage() {
       setName(""); setPhone("");
       void load();
       // Back to the list, where the new person appears.
-      setView("people"); setNotice(`${added} added.`); focusTitle();
+      setView("people"); note(`${added} added.`); focusTitle();
     } catch (err) {
       // A lost connection is not a refusal, so nothing shakes.
       if (isOffline(err)) setInviteCut(true);
@@ -237,7 +238,7 @@ export default function AdminPage() {
     setSaving("price");
     try {
       await api("/v1/admin/price-board", { method: "POST", json: { coffee_type: type, price_min_ugx_per_kg: lo, price_max_ugx_per_kg: hi, source: source.trim() || "MAAIF" } });
-      setNotice("Published for today."); setMin(""); setMax("");
+      note("Published for today."); setMin(""); setMax("");
     } catch (err) {
       if (isOffline(err)) setPriceCut(true);
       else { setPriceFail(errText(err)); shake(actionPanel.current); }

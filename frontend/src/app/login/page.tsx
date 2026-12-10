@@ -6,10 +6,10 @@ import { CoffeeBranch } from "@/components/illustrations";
 import { Logo } from "@/components/logo";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { api, ApiError } from "@/lib/api";
 import { normalizeUgPhone } from "@/lib/phone";
-import { homeFor, setPin, setSession } from "@/lib/session";
+import { homeFor, setPin, setSession, usableSession } from "@/lib/session";
 import type { Session } from "@/lib/types";
 
 type Step = "phone" | "code" | "pin";
@@ -33,6 +33,12 @@ function demoSession(): Session {
 
 export default function LoginPage() {
   const router = useRouter();
+  // Someone already signed in on this phone, who opens the sign-in page from a link or the back button,
+  // goes straight to their home screen. Sign-in is only for someone who is not signed in.
+  useEffect(() => {
+    const stored = usableSession();
+    if (stored) router.replace(homeFor(stored.role));
+  }, [router]);
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
