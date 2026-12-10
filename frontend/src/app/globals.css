@@ -1124,3 +1124,76 @@ p {
     min-height: 44px;
   }
 }
+
+/* ---- The dock: icons that open into their names. ----
+   Every page is an icon. Pointing at one, or reaching it with the keyboard, opens its name beside it,
+   so the person reads where it goes before pressing. The page they are on keeps its name open, which is
+   also how a touch screen (no pointing) shows where you are. The centre is Home, a filled pill. */
+.dock-item {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.dock-label {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 220ms var(--ease-out, ease-out), opacity 160ms ease-out, margin 220ms ease-out;
+}
+.dock-label > span {
+  min-width: 0;
+  overflow: hidden;
+}
+.dock-item[aria-current="page"] .dock-label,
+.dock-item:focus-visible .dock-label {
+  grid-template-columns: 1fr;
+  margin-left: 6px;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .dock-item:hover .dock-label {
+    grid-template-columns: 1fr;
+    margin-left: 6px;
+    opacity: 1;
+  }
+}
+.dock-item[aria-current="page"]:not(.dock-home) {
+  color: var(--proven);
+}
+.dock-home {
+  min-height: 44px;
+  background-color: var(--foreground);
+  color: var(--background);
+  padding: 0 14px;
+}
+@media (min-width: 640px) {
+  .dock-home {
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-label {
+    transition: none;
+  }
+}
+@media (max-width: 639.98px) {
+  .dock-item {
+    padding: 0 8px;
+  }
+  .dock-home {
+    padding: 0 12px;
+  }
+}
+.dock-item {
+  flex-shrink: 0;
+}
+@media (max-width: 639.98px) {
+  .dock-item {
+    padding: 0 6px;
+  }
+}

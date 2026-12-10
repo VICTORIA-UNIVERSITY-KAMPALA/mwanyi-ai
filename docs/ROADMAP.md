@@ -211,7 +211,14 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
    restyled to tokens).
 9. **Keep input on error, warn before leaving** half-filled Buy and Register forms (`beforeunload` when dirty,
    plus a confirm on in-app navigation away). Errors already keep values on Buy; check Register.
-10. **Navigation centres the selected page (owner's idea).** The dock (`app-shell.tsx`, bottom) holds 5 items:
+10. **Dock is now icons (owner trial, 10 Dec 2026), read this before step 10.** Each dock link is a Lucide icon
+    (`NAV_ICON` in `app-shell.tsx`); its name opens beside it on hover or keyboard focus (`.dock-item`,
+    `.dock-label` in `globals.css`, grid 0fr to 1fr, 220 ms, off under reduced motion). The page you are on keeps
+    its name open, which is how touch phones show where you are. The centre pill is now a house icon plus
+    "Home" (was the Mwanyi Ai logo). Phones: the dock is flex, so the half holding the open name takes more
+    room; 640 px and up it is the old 3-column grid. The owner is trying this out; if they keep it, build the
+    dial below on top of these items.
+    **Navigation centres the selected page (owner's idea).** The dock (`app-shell.tsx`, bottom) holds 5 items:
     2 links, the Mwanyi Ai home pill, 2 links. Make it a dial: the selected page moves into the centre slot as
     the filled pill and the others rotate around it in a fixed cyclic order (Motion `layout` with a spring,
     `motion/react` is installed). Home sits in the centre when on home. Pages not in the dock keep home centred.

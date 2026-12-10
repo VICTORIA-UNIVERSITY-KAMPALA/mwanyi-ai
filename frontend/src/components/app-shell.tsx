@@ -1,6 +1,7 @@
 "use client";
 
 import { Logo } from "@/components/logo";
+import { CalendarCheck, ChartLine, House, MessageCircle, Package, Settings, ShoppingBasket, Users, type LucideIcon } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -120,7 +121,7 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
   const time = CLOCK.format(now);
   return (
     <button
-      className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 gap-2 pl-1 text-[12px] sm:gap-2.5 sm:pl-1.5 sm:text-[13px] font-medium hover:bg-foreground/5"
+      className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 lg:max-w-[30rem] gap-2 pl-1 text-[12px] sm:gap-2.5 sm:pl-1.5 sm:text-[13px] font-medium hover:bg-foreground/5"
       aria-haspopup="dialog"
       aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${sync.long}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
       onClick={onOpen}
@@ -146,6 +147,12 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
     </button>
   );
 }
+
+/** One icon per page in the dock. Lucide, at the dock's 20 px. */
+const NAV_ICON: Record<NavItem["key"], LucideIcon> = {
+  dashboard: CalendarCheck, intake: ShoppingBasket, lots: Package, farmers: Users,
+  planting: MessageCircle, market: ChartLine, admin: Settings,
+};
 
 const CLOCK = new Intl.DateTimeFormat("en-UG", { hour: "2-digit", minute: "2-digit", hour12: false });
 
@@ -389,17 +396,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const { left, right, more } = shellNavFor(session.role);
   const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const navLink = (n: NavItem) => (
-    <Link
-      key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}
-      className={clsx(
-        "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap no-underline hover:underline hover:underline-offset-8",
-        current(n.href) && "font-bold underline decoration-proven decoration-2 underline-offset-8",
-      )}
-    >
-      {t(`nav.${n.key}` as StringKey)}
-    </Link>
-  );
+  // Each page is an icon; pointing at it (or tabbing to it) opens its name beside it, so the person reads
+  // where it goes before pressing. The page they are on always shows its name.
+  const navLink = (n: NavItem) => {
+    const Icon = NAV_ICON[n.key];
+    return (
+      <Link
+        key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}
+        className={clsx("dock-item no-underline", current(n.href) && "font-bold")}
+      >
+        <Icon aria-hidden="true" size={20} strokeWidth={current(n.href) ? 2.25 : 1.75} />
+        <span className="dock-label"><span>{t(`nav.${n.key}` as StringKey)}</span></span>
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -423,20 +433,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         of the window and keeps --dock-space clear at its end, so nothing is ever hidden behind the dock.
         It is an espresso pill in both modes.
       */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-3 sm:pb-4">
-        <div className="pointer-events-auto dark dock grid w-full max-w-[560px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-background px-2 py-1.5 text-[13px] font-medium text-foreground sm:gap-5 sm:py-2 sm:px-5 sm:text-[15px]">
-          <nav aria-label="Main, first half" className="flex min-w-0 items-center justify-around gap-2">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:px-3 sm:pb-4">
+        <div className="pointer-events-auto dark dock flex w-full max-w-[560px] items-center sm:grid sm:grid-cols-[1fr_auto_1fr] gap-2 rounded-full bg-background px-1.5 py-1.5 text-[13px] font-medium text-foreground sm:gap-5 sm:py-2 sm:px-5 sm:text-[15px]">
+          <nav aria-label="Main, first half" className="flex flex-1 items-center justify-around gap-1 sm:gap-2">
             {left.map(navLink)}
           </nav>
           <Link
-            href={hubFor(session.role)} aria-label="Mwanyi AI, home"
+            href={hubFor(session.role)}
             aria-current={current(hubFor(session.role)) ? "page" : undefined}
-            className="inline-flex h-11 items-center rounded-full bg-foreground px-2.5 text-background no-underline [--proven:#17695c] sm:h-12 sm:pl-3.5 sm:pr-5"
+            className="dock-item dock-home no-underline"
           >
-            <span className="sm:hidden"><Logo size={11} /></span>
-            <span className="hidden sm:inline-flex"><Logo size={20} /></span>
+            <House aria-hidden="true" size={20} strokeWidth={2} />
+            <span className="dock-label"><span>Home</span></span>
           </Link>
-          <nav aria-label="Main, second half" className="flex min-w-0 items-center justify-around gap-2">
+          <nav aria-label="Main, second half" className="flex flex-1 items-center justify-around gap-1 sm:gap-2">
             {right.map(navLink)}
           </nav>
         </div>
