@@ -1020,3 +1020,240 @@ html:has(.lp-page) {
     font-size: clamp(17px, 1.5vw, 22px);
   }
 }
+
+/* ---- Four hands: a relay of four strips, each a photo of where the work happens. ---- */
+
+.lp-hands {
+  justify-content: center;
+}
+.lp-hands-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lp-hands-title {
+  font-size: min(11vw, 8vh);
+  line-height: 0.92;
+}
+.lp-hands-lede {
+  max-width: 44ch;
+  font-size: clamp(15px, 2.2vw, 19px);
+  line-height: 1.4;
+}
+/* Phones: the four one under another, a small round photo beside each, every sentence showing. */
+.lp-relay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: clamp(8px, 2vh, 20px);
+}
+.lp-relay-leg {
+  position: relative;
+}
+.lp-relay-cherry {
+  display: none;
+}
+.lp-relay-body {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-areas:
+    "photo where"
+    "photo who"
+    "what what";
+  column-gap: 14px;
+  row-gap: 4px;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding-top: 14px;
+}
+.lp-relay-photo {
+  grid-area: photo;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.lp-relay-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-relay-no {
+  display: none;
+}
+.lp-relay-where {
+  grid-area: where;
+  align-self: end;
+  font-size: 26px;
+  line-height: 0.95;
+}
+.lp-relay-who {
+  grid-area: who;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.lp-relay-what {
+  grid-area: what;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.lp-relay-leg[data-ripe] .lp-relay-where {
+  color: var(--cherry, #a8361f);
+}
+
+/* Wide windows: four strips side by side under one twig. One stands open: the office, or the one under the pointer. */
+@media (min-width: 960px) {
+  .lp-hands {
+    gap: clamp(16px, 3vh, 32px);
+  }
+  .lp-hands-top {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 5vw;
+  }
+  .lp-hands-title {
+    font-size: min(6vw, 11vh);
+  }
+  .lp-relay {
+    flex-direction: row;
+    gap: clamp(10px, 1.2vw, 18px);
+    height: min(60vh, 560px);
+    margin-top: 0;
+    padding-top: 22px;
+  }
+  /* the twig all four hang from */
+  .lp-relay::before {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    content: "";
+    background-color: currentColor;
+    opacity: 0.6;
+  }
+  .lp-relay-leg {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    transition: flex-grow var(--t-move, 360ms) var(--ease);
+  }
+  .lp-relay-leg[data-ripe],
+  .lp-relay:hover .lp-relay-leg:hover,
+  .lp-relay-leg:focus-within {
+    flex-grow: 2.6;
+  }
+  .lp-relay:hover .lp-relay-leg[data-ripe]:not(:hover) {
+    flex-grow: 1;
+  }
+  .lp-relay-cherry {
+    position: absolute;
+    top: -22px;
+    left: 18px;
+    display: block;
+    width: 13px;
+    height: 13px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background-color: var(--background);
+  }
+  .lp-relay-leg[data-ripe] .lp-relay-cherry {
+    border-color: var(--cherry, #a8361f);
+    background-color: var(--cherry, #a8361f);
+  }
+  .lp-relay-body {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 0;
+    padding-top: 0;
+  }
+  .lp-relay-photo {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex: 1;
+    border-radius: 12px;
+  }
+  .lp-relay-photo img {
+    filter: saturate(0.85);
+    transition: filter var(--t-move, 360ms) var(--ease);
+  }
+  .lp-relay-leg:not([data-ripe]) .lp-relay-photo img {
+    filter: saturate(0.35) brightness(0.95);
+  }
+  .lp-relay:hover .lp-relay-leg[data-ripe]:not(:hover) .lp-relay-photo img {
+    filter: saturate(0.35) brightness(0.95);
+  }
+  .lp-relay:hover .lp-relay-leg:hover .lp-relay-photo img {
+    filter: saturate(0.85);
+  }
+  /* the number sits on the photo's corner, in a cream disc, so it reads on any photo */
+  .lp-relay-no {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    background-color: var(--background);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .lp-relay-body {
+    min-width: 0;
+    text-align: left;
+  }
+  /* A narrow strip wraps its place name onto two lines; every strip keeps room for two, so the names line up. */
+  .lp-relay-where {
+    align-self: stretch;
+    min-height: 1.9em;
+    margin-top: 8px;
+    font-size: clamp(20px, 1.9vw, 30px);
+    overflow-wrap: anywhere;
+  }
+  .lp-relay-who {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lp-relay-hands {
+    opacity: 0.8;
+  }
+  /* A closed strip keeps its sentence for a screen reader, out of sight. */
+  .lp-relay-what {
+    height: 4.4em;
+    margin-top: 2px;
+    overflow: hidden;
+    font-size: clamp(14px, 1.1vw, 16px);
+    line-height: 1.45;
+    opacity: 0;
+    transition: opacity var(--t-move, 360ms) var(--ease);
+  }
+  .lp-relay-leg[data-ripe] .lp-relay-what,
+  .lp-relay:hover .lp-relay-leg:hover .lp-relay-what,
+  .lp-relay-leg:focus-within .lp-relay-what {
+    opacity: 1;
+  }
+  .lp-relay:hover .lp-relay-leg[data-ripe]:not(:hover) .lp-relay-what {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-relay-leg,
+  .lp-relay-photo img,
+  .lp-relay-what {
+    transition: none;
+  }
+}

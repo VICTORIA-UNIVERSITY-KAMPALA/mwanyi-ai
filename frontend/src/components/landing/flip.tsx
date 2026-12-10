@@ -72,6 +72,7 @@ export function Flip({ stages }: { stages: Stage[] }) {
             initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.4, ease: [0.2, 0.7, 0.1, 1] }}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
             <img src={stage.photo.src} alt="" width={stage.photo.width} height={stage.photo.height} decoding="async" />
           </motion.div>
         </AnimatePresence>
