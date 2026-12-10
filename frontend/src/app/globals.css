@@ -1000,14 +1000,14 @@ h1[tabindex="-1"]:focus-visible {
 .as-state[data-state="proven"] { color: var(--proven); }
 .as-state[data-state="waiting"] { color: var(--waiting); border-style: dashed; }
 /* back to the newest message */
+/* In the left gutter, on the stem, where no message reaches: in the middle it sat on a message's time. */
 .as-latest {
   position: absolute;
   bottom: 10px;
-  left: 50%;
+  left: 0;
   display: grid;
   width: 44px;
   height: 44px;
-  translate: -50% 0;
   place-items: center;
   border: 1px solid var(--foreground);
   border-radius: 50%;

@@ -255,6 +255,13 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
     localStorage as done before); confirm nothing overlaps the dock; then commit and push. Deploy to Cloudflare
     only when the owner asks: `$env:NEXT_PUBLIC_SITE_URL="https://mwanyi-ai.noahdevsug.workers.dev"; npm run deploy`.
 
+### Overlap check (added 10 Dec 2026)
+`npm run check:overlaps` in `frontend/` (dev server running) opens every signed-in page for a buying agent and
+an org admin at 360, 375, 414, 768, 1024, 1280 and 1440 wide, and fails if the top chip or the dock covers
+anything, a photo stands outside its panel, or two controls overlap. It first plants a clash and exits 2 if it
+cannot see it, so "no clashes" is never a blind result. Run it before every deploy. In-app panel photos take
+`fit` (`components/photo.tsx`): they are left out when their panel has no room, on any screen.
+
 ### Not verified yet
 Steps 1 to 6 have not been looked at in the browser. In particular check: the grow transition on Lots, the
 stamp position on the saved receipt (centre panel is now `relative`), the grain not lowering text contrast, and

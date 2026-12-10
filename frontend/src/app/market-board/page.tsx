@@ -192,7 +192,7 @@ export default function MarketBoardPage() {
       <Panel centre tone="priority" className="items-center justify-center gap-2.5 text-center sm:gap-3.5">
         {/* Where the price comes from: the hills near Sipi Falls in Kapchorwa, cut on a slant into the panel's edge.
             The frame is scaled up to 1.5 times on a tablet, so sizes asks for more than the drawn width. */}
-        <Photo id="hills" sizes="(min-width: 960px) 500px, 120px" className="panel-photo" />
+        <Photo id="hills" sizes="(min-width: 960px) 500px, 120px" className="panel-photo" fit />
         <Label>{NAME[headType].long}{head?.district ? `, ${head.district}` : ""}. UGX per kg</Label>
         <h1 className="text-[28px] leading-[1.05] sm:text-[36px]">Coffee prices</h1>
 

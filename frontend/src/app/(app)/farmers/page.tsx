@@ -165,7 +165,7 @@ export default function FarmersPage() {
         <p role="status" className="text-muted-foreground">{message}</p>
         {/* Only while there is nobody on the list: ripe cherry in a farmer's hands, in the room the list will take.
             Decoration, so its alt is empty; the sentence above says what to do. Left out where there is no room. */}
-        {data && total === 0 && <Photo id="hands" alt="" sizes="190px" className="empty-photo m-auto" />}
+        {data && total === 0 && <Photo id="hands" alt="" sizes="190px" className="empty-photo m-auto" fit />}
       </Panel>
 
       <Panel tone="priority" href="/farmers/new">
