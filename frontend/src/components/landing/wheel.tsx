@@ -22,34 +22,36 @@ const SHOTS: Shot[] = [
   { src: "/images/drying-beds.webp", width: 1100, height: 663, caption: "Cherry drying in the Ugandan sun before it goes to the mill." },
 ];
 
-// The angle between two photos on the wheel. Small, so the wheel reads as a long branch, not a dial.
-const STEP = 25;
+// The angle between two photos on the ring: a full turn shared by the five.
+const STEP = 360 / SHOTS.length;
 
 /**
- * The harvest wheel. On a wide window the screen holds still while the page scrolls past, and the photos
- * turn along a great arc, each hanging from it by a cherry. The one at the top stands straight and full size,
- * and its line stands under the wheel. On a phone the arc flattens into a row the thumb swipes.
+ * The harvest ring. Restyled on 10 Dec 2026: the owner liked the wheel but asked for a different style of it.
  *
- * Cost: one scroll listener; each photo moves by transform and opacity only, from one shared motion value,
- * so nothing re-renders while the page scrolls. The caption changes state five times in all.
+ * The screen holds still while the page scrolls past. The photo of the moment fills a large circle in the middle,
+ * the other four sit in small circles on a ring around it, and the ring turns one fifth for each photo, so the
+ * next one is always arriving at the top, where a cherry marks the turn. The line about the photo stands beside
+ * the ring. Phones get the same ring, under the heading: the arc of the old wheel needed a wide window, the ring
+ * fits any.
  *
- * Length: on a wide window the section is 1.75 windows for five photos (it was 3.8). See .lp-wheel in landing.css.
+ * Cost: one scroll listener; the ring moves by transform only, from one shared motion value. The large photo
+ * and its line change state five times in all.
  */
 export function Harvest() {
   const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
-  // Where the wheel stands: 0 is the first photo at the top, SHOTS.length - 1 the last.
+  // Where the ring stands: 0 is the first photo at the top, SHOTS.length - 1 the last.
   const turn = useTransform(scrollYProgress, [0.04, 0.96], [0, SHOTS.length - 1], { clamp: true });
   const [at, setAt] = useState(0);
   useMotionValueEvent(turn, "change", (v) => {
     const next = Math.round(v);
     setAt((was) => (was === next ? was : next));
   });
-  // A visitor who asks for less motion does not see the wheel turn: it stands still on one photo and changes
-  // to the next at the same points on the page, the way the record flip changes.
+  // A visitor who asks for less motion does not see the ring turn: it steps from photo to photo.
   const still = useReducedMotion();
   const stepped = useTransform(turn, (v) => Math.round(v));
   const shown = still ? stepped : turn;
+  const shot = SHOTS[at];
 
   return (
     <section
@@ -57,55 +59,59 @@ export function Harvest() {
       style={{ "--wheel-steps": SHOTS.length } as CSSProperties}
     >
       <div className="lp-wheel-stage">
-        <h2 id="harvest-title" className="lp-head"><Word>From the garden</Word></h2>
+        <div className="lp-wheel-text">
+          <h2 id="harvest-title" className="lp-wheel-title font-display"><Word>From the garden</Word></h2>
+          <div className="lp-wheel-say" aria-hidden="true">
+            {/* The line arrives whole, with a short rise, never letter by letter. */}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={at} className="lp-wheel-caption"
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                transition={{ duration: 0.2, ease: [0.2, 0.7, 0.1, 1] }}
+              >
+                {shot.caption}
+              </motion.p>
+            </AnimatePresence>
+          </div>
+          <p className="lp-wheel-credit">Photos of Ibanda and the drying beds: Kia Sheikhy and starkie_pics, on Unsplash.</p>
+        </div>
 
-        {/* Wide windows: the arc. Decoration only: the row below says the same to everyone. */}
-        <div className="lp-wheel-arc" aria-hidden="true">
+        {/* The ring. Decoration only: the list below says the same to everyone. */}
+        <div className="lp-wheel-ring" aria-hidden="true">
           <span className="lp-wheel-rim" />
+          <span className="lp-wheel-mark" />
+          <AnimatePresence initial={false}>
+            <motion.span
+              key={shot.src} className="lp-wheel-hub"
+              initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.36, ease: [0.2, 0.7, 0.1, 1] }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+              <img src={shot.src} alt="" width={shot.width} height={shot.height} decoding="async" />
+            </motion.span>
+          </AnimatePresence>
           {SHOTS.map((s, i) => <Spoke key={s.src} shot={s} i={i} turn={shown} />)}
         </div>
 
-        <div className="lp-wheel-say" aria-hidden="true">
-          {/* The line arrives whole, with a short rise. It is never written out letter by letter: a visitor
-              who stops between two photos must not be left reading half a sentence. */}
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.p
-              key={at} className="lp-wheel-caption"
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, transition: { duration: 0.1 } }}
-              transition={{ duration: 0.2, ease: [0.2, 0.7, 0.1, 1] }}
-            >
-              {SHOTS[at].caption}
-            </motion.p>
-          </AnimatePresence>
-        </div>
-
-        {/* Phones: the same photos in a row on a twig, swiped sideways. This is also what a screen reader gets. */}
-        <ol className="lp-wheel-row">
-          {SHOTS.map((s) => (
-            <li key={s.src} className="lp-wheel-item">
-              <span aria-hidden="true" className="lp-wheel-cherry" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-              <img src={s.src} alt="" width={s.width} height={s.height} loading="lazy" decoding="async" />
-              <p>{s.caption}</p>
-            </li>
-          ))}
+        {/* What a screen reader gets: the five photos' lines, in order. */}
+        <ol className="sr-only">
+          {SHOTS.map((s) => <li key={s.src}>{s.caption}</li>)}
         </ol>
-        <p className="lp-wheel-credit">Photos of Ibanda and the drying beds: Kia Sheikhy and starkie_pics, on Unsplash.</p>
       </div>
     </section>
   );
 }
 
-/** One photo on the wheel: a spoke from the hub below the screen, a cherry on the rim, the photo hanging from it. */
+/** One small circle on the ring. It goes round with the ring and stays upright; the one at the top is the next. */
 function Spoke({ shot, i, turn }: { shot: Shot; i: number; turn: MotionValue<number> }) {
-  const rotate = useTransform(turn, (v) => (i - v) * STEP);
-  const scale = useTransform(turn, (v) => 1 - Math.min(Math.abs(i - v), 2.5) * 0.17);
-  const opacity = useTransform(turn, (v) => 1 - Math.max(0, Math.abs(i - v) - 1.4) * 0.9);
+  const angle = useTransform(turn, (v) => (i - v) * STEP);
+  const upright = useTransform(angle, (a) => -a);
+  // The photo of the moment is in the middle, so its own small circle fades out at the top and comes back after.
+  const opacity = useTransform(turn, (v) => Math.min(1, 0.25 + Math.abs(i - v) * 0.9));
   return (
-    <motion.span className="lp-wheel-spoke" style={{ rotate, opacity }}>
-      <span className="lp-wheel-cherry" />
-      <motion.span className="lp-wheel-photo" style={{ scale }}>
+    <motion.span className="lp-wheel-spoke" style={{ rotate: angle }}>
+      <motion.span className="lp-wheel-dot" style={{ rotate: upright, opacity }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
         <img src={shot.src} alt="" width={shot.width} height={shot.height} loading="lazy" decoding="async" />
       </motion.span>

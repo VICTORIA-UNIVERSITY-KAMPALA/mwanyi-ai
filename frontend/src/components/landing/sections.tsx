@@ -231,6 +231,7 @@ export function Rules() {
   return (
     <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-ink lp-rules-scene">
       <InView className="lp-rules-sun" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
         <img src="/images/sunrise-ridges.webp" alt="" width={1600} height={1000} loading="lazy" decoding="async" />
       </InView>
       <div className="lp-rules-body">
