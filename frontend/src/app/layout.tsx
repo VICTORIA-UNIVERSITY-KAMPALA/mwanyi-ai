@@ -35,6 +35,9 @@ const martian = Martian_Mono({
 });
 
 export const metadata: Metadata = {
+  // Every page's share image and links need the site's full address, not only the landing page's.
+  // Set NEXT_PUBLIC_SITE_URL where the site is deployed (see the deploy command in docs/ROADMAP.md).
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: "Mwanyi Ai", template: "%s | Mwanyi Ai" },
   description: "Coffee intake, segregated lots and EUDR evidence packs for Ugandan exporters and cooperatives.",
   applicationName: "Mwanyi Ai",
