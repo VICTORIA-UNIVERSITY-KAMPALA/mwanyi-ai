@@ -1092,108 +1092,124 @@ html:has(.lp-page) {
   }
 }
 
-/* ---- Story: four records land on a desk and a red thread ties them, pin to pin. See landing/flip.tsx. ---- */
+/* ---- Story: each record holds the one before it; the view pulls back from the plot to the pack.
+   See landing/flip.tsx. ---- */
 
-.lp-desk {
+.lp-nest {
   position: relative;
   background-color: var(--stone);
 }
-.lp-desk-stage {
+.lp-nest-stage {
   position: sticky;
   top: 0;
   display: grid;
   height: 100dvh;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(12px, 2.5vh, 28px);
+  gap: clamp(10px, 2vh, 24px);
   overflow: clip;
-  padding: calc(var(--lp-bar) + 8px) var(--lp-pad) clamp(16px, 3vh, 36px);
+  padding: calc(var(--lp-bar) + 8px) var(--lp-pad) clamp(18px, 3.5vh, 40px);
 }
-.lp-desk-title {
-  font-size: min(9vw, 5.4vh);
+.lp-nest-title {
+  font-size: min(8.4vw, 5vh);
   line-height: 0.92;
 }
-.lp-desk-say {
-  min-height: 9.5em;
-  margin-top: clamp(8px, 1.6vh, 16px);
+.lp-nest-room {
+  display: grid;
+  min-height: 0;
+  place-items: center;
 }
-.lp-desk-count {
-  margin-bottom: 6px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
-.lp-desk-top {
+/* The window onto the cards: always one card in size, so the card in view fills it. */
+.lp-nest-frame {
   position: relative;
-  /* the desk keeps the shape the papers were laid out in, as large as the room allows */
-  /* phones: the full width, taller than wide, so the four papers stack two by two with room under them */
-  width: 100%;
-  aspect-ratio: 1 / 1.12;
-  max-height: 100%;
-  justify-self: center;
-  align-self: start;
-  --desk-zoom: 0.52;
-  color: var(--cherry, #a8361f);
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0 0 1px var(--foreground), 0 18px 40px -24px rgb(36 27 21 / 0.45);
 }
-.lp-desk-paper {
-  position: absolute;
-  color: var(--foreground);
-  filter: drop-shadow(0 2px 0 rgb(36 27 21 / 0.12));
-}
-.lp-desk-slip {
-  /* the records are drawn for a wide slip; on the desk they are set smaller, whole */
-  zoom: var(--desk-zoom, 0.6);
-}
-/* older papers sink back a little, so the one just landed is the one read */
-.lp-desk-paper:not([data-now]) .lp-desk-slip {
-  opacity: 0.86;
-}
-.lp-desk-pin {
+.lp-nest-scene {
   position: absolute;
   top: 0;
-  left: 50%;
-  z-index: 2;
-  width: 14px;
-  height: 14px;
-  translate: -50% -30%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #e0705a, var(--cherry, #a8361f) 60%);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+  left: 0;
+  transform-origin: 0 0;
 }
-.lp-desk-label {
+.lp-nest-card {
+  position: relative;
+  background-color: var(--card);
+  color: var(--foreground);
+}
+/* every card inside another has the hairline edge the frame gives the outer one */
+.lp-nest-slot > .lp-nest-card {
+  box-shadow: 0 0 0 2.5px var(--foreground);
+  border-radius: 12px;
+}
+.lp-nest-head {
   position: absolute;
-  top: -18px;
-  right: 6px;
-  font-size: 10px;
+  top: 16px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding-bottom: 8px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.7;
 }
-.lp-desk-thread {
+.lp-nest-record {
   position: absolute;
-  inset: 0;
-  z-index: 10;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
+  top: 52px;
+  left: 20px;
+  width: 420px;
+  zoom: 0.7;
+}
+/* the innermost record has the card to itself */
+.lp-nest-record[data-alone] {
+  top: 76px;
+  left: 50%;
+  width: 440px;
+  translate: -50% 0;
+  zoom: 1;
+}
+.lp-nest-record > .rounded-\(--radius-panel\) {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.lp-nest-holds {
+  position: absolute;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cherry, #a8361f);
+}
+.lp-nest-slot {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.lp-nest-say {
+  min-height: 6.6em;
 }
 
-/* Wide windows: the words on the left, the desk on the right. */
+/* Wide windows: the title and the words on the left, the cards on the right. */
 @media (min-width: 960px) {
-  .lp-desk-stage {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    grid-template-rows: none;
+  .lp-nest-stage {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 4vw;
     align-items: center;
-    column-gap: 5vw;
   }
-  .lp-desk-title {
-    font-size: min(5vw, 9vh);
+  .lp-nest-title {
+    grid-area: 1 / 1;
+    align-self: end;
+    font-size: min(4.6vw, 8.4vh);
   }
-  .lp-desk-top {
-    width: auto;
-    aspect-ratio: 1 / 0.92;
-    align-self: center;
-    height: min(100%, 78vh);
-    --desk-zoom: 0.78;
+  .lp-nest-say {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+  .lp-nest-room {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 100%;
   }
 }
