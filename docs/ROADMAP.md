@@ -216,7 +216,8 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
     `.dock-label` in `globals.css`, grid 0fr to 1fr, 220 ms, off under reduced motion). The page you are on keeps
     its name open, which is how touch phones show where you are. The centre pill is now a house icon plus
     "Home" (was the Mwanyi Ai logo). Phones: the dock is flex, so the half holding the open name takes more
-    room; 640 px and up it is the old 3-column grid. The owner is trying this out; if they keep it, build the
+    room; 640 px and up it is the old 3-column grid. From 1024 px (computers) the icons are hidden and every
+    name shows as plain words, the old dock, with "Home" in the centre pill (owner's call). The owner is trying this out; if they keep it, build the
     dial below on top of these items.
     **Navigation centres the selected page (owner's idea).** The dock (`app-shell.tsx`, bottom) holds 5 items:
     2 links, the Mwanyi Ai home pill, 2 links. Make it a dial: the selected page moves into the centre slot as

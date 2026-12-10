@@ -1197,3 +1197,32 @@ p {
     padding: 0 6px;
   }
 }
+
+/* Computers (1024 px and up): the old dock, words only. No icons, every name shown, the page you are on
+   bold with a verdigris underline, and Home in the centre pill. Icons stay for phones and tablets. */
+@media (min-width: 1024px) {
+  .dock-item svg {
+    display: none;
+  }
+  .dock-item .dock-label {
+    grid-template-columns: 1fr;
+    margin-left: 0;
+    opacity: 1;
+    transition: none;
+  }
+  .dock-item:not(.dock-home):hover {
+    text-decoration: underline;
+    text-underline-offset: 8px;
+  }
+  .dock-item[aria-current="page"]:not(.dock-home) {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--proven);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 8px;
+  }
+  .dock-home {
+    padding: 0 20px;
+    font-weight: 600;
+  }
+}
