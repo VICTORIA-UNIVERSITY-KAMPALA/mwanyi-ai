@@ -992,6 +992,9 @@ p {
     padding-top: 12px;
     padding-bottom: 12px;
   }
+}
+/* Top centre only where the title leaves room for it. */
+@media (min-width: 1024px) {
   .as-lang {
     position: absolute;
     top: 12px;
@@ -1004,5 +1007,29 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .as-latest {
     animation: none;
+  }
+}
+/* The Assistant's title stands in the top left corner, level with the top chip, not under the chip's room. */
+.shell-main > .full.as-page {
+  padding-top: 0;
+}
+.as-page .as-col {
+  padding-top: 10px;
+}
+@media (min-width: 640px) {
+  .as-page .as-col {
+    padding-top: 12px;
+  }
+}
+/* Narrower than that, the title holds the corner and the switch sits at the right, below the top chip,
+   so the two never touch. */
+@media (max-width: 1023.98px) {
+  .as-page .as-head {
+    align-items: flex-start;
+  }
+  .as-page .as-lang {
+    align-self: flex-end;
+    margin-top: 64px;
+    margin-bottom: 0;
   }
 }
