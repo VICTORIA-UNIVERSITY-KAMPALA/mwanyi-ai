@@ -130,6 +130,13 @@ A photograph is cut by its shape or cut out, never boxed. Revised 9 December 202
 
 A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The main panel (`centre`) lies directly on the cream ground and takes the room: full width, top of the screen. Under it runs one branch, and the four other panels hang from it in a row (two to a twig on phones). Each hanging panel has a cherry on the branch and a verdigris leaf beside it. The cherry carries the state: hollow ink is plain, filled verdigris is proven, hollow ochre is waiting, filled cherry red is refused, and a word always says the same thing. The one filled shape on a screen is the priority panel, drawn as a leaf (`--leaf`: two corners fuller, two tight). Cards remain only for a form sheet, an alert and a pop-up. Panels carry no number and no arrow. The rules live in the `.hub` block of `src/app/globals.css`.
 
+**The Assistant is a conversation, not a hub** (`src/app/(app)/planting/page.tsx`, was "Plants", redone 10 Dec 2026 from the owner's approved mock). One column, 760 px at most, on the cream ground: the stencil title with "Advice and estimates for the farm, never orders" and an English / Luganda switch for the answer language; the conversation; the ask bar.
+- You ask in words or show it a photo. Your words are an ink bubble on the right; your photo a rounded thumbnail with its time and Sent or Waiting.
+- Its answers hang from a stem, a hairline down the left, each under the Assistant's mark (the logo's plant inside four camera corners, `AssistantMark`). An answer is a milk card with a **dotted ink edge**: dotted means an AI estimate or advice, beside solid (proven) and dashed (waiting). Estimates are never verdigris. Each carries its tag (Estimate, Advice) and a last line sending the reader to the agronomist. A check with no answer yet shows three still dots and "Answers when this phone has network".
+- The conversation scrolls in its own space with no scroll bar, fading at both edges so nothing is cut by the title or the ask bar. When the reader is not at the newest message, a round arrow above the ask bar takes them there.
+- The ask bar is one milk bar with an ink hairline: quick starts on top (Check a plant opens the camera; the others fill the field), then camera, field and send. It always ends clear of the navigation.
+- Written questions are kept on this phone until the server can answer them; the Assistant says so in its reply.
+
 **Field home and sign-in are open scenes, not hubs.** Field home (`src/app/(app)/field/page.tsx`): the day's kilos stand on the ground in the number face, very large; the branch drawing crosses the page; Farmers, Plants, Prices and the sync state hang on it as solid tags at its knots of cherries; Buy coffee is the one filled shape. Sign-in (`src/app/login/page.tsx`): the branch across the page, the headline on the ground, and each step as one line that holds the field and its action; three cherries count the steps.
 
 **No clashes.** A drawing never runs through words. Anything placed over a drawing is a solid tag. A drawing may come near a headline but must not touch its letters. Check every screen at 375, 768 and 1280 px.
@@ -291,7 +298,7 @@ The same screen, the same words and the same order of panels appear at both size
 
 - Start from the tokens. If a colour, size or duration is not in `tokens.css`, it is not in the design.
 - Ask for "the one priority panel in the centre, four panels around it, mirrored" and name each panel's state (default, priority, attention, refused, proven).
-- Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Plants, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states.
+- Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Assistant, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states.
 - This project runs Next.js 16. Read the guide in `node_modules/next/dist/docs/` before writing Next code, as [AGENTS.md](AGENTS.md) says.
 
 

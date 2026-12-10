@@ -65,7 +65,7 @@ export default function FieldHome() {
 
   const hung: { key: string; node: ReactNode }[] = [
     { key: "farmers", node: <Hung href="/farmers" name="Farmers" note={`${farmers ?? 0} on this phone`} /> },
-    { key: "plants", node: <Hung href="/planting" name="Plants" note={photosWaiting ? `${photosWaiting} waiting` : "Check a plant"} /> },
+    { key: "plants", node: <Hung href="/planting" name="Assistant" note={photosWaiting ? `${photosWaiting} waiting` : "Check a plant"} /> },
     { key: "prices", node: <Hung href="/market-board" name="Prices" note="Today's guide" /> },
   ];
   // What is still waiting to send is in the top bar of every screen. On a wide window there is room to

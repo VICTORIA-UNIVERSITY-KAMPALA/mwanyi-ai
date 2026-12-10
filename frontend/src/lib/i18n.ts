@@ -13,7 +13,7 @@ const en = {
   "nav.intake": "Buy",
   "nav.lots": "Lots",
   "nav.farmers": "Farmers",
-  "nav.planting": "Plants",
+  "nav.planting": "Assistant",
   "nav.market": "Prices",
   "nav.admin": "Admin",
   "sync.allSent": "All sent",
