@@ -127,13 +127,19 @@ function TopChip({ session, facts, notes, onOpen }: { session: Session; facts: S
   const now = useMinute();
   const sync = syncState({ ...facts, now: now.getTime() });
   const time = CLOCK.format(now);
-  // The word a sighted person reads on the chip is said too, unless the sentence already starts with it.
-  const state = sync.long.startsWith(sync.short) ? sync.long : `${sync.short}. ${sync.long}`;
+  // The spoken name starts with the words printed on the chip, in their order (sync word, name, centre, time,
+  // notes), so someone using voice control can say what they see ("Demo") to open it. Then what it opens and
+  // the full sync sentence. Lighthouse "label in name", 10 Dec 2026.
+  const rest = sync.long.startsWith(sync.short) ? sync.long.slice(sync.short.length).replace(/^[.,]?\s*/, "") : sync.long;
+  const label = [
+    sync.short, session.fullName, session.orgName, time,
+    notes ? `${notes} ${notes === 1 ? "note" : "notes"} to read` : "",
+  ].filter(Boolean).join(", ") + `. Opens the menu.${rest ? ` ${rest}` : ""}`;
   return (
     <button
       className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 lg:max-w-[30rem] gap-2 pl-1 text-[12px] sm:gap-2.5 sm:pl-1.5 sm:text-[13px] font-medium hover:bg-foreground/5"
       aria-haspopup="dialog"
-      aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${state}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
+      aria-label={label}
       onClick={onOpen}
     >
       <span aria-hidden="true" className="relative grid size-7 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[10px] sm:size-8 sm:text-[11px] text-background">
