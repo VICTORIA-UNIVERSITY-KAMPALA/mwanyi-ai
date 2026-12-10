@@ -1361,3 +1361,18 @@ html.dark .dock {
     padding: 0 20px;
   }
 }
+
+/* The language switch in the menu. The menu is drawn in --primary with --primary-foreground text, so the
+   switch takes the menu's own colours: an outline and the unchosen word in the menu's text colour, the
+   chosen word as a pill in that colour with the menu's ground as its text. Readable in both themes. */
+.lang-pick {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  background-color: transparent;
+}
+.lang-pick button {
+  color: inherit;
+}
+.lang-pick button[aria-checked="true"] {
+  background-color: var(--primary-foreground);
+  color: var(--primary);
+}
