@@ -1,5 +1,7 @@
 "use client";
 
+import { stampLanded } from "@/lib/stamp";
+import { useSettle } from "@/components/settle";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
@@ -35,6 +37,7 @@ function StreamTag({ stream }: { stream: Stream }) {
  * The form does not animate: it is used hundreds of times a day. Only the saved tick draws.
  */
 export default function IntakePage() {
+  const settle = useSettle<HTMLUListElement>();
   const session = useSession();
   const [query, setQuery] = useState("");
   const [farmerId, setFarmerId] = useState<string | null>(null);
@@ -147,7 +150,13 @@ export default function IntakePage() {
     return (
       <Hub>
         <title>Receipt saved | Mwanyi Ai</title>
-        <Panel centre className="items-center justify-center gap-4 text-center">
+        <Panel centre className="relative items-center justify-center gap-4 text-center">
+          {/* The receipt comes out of a slot from the top like a printed slip, then the stamp lands on it. */}
+          <span aria-hidden="true" className="rc-stamp" onAnimationStart={() => window.setTimeout(stampLanded, 180)}>
+            <span className="font-mono text-[11px] tracking-[0.14em]">SAVED</span>
+            <span className="num font-mono text-[10px]">{new Date(saved.recordedOfflineAt).toLocaleDateString("en-UG", { day: "2-digit", month: "short" })}</span>
+          </span>
+          <div className="rc-print flex flex-col items-center gap-4">
           <div className="flex items-center gap-3" role="status">
             <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" className="text-proven">
               <circle cx="26" cy="26" r="25" stroke="currentColor" strokeWidth="1" />
@@ -166,6 +175,7 @@ export default function IntakePage() {
               <span className="num">{fmtUgx(saved.totalPaidUgx)}</span>
             </p>
           )}
+          </div>
         </Panel>
         <Panel>
           <Label>This delivery</Label>
@@ -212,7 +222,7 @@ export default function IntakePage() {
             <Input id="farmer" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-describedby="farmer-hint" />
           </Field>
           {matches && matches.length > 0 && (
-            <ul className="flex w-full flex-col border-t border-border" aria-label="Farmers found">
+            <ul ref={settle} className="flex w-full flex-col border-t border-border" aria-label="Farmers found">
               {matches.map((f) => (
                 <li key={f.id}>
                   <button

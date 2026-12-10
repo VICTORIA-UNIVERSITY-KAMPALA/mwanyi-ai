@@ -104,6 +104,30 @@ export function Chips<T extends string>({
   );
 }
 
+/**
+ * A row of filters, each with its count (DESIGN.md, "Lists"): the count says how many rows the filter keeps,
+ * so a reader sees the shape of the list before pressing anything. The chosen filter is ink, as in Chips.
+ */
+export function CountChips<T extends string>({
+  label, value, options, onChange,
+}: { label: string; value: T; options: { key: T; label: string; count: number }[]; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex w-full gap-1.5 overflow-x-auto [scrollbar-width:none]">
+      {options.map((o) => (
+        <button
+          key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)}
+          className={clsx(
+            "inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-3.5 text-[14px]",
+            value === o.key ? "border-foreground bg-foreground font-semibold text-background" : "border-input hover:border-foreground hover:bg-card",
+          )}
+        >
+          {o.label} <span className="num font-mono text-[13px] opacity-75">{o.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Field({
   label, hint, error, htmlFor, children,
 }: { label: string; hint?: string; error?: string; htmlFor: string; children: ReactNode }) {

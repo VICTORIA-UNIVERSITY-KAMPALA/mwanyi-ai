@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CoffeeBranch } from "@/components/illustrations";
-import { Twig } from "@/components/hub";
 import { Logo } from "@/components/logo";
 import { Flip, type Stage } from "./flip";
 import { InView, Land, Word } from "./motion";
@@ -119,19 +118,19 @@ export function Hero() {
 
 const STAGES: Stage[] = [
   {
-    word: "Plot", tone: "cream", title: "The plot boundary", record: <Plot />,
+    word: "Plot", title: "The plot boundary", record: <Plot />,
     caption: "A field agent walks the edge of the garden with a phone. The app keeps the true outline and its coordinates, and refuses a GPS reading weaker than 20 m.",
   },
   {
-    word: "Receipt", tone: "sand", title: "The receipt", record: <Receipt />,
+    word: "Receipt", title: "The receipt", record: <Receipt />,
     caption: "Each delivery is weighed, graded and tied to the plot it grew on. The receipt saves with no network and sends itself later. A farmer with a phone number gets it by SMS.",
   },
   {
-    word: "Lot", tone: "green", title: "The lot", record: <Lot />,
+    word: "Lot", title: "The lot", record: <Lot />,
     caption: "Receipts are grouped into batches, mill lots and an export lot. Coffee from mapped, screened plots stays in its own stream, and the app refuses to mix other coffee into it.",
   },
   {
-    word: "Pack", tone: "ink", title: "The sealed evidence pack", record: <Pack />,
+    word: "Pack", title: "The sealed evidence pack", record: <Pack />,
     caption: "The exporter issues one pack for the lot: plot coordinates ready for the EU Information System, the chain of custody, the screening report and a checksum for every file.",
   },
 ];
@@ -139,71 +138,6 @@ const STAGES: Stage[] = [
 /** One delivery followed through the four records. The records are examples, and the last line says so. */
 export function Story() {
   return <Flip stages={STAGES} />;
-}
-
-// Each sentence starts with who does the work. There is no small label above the place name any more (U6).
-const WORK: { where: string; what: string; ripe: boolean }[] = [
-  {
-    where: "In the garden", ripe: false,
-    what: "The field agent registers the farmer, records the farmer's consent, and walks the plot boundary. All of it works with no network.",
-  },
-  {
-    where: "At the buying post", ripe: false,
-    what: "The clerk weighs and grades each delivery and gives a receipt. A photo of the sample can be sent for an AI defect estimate, but the clerk's grade stays the record.",
-  },
-  {
-    where: "At the office", ripe: true,
-    what: "The exporter or cooperative reviews the plots that screening flagged, groups receipts into lots, keeps the EU stream apart, and issues the evidence pack.",
-  },
-  {
-    where: "In Europe", ripe: false,
-    what: "The importer opens the pack from a link the exporter sends. No account is needed. The link expires and the exporter can withdraw it.",
-  },
-];
-
-/**
- * Who does what. The four pairs of hands hang from one twig, each under its own cherry and leaf, the way the
- * app hangs things on its branch. The office, where the pack is issued, is the one filled leaf.
- *
- * The words here only move into place (Land); they never start see-through. The audit of 9 Dec 2026 caught this
- * screen with the title and one faded strip and nothing else: every word and strip started invisible and faded
- * in one after another once the browser reported it in view, so a capture taken as the screen landed was empty.
- */
-export function Hands() {
-  return (
-    <section id="hands" aria-labelledby="hands-title" className="lp-scene">
-      <h2 id="hands-title" className="lp-head"><Word>Four hands, one record</Word></h2>
-      <ol className="lp-twig">
-        {WORK.map((w, i) => (
-          <li key={w.where} className={w.ripe ? "lp-hang lp-hang-ripe" : "lp-hang"}>
-            <Twig />
-            <Land i={i} className="lp-hang-body">
-              <h3 className="font-display text-[clamp(24px,3vw,42px)] leading-[0.95]">{w.where}</h3>
-              <p className="text-[14px] leading-[1.4] lg:text-[16px]">{w.what}</p>
-            </Land>
-          </li>
-        ))}
-      </ol>
-      <Slices />
-    </section>
-  );
-}
-
-/**
- * A coffee farm on a hillside, cut into four strips that stand under the four hands, each at its own height.
- * It fills the ground under the twig on a wide window and is left out where there is no room for it.
- * It only decorates: the hands above say everything.
- * The strips are plain elements with no arrival of their own, so a strip can never be left faded or missing.
- * What moves is the photo inside each strip, which drifts as the page scrolls (.lp-slice in landing.css).
- */
-function Slices() {
-  return (
-    <div className="lp-slices" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="lp-slice" style={{ "--i": i } as CSSProperties} />
-      ))}
-    </div>
-  );
 }
 
 // Each figure is a rule the product enforces or a format it writes. None is a measured result.
@@ -215,34 +149,39 @@ const FIGURES: { figure: string; unit?: string; means: string }[] = [
 ];
 
 /**
- * The rules the app keeps, as four big figures on a band of verdigris.
+ * The rules the app keeps. Redone on 10 Dec 2026: the owner asked for a redo of the four figures on a verdigris
+ * band, which ran past one screen and read as a statistics strip.
  *
- * Rebuilt after the audit of 9 Dec 2026 (U6). There were four tall cards in a row, each a figure at the top and
- * a small sentence at the foot with empty card between them. Now nothing is in a box: each figure hangs from a
- * twig under a cherry and a leaf, like the hands above, and its sentence stands right beside it. The sentence
- * carries on from the figure, so each rule is one line of text: "6 decimal places in every plot coordinate".
- * Phones hang the four one under another; a wide window hangs two to a row.
+ * Now one screen on espresso: first light over the hills, cut as an arch (the sun's own shape), on the left,
+ * and the four rules as a short ruled list on the right, each a big figure with its sentence beside it.
+ * The sentence carries on from the figure, so each rule reads as one line: "6 decimal places in every plot
+ * coordinate". Phones put the arch above the list, shorter.
  */
 export function Rules() {
   return (
-    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-green">
-      <h2 id="rules-title" className="lp-head"><Word>The rules it keeps</Word></h2>
-      <ul className="lp-rules">
-        {FIGURES.map((f, i) => (
-          <li key={f.means} className="lp-hang lp-rule">
-            <Twig />
-            <Land i={i}>
-              <p className="lp-rule-line">
-                <span className="lp-rule-figure num font-display">
-                  {f.figure}{f.unit && <span className="ml-[0.08em] text-[0.36em]">{f.unit}</span>}
-                </span>
-                {" "}
-                <span className="lp-rule-means">{f.means}</span>
-              </p>
-            </Land>
-          </li>
-        ))}
-      </ul>
+    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-ink lp-rules-scene">
+      <InView className="lp-rules-sun" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src="/images/sunrise-ridges.webp" alt="" width={1600} height={1000} loading="lazy" decoding="async" />
+      </InView>
+      <div className="lp-rules-body">
+        <h2 id="rules-title" className="lp-rules-title font-display"><Word>The rules it keeps</Word></h2>
+        <ol className="lp-rules">
+          {FIGURES.map((f, i) => (
+            <li key={f.means} className="lp-rule">
+              <Land i={i}>
+                <p className="lp-rule-line">
+                  <span className="lp-rule-figure num font-display">
+                    {f.figure}{f.unit && <span className="ml-[0.06em] text-[0.4em]">{f.unit}</span>}
+                  </span>
+                  {" "}
+                  <span className="lp-rule-means">{f.means}</span>
+                </p>
+              </Land>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

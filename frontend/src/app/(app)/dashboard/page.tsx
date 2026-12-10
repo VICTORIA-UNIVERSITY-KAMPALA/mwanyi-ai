@@ -1,5 +1,6 @@
 "use client";
 
+import { useSettle } from "@/components/settle";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/app-shell";
@@ -33,6 +34,7 @@ const DASH = "–";
  * Farmers and plots are counted on this device. Lots and the review list come from the server.
  */
 export default function DashboardPage() {
+  const settle = useSettle<HTMLUListElement>();
   const session = useSession();
   const canReview = session?.role === "org_admin" || session?.role === "exporter_manager";
   const local = useLiveQuery(async () => {
@@ -201,7 +203,7 @@ export default function DashboardPage() {
               Screening is evidence, not a verdict. Look at each plot and record your decision and your reason. Coffee from these plots stays conventional until you do.
               {session && !canReview && " An exporter manager or an admin records the decision."}
             </p>
-            <ul className="flex flex-col">
+            <ul ref={settle} className="flex flex-col">
               {queue!.map((item) => (
                 <ReviewRow
                   key={item.plot.id} item={item} canReview={!!canReview} open={openId === item.plot.id}

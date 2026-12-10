@@ -75,6 +75,8 @@ export function Panel({
   children: ReactNode;
   role?: string;
   "aria-label"?: string;
+  /** This panel is what a press opens: it grows out of the pressed row. See lib/grow.ts. */
+  "data-grow"?: boolean;
 }) {
   const cls = clsx("panel", TONE[tone], centre && "hub-c", end && "items-end text-right", className);
   if (href) {

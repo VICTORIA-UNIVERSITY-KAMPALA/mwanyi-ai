@@ -171,3 +171,60 @@ Gated on metrics, not months. See [PRODUCT_PLAN.md](PRODUCT_PLAN.md#geographic-e
 | Phase 3 | Ethiopia, Burundi, DRC | Two Phase 2 countries live |
 | Option | Cocoa in Côte d'Ivoire and Ghana | Separate decision |
 | Phase 4 | Vietnam, Colombia, Honduras | Phase 3 live |
+
+## In progress: the "feel" pass (frontend, started 10 Dec 2026)
+
+Handover note so another agent can continue. The owner (Noah) approved all 12 items below "in order" after a
+study of the sites in `docs/design_base.md`, plus a new navigation idea. Branch: `feat/outbox-order-and-imagery`.
+Rules still hold: frontend/DESIGN.md (colour only states facts, nothing glows or loops, verdigris = proven),
+plain `<img>`, no em dashes or emoji in copy, commit only when asked.
+
+### Done (steps 1 to 6 committed with this note and not yet checked in the browser; step 7 checked)
+1. **Spring press.** `globals.css` "Every press is answered": buttons, `[role=button]`, summary and dock links squeeze
+   to `scale: 0.97` and spring back (`--ease-spring`, `--t-spring` in `app/tokens.css`). Text links still sink 1 px.
+2. **Grow from what was pressed.** `src/lib/grow.ts` (View Transitions, falls back to an instant change).
+   Element opened carries `data-grow`. Wired in Lots: row to LotDetail, "New lot" panel to NewLot, and back.
+   CSS at "Opening out of what was pressed" in `globals.css`.
+3. **Lists settle.** `src/components/settle.ts` (`useSettle`, @formkit/auto-animate, 160 ms, added to package.json).
+   On Lots list, LotDetail lists, Dashboard queue, Farmers list, Buy "Farmers found".
+4. **Receipt saved = the win.** Buy (`app/(app)/intake/page.tsx`): the slip prints out of a slot (`.rc-print`),
+   then a round verdigris SAVED stamp lands (`.rc-stamp`) and `stampLanded()` (`src/lib/stamp.ts`) vibrates
+   [14, 50, 22] and plays a synthesized thud only if sounds are on. Toggle: menu row "Sound when a receipt is saved".
+5. **Paper ground.** `tokens.css`: background `#f2ece0` (was cream `#f6ecd9`), card `#fffaf2`, stone `#e7dfcf`;
+   manifest updated. Grain now also on full screens (`.shell-main > .full::after`). Landing, icon and OG image
+   still use the old cream on purpose; decide with the owner whether to align them.
+6. **Details line, filter counts, exact verbs (mostly done).** `CountChips` in `components/ui.tsx`. Farmers: All /
+   Not sent / No plot / EU ready with counts. Lots: All / Open / Closed / Shipped with counts, and a mono details
+   line under each lot code. Vague buttons renamed ("Remove this photo", "Stop walking, keep nothing",
+   "Load the lots again", "Close the menu" ...). Typecheck passes.
+7. **Place and time in the top chip** (done in a second commit, checked in the browser at 375 and desktop).
+   `TopChip` in `components/app-shell.tsx` now ends with a thin divider, then `session.orgName` (hidden below
+   768 px, truncated at 10rem) and the local time as `<time>` using the existing `CLOCK` formatter (24 h,
+   en-UG). `useMinute()` in the same file re-renders on each minute boundary, not every second. No dot between
+   name and time: space and the divider separate them. The aria-label now also reads the centre and time.
+   Tip for browser checks: seed `mwanyi.session` with a real role (`buying_agent`, not an invented one, or
+   `shellNavFor` throws) and set `mwanyi.unlockedAt` to `Date.now()` to skip the PIN screen.
+
+### Still to do, in this order
+8. **Farmer combobox on Buy** (Headless UI Combobox pattern, or extend the existing search list in intake) and a
+   receipt-printer feel on the receipt panel beyond step 4 if needed (Kokonut UI "Receipt Printer" as reference,
+   restyled to tokens).
+9. **Keep input on error, warn before leaving** half-filled Buy and Register forms (`beforeunload` when dirty,
+   plus a confirm on in-app navigation away). Errors already keep values on Buy; check Register.
+10. **Navigation centres the selected page (owner's idea).** The dock (`app-shell.tsx`, bottom) holds 5 items:
+    2 links, the Mwanyi Ai home pill, 2 links. Make it a dial: the selected page moves into the centre slot as
+    the filled pill and the others rotate around it in a fixed cyclic order (Motion `layout` with a spring,
+    `motion/react` is installed). Home sits in the centre when on home. Pages not in the dock keep home centred.
+    Respect reduced motion. The owner wants to feel this together with the items above.
+11. **DESIGN.md**: add token block at the top (colour, type, radius, motion values), a "Motion" section with the
+    exact numbers above, "Lists" (filters with counts, details line, settling), the stamp moment, the sound
+    toggle, and a "Known gaps" list. Also note the paper ground change.
+12. **Check and ship**: run `npx tsc --noEmit`, `npx eslint src`, `npx vitest run` in `frontend/`; check phone
+    375x812, tablet 768, desktop 1280 and 1440 in the browser (sign in by seeding `mwanyi.session` in
+    localStorage as done before); confirm nothing overlaps the dock; then commit and push. Deploy to Cloudflare
+    only when the owner asks: `$env:NEXT_PUBLIC_SITE_URL="https://mwanyi-ai.noahdevsug.workers.dev"; npm run deploy`.
+
+### Not verified yet
+Steps 1 to 6 have not been looked at in the browser. In particular check: the grow transition on Lots, the
+stamp position on the saved receipt (centre panel is now `relative`), the grain not lowering text contrast, and
+CountChips wrapping on a phone.

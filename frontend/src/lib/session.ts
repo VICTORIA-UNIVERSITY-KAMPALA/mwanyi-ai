@@ -104,8 +104,22 @@ export function shellNavFor(role: Role): { left: NavItem[]; right: NavItem[]; mo
   return { left: four.slice(0, 2), right: four.slice(2, 4), more: all.filter((n) => !four.includes(n)) };
 }
 
+/**
+ * The session of the person who can use the app on this phone: stored, and either still valid or
+ * guarded by a PIN, so an agent working offline past the token's end keeps going behind the PIN.
+ * The shell sends anyone else to sign in, so the sign-in page and "/" use this same test.
+ */
+export function usableSession(): Session | null {
+  const s = getStoredSession();
+  return s && (!isExpired(s) || hasPin()) ? s : null;
+}
+
+/**
+ * Where a signed-in person lands: after signing in, on opening the app from its icon, and on "/".
+ * It is the home screen for the role, never a form: a field agent opens on field home, not on Buy.
+ */
 export function homeFor(role: Role): string {
-  return role === "buying_agent" || role === "agronomist" ? "/intake" : "/dashboard";
+  return hubFor(role);
 }
 
 /** Where the name at the top centre leads: the hub screen for the role. */

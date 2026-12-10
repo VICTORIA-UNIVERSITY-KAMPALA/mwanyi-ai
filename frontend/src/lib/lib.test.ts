@@ -139,7 +139,7 @@ describe("roles", () => {
     const keys = navFor("buying_agent").map((n) => n.key);
     expect(keys).toEqual(["intake", "farmers", "planting", "market"]);
     expect(keys).not.toContain("admin");
-    expect(homeFor("buying_agent")).toBe("/intake");
+    expect(homeFor("buying_agent")).toBe("/field");
   });
   it("gives only the org admin the admin screen", () => {
     expect(navFor("org_admin").map((n) => n.key)).toContain("admin");

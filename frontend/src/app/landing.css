@@ -342,129 +342,13 @@ html:has(.lp-page) {
   to { transform: translateX(-50%); }
 }
 
-/* ---- The record flip: the screen holds still while four records pass through it. ---- */
 
-.lp-flip {
-  position: relative;
-}
-.lp-flip-stage {
-  position: sticky;
-  top: 0;
-  display: grid;
-  height: 100dvh;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  overflow: clip;
-  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
-  transition: background-color var(--t-move) var(--ease), color var(--t-move) var(--ease);
-}
-.lp-flip-stage[data-tone="cream"] { background-color: var(--background); color: var(--foreground); }
-.lp-flip-stage[data-tone="sand"] { background-color: var(--stone); color: var(--foreground); }
-.lp-flip-stage[data-tone="green"] { background-color: var(--proven); color: #f6ecd9; }
-.lp-flip-stage[data-tone="ink"] { background-color: #241b15; color: #f6ecd9; }
-.lp-flip-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.lp-flip-stem {
-  display: flex;
-  align-items: center;
-}
-.lp-flip-stem i {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  transition: background-color var(--t-press) var(--ease);
-}
-.lp-flip-stem i + i {
-  margin-left: 26px;
-}
 /* The stem between two cherries. */
-.lp-flip-stem i + i::before {
-  content: "";
-  display: block;
-  width: 26px;
-  height: 1.5px;
-  margin: 4px 0 0 -27.5px;
-  background-color: currentColor;
-}
-.lp-flip-stem i[data-ripe] {
-  background-color: currentColor;
-}
 /* The heading of the screen: stencil like every heading, small, because the giant word is the picture here. */
-.lp-flip-top h2 {
-  font-size: clamp(18px, 2.8vh, 28px);
-  line-height: 1;
-}
 /* Narrow windows: the word stands above its record, each whole. The word used to sit behind the record,
    where only its two ends showed, as black stubs either side of the slip. */
-.lp-flip-top {
-  grid-row: 1;
-}
-.lp-flip-word {
-  grid-area: 2 / 1;
-  place-self: end center;
-  margin-top: clamp(10px, 3vh, 32px);
-  font-size: min(27vw, 15vh);
-  line-height: 0.8;
-  white-space: nowrap;
-}
-.lp-flip-record {
-  grid-area: 3 / 1;
-  place-self: center;
-}
-.lp-flip-record {
-  z-index: 1;
-  width: min(88vw, 460px);
-}
-.lp-flip-foot {
-  grid-row: 4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 40px;
-  min-height: 7.5em;
-}
+/* Where each record is made, in a circle behind the slip. Phones have no room for it, so it is left out. */
 
-/* Wide windows: the word and the words about it on the left, the record on the right, so nothing hides
-   behind the slip and the screen has no empty middle. The record arrives once and then lies still:
-   it no longer floats, and no count stands beside it (audit of 9 Dec 2026, U6). */
-@media (min-width: 960px) {
-  .lp-flip-stage {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    column-gap: 4vw;
-  }
-  .lp-flip-top {
-    grid-column: 1 / -1;
-  }
-  .lp-flip-word {
-    grid-area: 2 / 1;
-    place-self: center start;
-    margin-top: 0;
-    font-size: min(17vw, 34vh);
-  }
-  .lp-flip-record {
-    grid-area: 2 / 2 / 4 / 3;
-    place-self: center;
-    width: min(100%, 520px);
-  }
-  .lp-flip-foot {
-    grid-area: 3 / 1;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: 12px;
-    min-height: 0;
-  }
-  .lp-flip-foot .font-display {
-    font-size: 44px;
-  }
-}
 
 /* ---- Four things hanging from one twig, each under a cherry and a leaf. ---- */
 
@@ -557,63 +441,6 @@ html:has(.lp-page) {
 /* ---- Photographs. Each one sits in room the screen already had, and is left out where there is none.
    No card, frame or shadow: a photo is cut by its shape (a strip, a circle) or set on the ground as a cut-out. ---- */
 
-/* Four hands: a hillside farm cut into four strips, one under each hand, each starting a little lower. */
-.lp-slices {
-  display: none;
-}
-@media (min-width: 960px) and (min-height: 760px) {
-  #hands .lp-twig {
-    flex: none;
-    align-content: start;
-    padding-top: clamp(12px, 3vh, 40px);
-  }
-  .lp-slices {
-    display: grid;
-    min-height: 0;
-    flex: 1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0 14px;
-    padding: 0 24px;
-  }
-  .lp-slice {
-    margin-top: var(--drop, 0);
-    overflow: hidden;
-    border-radius: 2px;
-    transition: transform var(--t-move) var(--ease);
-  }
-  /* Each strip is a band of the same tall photo at its full width, so it is never blown up:
-     sky and hilltop in the first, ripe cherry in the last. Read left to right, the hill comes down. */
-  .lp-slice::before {
-    content: "";
-    display: block;
-    height: calc(100% + 60px);
-    margin-top: -30px;
-    background: url("/images/farm-hillside.webp") no-repeat;
-    background-size: 100% auto;
-    background-position: center calc(var(--i) * 33.333%);
-    transition: transform 900ms var(--ease);
-  }
-  .lp-slice:hover {
-    transform: translateY(-6px);
-  }
-  .lp-slice:hover::before {
-    transform: scale(1.05);
-  }
-  /* As the page moves, the photo inside each strip drifts the other way, at its own pace. */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .lp-slice::before {
-        animation: lp-drift linear both;
-        animation-timeline: view();
-        animation-duration: auto;
-      }
-    }
-  }
-  /* each strip starts at its own height, so the hillside reads as cut, not boxed */
-  .lp-slice:nth-child(2) { --drop: 5vh; }
-  .lp-slice:nth-child(3) { --drop: 1.5vh; }
-  .lp-slice:nth-child(4) { --drop: 7vh; }
-}
 
 /* Only two things on this page move without end: the band of words and the sway of the branch, both on the
    first screen. The leaves on the twigs, the record, the falling beans and the cherry branch beside the
@@ -704,58 +531,78 @@ html:has(.lp-page) {
    at 375 by 812 it is 97 px and the list is about 500 px of the 656 px left under the heading;
    at 1280 by 720 it is 192 px and the two rows are about 420 px of the 506 px left. */
 
-.lp-rules {
-  --fig: min(26vw, 12.5vh);
+/* The rules: first light cut as an arch, and four rules in a ruled list. One screen. */
+.lp-rules-scene {
   display: grid;
-  min-height: 0;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(20px, 4vh, 40px);
   align-content: center;
-  gap: clamp(12px, 3.6vh, 44px) 0;
 }
-@media (min-width: 960px) {
-  .lp-rules {
-    --fig: min(15vw, 28vh);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(20px, 5vh, 56px) 0;
-  }
+.lp-rules-sun {
+  height: 30vh;
+  overflow: hidden;
+  /* The top is a half circle, the sun's own shape. The foot is straight, like the horizon. */
+  border-radius: 999px 999px 0 0;
 }
-/* On the verdigris band the twig, the cherry and the leaf are drawn in the band's own cream. */
+.lp-rules-sun img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 66%;
+}
+.lp-rules-title {
+  font-size: min(11vw, 7vh);
+  line-height: 0.92;
+}
+.lp-rules {
+  --fig: min(16vw, 9vh);
+  display: flex;
+  flex-direction: column;
+  margin-top: clamp(12px, 3vh, 32px);
+}
 .lp-rule {
-  --twig: currentColor;
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  padding: clamp(8px, 1.6vh, 16px) 0;
 }
-.lp-rule::before {
-  border-color: currentColor;
-  background-color: var(--proven);
-}
-.lp-rule::after {
-  background-color: currentColor;
+.lp-rule:last-child {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
 }
 /* The figure and its sentence stand on one line: the foot of the sentence is level with the foot of the figure. */
 .lp-rule-line {
   display: grid;
-  /* phones: every figure gets the same room, so the four sentences start on one line down the screen */
-  grid-template-columns: minmax(calc(var(--fig) * 1.45), max-content) minmax(0, 1fr);
+  grid-template-columns: calc(var(--fig) * 1.7) minmax(0, 1fr);
   align-items: end;
-  column-gap: 12px;
+  column-gap: clamp(12px, 1.6vw, 24px);
 }
 .lp-rule-figure {
   font-size: var(--fig);
   line-height: 0.8;
   white-space: nowrap;
+  color: #f2b25c;
 }
 .lp-rule-means {
-  max-width: 34ch;
+  max-width: 40ch;
   font-size: clamp(15px, 2.2vw, 18px);
   line-height: 1.35;
 }
 @media (min-width: 960px) {
-  .lp-rule-line {
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: clamp(16px, 1.8vw, 28px);
+  .lp-rules-scene {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: none;
+    align-items: center;
+    column-gap: 5vw;
+  }
+  .lp-rules-sun {
+    height: min(74vh, 640px);
+  }
+  .lp-rules-title {
+    font-size: min(5.6vw, 10vh);
+  }
+  .lp-rules {
+    --fig: min(6.4vw, 11vh);
   }
   .lp-rule-means {
-    font-size: clamp(16px, 1.5vw, 20px);
+    font-size: clamp(16px, 1.35vw, 20px);
     line-height: 1.4;
   }
 }
@@ -824,16 +671,6 @@ html:has(.lp-page) {
 
 /* ---- Short windows: the records shrink before anything is cut. ---- */
 
-@media (max-height: 700px) {
-  .lp-flip-record {
-    zoom: 0.8;
-  }
-}
-@media (max-height: 560px) {
-  .lp-flip-record {
-    zoom: 0.64;
-  }
-}
 
 /* ---- Less motion: the words stand still, and nothing changes place. ---- */
 
@@ -848,191 +685,531 @@ html:has(.lp-page) {
   .lp-btn {
     transition: none;
   }
-  .lp-flip-stage {
-    transition: none;
-  }
 }
 
-/* ---- The harvest wheel: photos turning along a great arc, each hanging from it by a cherry. ---- */
+/* ---- The harvest ring: the photo of the moment in a large circle, the others on a ring that turns. ---- */
 
+/* The screen holds while the page scrolls past it, and the ring turns.
+   The section is one window plus 15 % of a window for each photo: 1.75 windows for five. */
 .lp-wheel {
   position: relative;
+  height: calc(100dvh + var(--wheel-steps) * 15dvh);
 }
 .lp-wheel-stage {
-  display: flex;
-  min-height: 100dvh;
-  flex-direction: column;
-  gap: clamp(14px, 2.6vh, 28px);
-  overflow: clip;
-  padding: var(--lp-bar) 0 clamp(16px, 3vh, 36px);
-}
-.lp-wheel-arc,
-.lp-wheel-say {
-  display: none;
-}
-
-/* Phones and narrow windows: a row on a twig, swiped sideways, one photo snapping into place at a time. */
-.lp-wheel-row {
-  position: relative;
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  /* the row sits in the middle of the screen, not stuck under the heading */
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
   align-items: center;
-  gap: 16px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  padding: 22px var(--lp-pad) 8px;
+  gap: clamp(12px, 2.4vh, 24px);
+  overflow: clip;
+  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
+  /* the ring's size: as large as the room allows, square */
+  --ring: min(84vw, 58vh);
 }
-.lp-wheel-row::-webkit-scrollbar {
-  display: none;
-}
-.lp-wheel-item {
-  position: relative;
+.lp-wheel-text {
   display: flex;
-  width: min(74vw, 320px);
-  flex: none;
   flex-direction: column;
-  gap: 12px;
-  scroll-snap-align: center;
+  align-items: center;
+  gap: clamp(8px, 1.6vh, 16px);
+  text-align: center;
 }
-/* the twig the row hangs from: one length per photo, so it runs the whole row */
-.lp-wheel-item::before {
-  position: absolute;
-  top: -14px;
-  left: -16px;
-  right: 0;
-  height: 1.5px;
-  content: "";
-  background-color: currentColor;
-  opacity: 0.55;
+.lp-wheel-title {
+  font-size: min(11vw, 8vh);
+  line-height: 0.92;
 }
-.lp-wheel-item .lp-wheel-cherry {
-  position: absolute;
-  top: -21px;
-  left: 18px;
+.lp-wheel-say {
+  min-height: 2.9em;
 }
-.lp-wheel-item img {
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  border-radius: 2px;
-  object-fit: cover;
-}
-.lp-wheel-item p {
-  max-width: 30ch;
-  font-size: 15px;
+.lp-wheel-caption {
+  max-width: 40ch;
+  font-size: clamp(15px, 2.2vw, 18px);
   line-height: 1.4;
 }
-.lp-wheel-cherry {
-  display: block;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--cherry, currentColor);
-  border-radius: 50%;
-  background: var(--cherry-fill, transparent);
-}
 .lp-wheel-credit {
-  padding: 0 var(--lp-pad);
   font-family: var(--font-mono);
   font-size: 11px;
   opacity: 0.65;
 }
+.lp-wheel-ring {
+  position: relative;
+  width: var(--ring);
+  aspect-ratio: 1;
+}
+/* the ring itself: a hairline circle the small photos sit on */
+.lp-wheel-rim {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.45;
+}
+/* the cherry at the top of the ring, where each next photo arrives */
+.lp-wheel-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background-color: var(--cherry, #a8361f);
+  z-index: 2;
+}
+/* the photo of the moment, a circle inside the ring */
+.lp-wheel-hub {
+  position: absolute;
+  inset: 17%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.lp-wheel-hub img,
+.lp-wheel-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* each small photo turns about the centre; its circle sits on the rim and stays upright */
+.lp-wheel-spoke {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.lp-wheel-dot {
+  position: absolute;
+  top: calc(var(--ring) / -2);
+  left: 0;
+  display: block;
+  width: calc(var(--ring) * 0.2);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  overflow: hidden;
+  border: 3px solid var(--background);
+  border-radius: 50%;
+}
 
-/* Wide windows: the screen holds while the page scrolls past it, and the wheel turns.
-   The section is one window plus 15 % of a window for each photo: 1.75 windows for five (it was 3.8). */
-@media (min-width: 960px) and (min-height: 640px) {
-  .lp-wheel {
-    height: calc(100dvh + var(--wheel-steps) * 15dvh);
-  }
+/* Wide windows: the words on the left, the ring on the right. */
+@media (min-width: 960px) {
   .lp-wheel-stage {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    --r: 76vw;
-    --card: min(21vw, 31vh);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: none;
+    column-gap: 5vw;
+    --ring: min(42vw, 72vh);
   }
-  /* the row stays for a screen reader; it is not drawn */
-  .lp-wheel-row {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    padding: 0;
+  .lp-wheel-text {
+    align-items: flex-start;
+    justify-self: start;
+    text-align: left;
   }
-  .lp-wheel-arc {
-    position: relative;
-    display: block;
-    min-height: 0;
-    flex: 1;
-  }
-  /* the rim: a circle so large that only its crown shows, a branch bending over the screen */
-  .lp-wheel-rim {
-    position: absolute;
-    top: 7%;
-    left: 50%;
-    width: calc(var(--r) * 2);
-    aspect-ratio: 1;
-    translate: -50% 0;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    opacity: 0.55;
-  }
-  /* each spoke turns about the hub, far below the screen; its tip is on the rim */
-  .lp-wheel-spoke {
-    position: absolute;
-    top: calc(7% + var(--r));
-    left: 50%;
-    width: 0;
-    height: 0;
-    will-change: transform, opacity;
-  }
-  .lp-wheel-spoke .lp-wheel-cherry {
-    position: absolute;
-    translate: -50% calc(-1 * var(--r) - 7px);
-  }
-  /* the photo hangs from its cherry on a short stalk */
-  .lp-wheel-photo {
-    position: absolute;
-    display: block;
-    width: var(--card);
-    translate: -50% calc(-1 * var(--r) + 18px);
-    transform-origin: 50% 0;
-  }
-  .lp-wheel-photo::before {
-    position: absolute;
-    top: -11px;
-    left: 50%;
-    width: 1.5px;
-    height: 11px;
-    content: "";
-    background-color: currentColor;
-  }
-  .lp-wheel-photo img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    border-radius: 2px;
-    object-fit: cover;
-  }
-  /* The line about the photo at the crown, whole and centred. No count stands beside it. */
-  .lp-wheel-say {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    min-height: 2.8em;
-    padding: 0 var(--lp-pad);
+  .lp-wheel-title {
+    font-size: min(6.4vw, 12vh);
   }
   .lp-wheel-caption {
-    max-width: 66ch;
-    font-family: var(--font-mono);
-    font-size: 15px;
-    line-height: 1.45;
-    text-align: center;
+    font-size: clamp(17px, 1.5vw, 22px);
   }
-  .lp-wheel-credit {
-    text-align: center;
+}
+
+/* ---- Four hands: one record tag, stamped by each pair of hands in turn. See components/landing/hands.tsx. ---- */
+
+.lp-tag-track {
+  position: relative;
+}
+.lp-tag-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(10px, 2vh, 20px);
+  overflow: clip;
+  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
+}
+.lp-tag-words {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6vh, 16px);
+}
+.lp-tag-title {
+  font-size: min(10vw, 6.4vh);
+  line-height: 0.92;
+}
+/* Phones: the four hands as one row of short names under the title; the sentence of the moment below them. */
+.lp-tag-hands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.lp-tag-hands li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.45;
+  transition: opacity var(--t-press, 120ms) var(--ease);
+}
+.lp-tag-hands li[data-now],
+.lp-tag-hands li[data-done] {
+  opacity: 1;
+}
+.lp-tag-cherry {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.lp-tag-hands li[data-done] .lp-tag-cherry {
+  background-color: currentColor;
+}
+.lp-tag-hands li[data-now] .lp-tag-cherry {
+  border-color: var(--cherry, #a8361f);
+  background-color: var(--cherry, #a8361f);
+}
+.lp-tag-where {
+  font-size: 14px;
+  line-height: 1;
+}
+.lp-tag-who {
+  display: none;
+}
+.lp-tag-what {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lp-tag-say {
+  min-height: 4.2em;
+  max-width: 44ch;
+  font-size: clamp(15px, 2.2vw, 18px);
+  line-height: 1.4;
+}
+/* The tag hangs from the twig on a string. */
+.lp-tag-hang {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.lp-tag-string {
+  width: 1.5px;
+  height: clamp(14px, 4vh, 48px);
+  background-color: currentColor;
+  opacity: 0.6;
+}
+.lp-tag {
+  --tag-w: min(86vw, 46vh);
+  position: relative;
+  display: flex;
+  width: var(--tag-w);
+  flex-direction: column;
+  gap: 12px;
+  /* a shipping tag: the top corners clipped off, where the string goes through */
+  clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 100%, 0 100%, 0 9%);
+  background-color: var(--card);
+  border: 1px solid var(--foreground);
+  padding: 34px 20px 16px;
+  rotate: -2deg;
+}
+.lp-tag-hole {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background-color: var(--background);
+}
+.lp-tag-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+  padding-bottom: 10px;
+}
+.lp-tag-marks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  aspect-ratio: 1 / 0.92;
+}
+.lp-tag-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.lp-tag-mark {
+  display: grid;
+  width: 100%;
+  place-items: center;
+}
+.lp-tag-foot {
+  opacity: 0.6;
+}
+
+/* The marks. Inked, so each is one colour on the tag, a little see-through like ink on card. */
+.lp-stamp {
+  display: grid;
+  place-items: center;
+  color: var(--stamp);
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+.lp-stamp[data-tone="proven"] { --stamp: var(--proven); }
+.lp-stamp[data-tone="waiting"] { --stamp: #9a6b0c; }
+.lp-stamp[data-tone="ink"] { --stamp: #241b15; }
+.lp-stamp-small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lp-stamp-big {
+  font-family: var(--font-display);
+  font-size: calc(var(--tag-w) * 0.075);
+  line-height: 1;
+}
+.lp-stamp-round {
+  position: relative;
+  width: 82%;
+  aspect-ratio: 1;
+}
+.lp-stamp-ring {
+  position: absolute;
+  inset: 0;
+}
+.lp-stamp-middle {
+  width: 34%;
+  aspect-ratio: 1;
+}
+.lp-stamp-box {
+  gap: 2px;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+  padding: 8px 12px;
+}
+.lp-stamp-oval {
+  width: 90%;
+  aspect-ratio: 1.35;
+  padding: 0 10%;
+  text-align: center;
+  gap: 2px;
+  border: 2.5px double currentColor;
+  border-width: 4px;
+  border-radius: 50%;
+}
+.lp-stamp-oval .lp-stamp-small {
+  font-size: 9px;
+  white-space: nowrap;
+}
+/* The office's mark is wax, not ink: solid, raised, cherry red, with the lot code pressed into it. */
+.lp-seal {
+  position: relative;
+  display: grid;
+  width: 78%;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--cherry, #a8361f);
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.25));
+}
+.lp-seal-wax {
+  position: absolute;
+  inset: 0;
+}
+.lp-seal-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #f6ecd9;
+}
+.lp-seal-code {
+  font-family: var(--font-mono);
+  font-size: calc(var(--tag-w) * 0.032);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Wide windows: the words on the left with the four hands as a list, the tag on the right. */
+@media (min-width: 960px) {
+  .lp-tag-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    align-items: center;
+    column-gap: 6vw;
+  }
+  .lp-tag-title {
+    font-size: min(5.6vw, 10vh);
+  }
+  .lp-tag-hands {
+    grid-template-columns: none;
+    gap: 0;
+    margin-top: clamp(8px, 2vh, 20px);
+  }
+  .lp-tag-hands li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    padding: clamp(8px, 1.5vh, 14px) 0;
+  }
+  .lp-tag-hands li:last-child {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  }
+  .lp-tag-where {
+    font-size: clamp(22px, 2.2vw, 32px);
+  }
+  .lp-tag-who {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .lp-tag-say {
+    font-size: clamp(16px, 1.4vw, 20px);
+  }
+  .lp-tag {
+    --tag-w: min(34vw, 58vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-tag-hands li {
+    transition: none;
+  }
+}
+
+/* ---- Story: each record holds the one before it; the view pulls back from the plot to the pack.
+   See landing/flip.tsx. ---- */
+
+.lp-nest {
+  position: relative;
+  background-color: var(--stone);
+}
+.lp-nest-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(10px, 2vh, 24px);
+  overflow: clip;
+  padding: calc(var(--lp-bar) + 8px) var(--lp-pad) clamp(18px, 3.5vh, 40px);
+}
+.lp-nest-title {
+  font-size: min(8.4vw, 5vh);
+  line-height: 0.92;
+}
+.lp-nest-room {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+}
+/* The window onto the cards: always one card in size, so the card in view fills it. */
+.lp-nest-frame {
+  position: relative;
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0 0 1px var(--foreground), 0 18px 40px -24px rgb(36 27 21 / 0.45);
+}
+.lp-nest-scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.lp-nest-card {
+  position: relative;
+  background-color: var(--card);
+  color: var(--foreground);
+}
+/* every card inside another has the hairline edge the frame gives the outer one */
+.lp-nest-slot > .lp-nest-card {
+  box-shadow: 0 0 0 2.5px var(--foreground);
+  border-radius: 12px;
+}
+.lp-nest-head {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lp-nest-record {
+  position: absolute;
+  top: 52px;
+  left: 20px;
+  width: 420px;
+  zoom: 0.7;
+}
+/* the innermost record has the card to itself */
+.lp-nest-record[data-alone] {
+  top: 76px;
+  left: 50%;
+  width: 440px;
+  translate: -50% 0;
+  zoom: 1;
+}
+.lp-nest-record > .rounded-\(--radius-panel\) {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.lp-nest-holds {
+  position: absolute;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cherry, #a8361f);
+}
+.lp-nest-slot {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.lp-nest-say {
+  min-height: 6.6em;
+}
+
+/* Wide windows: the title and the words on the left, the cards on the right. */
+@media (min-width: 960px) {
+  .lp-nest-stage {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 4vw;
+    align-items: center;
+  }
+  .lp-nest-title {
+    grid-area: 1 / 1;
+    align-self: end;
+    font-size: min(4.6vw, 8.4vh);
+  }
+  .lp-nest-say {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+  .lp-nest-room {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 100%;
   }
 }

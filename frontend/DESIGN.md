@@ -11,7 +11,7 @@ Mwanyi Ai proves where coffee grew. The interface should feel like a record that
 
 Four ideas carry the whole look:
 
-1. **Stone, in coffee colours.** Grounds are cream (light) or espresso (dark). Corners are gently rounded, not pills: panels 12 px (10 px on phones), inputs, buttons and chips 8 px, tags 4 px. Only the dock, the lockup inside it and a cherry are fully round. There are no shadows. (The owner found full pills and 24 px cards "too much radius" on 8 Dec 2026.)
+1. **Stone, in coffee colours.** Grounds are cream (light) or espresso (dark). Corners are gently rounded, not pills: panels 12 px (10 px on phones), inputs, buttons and chips 8 px, tags 4 px. Only the dock, the lockup inside it, the top chip and a cherry are fully round. There are no shadows. (The owner found full pills and 24 px cards "too much radius" on 8 Dec 2026.)
 2. **Colour is evidence.** Colour appears only to state a fact: proven, waiting or refused. It is never decoration.
 3. **Soft shapes.** The layout is rounded cards on a cream ground. Nothing leans and no corner is cut.
 4. **The evidence is the ornament.** Nothing is drawn for decoration. What makes a screen rich is real data drawn large: a plot's true outline, one mark per receipt, the day's weight, a coordinate set like an inscription.
@@ -48,7 +48,7 @@ Every text pair above measures at least 5.4 : 1 against its ground, and at least
 - Never signal a state with colour alone. A state is always a word, a shape and a line style together (see State tags in section 4).
 - The priority action on a screen is filled with ink, not with colour. A verdigris fill is allowed only on an action that proves something, such as "Issue pack".
 - Aim for roughly 70 % ground, 26 % ink, 4 % evidence colour on any screen.
-- **Tone before hue.** A screen uses three depths, not one: milk for the top line and a centre panel that is not the priority, cream for the ground, sand for the top-left and bottom-right panels of a hub and for every second panel of a form. A proven panel carries a 9 % verdigris wash.
+- **Tone before hue.** A screen uses three depths, not one: milk for the top chip and a centre panel that is not the priority, cream for the ground, sand for the top-left and bottom-right panels of a hub and for every second panel of a form. A proven panel carries a 9 % verdigris wash.
 
 Use the Tailwind names that map to the tokens: `bg-background`, `text-foreground`, `bg-card`, `border-border`, `text-muted-foreground`, `text-proven`, `text-waiting`, `text-refused`, `bg-success-subtle`, and so on. Do not write hex values in components.
 
@@ -86,7 +86,7 @@ A coffee seed, drawn soft and by hand, with its crease down the middle. The crea
 - **The logo (8 Dec 2026): a plant symbol and the stencil name.** The symbol is a young plant, two leaves on one stem, in verdigris. The name is "MWANYI AI" in the display stencil at weight 900, as live text, in the text colour. The owner rejected every mark drawn in-house as "too fake and generic" and chose this one. It is the "plant" icon (fill weight) from Phosphor Icons, used unchanged under the MIT License, Copyright (c) 2023 Phosphor Icons; the notice stays beside the path in `src/components/logo.tsx` and in both `icon.svg` files. Other products may use the same icon, so it cannot be registered as a trade mark. The older seed drawing described above is retired.
 - Smallest sizes: mark alone 16 px, lockup 96 px wide. The line thickens as the mark shrinks; the `Mark` component handles this.
 - Keep clear space of half the mark's width on every side. Never box, outline, recolour or rotate it.
-- In the navigation, the lockup sits inside a pill. The dock around it is a pill too. Nothing else is.
+- In the navigation, the lockup sits inside a pill. The dock around it is a pill too. Apart from the top chip, nothing else is.
 
 ### Navigation
 
@@ -96,7 +96,11 @@ Navigation is a dock at the bottom centre of every signed-in screen, under the t
 - The name sits in the middle of the dock, in a cream pill, and leads home. Two links sit on each side of it, so there are never more than four destinations.
 - The current link is bold with a thin verdigris underline.
 - No blur, no glow and no shadow on the dock. It must read in sunlight.
-- One slim line stays at the top: sync status on the left, the menu (the signed-in user on wide screens) on the right.
+- **The top is one floating chip, not a bar** (9 Dec 2026: the owner found the full-width strip "generic"; 10 Dec: the two corner chips became one). No line runs across the screen and the top-left corner is open ground.
+  - **What it shows:** the person's initials in an ink circle, with the sync state as a small dot on the circle, then the state in a word ("All sent", "3 waiting", "1 sent back", "No network"). Wide screens add the name. When the server has left notes to read, a count sits at the end in a dashed ochre ring. Colour never works alone: the dot has a shape and the word says it.
+  - **What it opens:** the sheet, which takes the centre like every pop-up. From the top: what is on this phone (the whole sentence, when it last reached the server, and Send now when something waits), then the notes from the server (each with Dismiss), then the person (organisation, name, the extra links, Sign out).
+  - The chip is a pill: milk fill, hairline border, at least 48 px tall so it stays above 44 px after the frame is scaled down on a small phone. No shadow and no blur.
+  - It floats over the top of the screen (`TopChip`, `.top-chip`, in `components/app-shell.tsx`). Each screen leaves room for it with `--top-space` (64 px, in `globals.css`), so it never covers a heading or a field.
 - The public site has no dock. Its navigation is one espresso bar at the top.
 
 ### Images
@@ -104,13 +108,17 @@ Navigation is a dock at the bottom centre of every signed-in screen, under the t
 A photograph is cut by its shape or cut out, never boxed. Revised 9 December 2026: the owner asked for photos cropped into circles, strips and other cuts, after seven Framer templates (section 11), to add to the page rather than replace or cover what is there. A photo replaces something only where the two would clash.
 
 - No card, no frame and no shadow around an image. The shape is the cut: a circle, vertical strips, or the object alone on the ground.
-- One photo per screen at most, and only in room the screen already has. Where there is no room (phones, short windows) the photo is left out, never squeezed in.
+- One photo per screen at most (the harvest ring is one set), and only in room the screen already has. Where there is no room (phones, short windows) the photo is left out, never squeezed in.
 - A photo taken on white is set on cream with `mix-blend-mode: multiply` instead of a cut-out, so no ragged edge shows.
 - Real coffee: cherry on the branch, a farm on a hillside, cherry being picked. No café scenes, no cups, no floating beans and no images with a watermark or a checkerboard baked in.
 - Files live in `public/images/` as WebP, sized for their slot. Plain `<img>`: the Worker has no image optimiser.
 - Field home has no photo: the branch drawing is the picture there.
-- On the public page now: a burst of beans and grounds above the headline on the first screen (`.lp-hero-burst`, a cut-out), the hillside in four strips under "Four hands", each strip a full-width band of the photo so it is never blown up (`.lp-slices`), falling beans down the left of the questions (`.lp-faq-beans`, a cut-out), the cherry branch beside them (`.lp-faq-branch`), the picker in a circle in the foot (`.lp-foot-photo`). In the app: the hillside cut on a slant into the Prices panel, a circle on phones (`.panel-photo`).
+- On the public page now: a burst of beans and grounds above the headline on the first screen (`.lp-hero-burst`, a cut-out), falling beans down the left of the questions (`.lp-faq-beans`, a cut-out), the cherry branch beside them (`.lp-faq-branch`), the picker in a circle in the foot (`.lp-foot-photo`). In the app: the hillside cut on a slant into the Prices panel, a circle on phones (`.panel-photo`).
 - The harvest wheel (`#harvest`, `components/landing/wheel.tsx`), after "Four hands": five photos from garden to drying bed turn along a great arc as the page scrolls, each hanging from the rim by a cherry; the one at the crown stands full size and its line is written out beside the count. Phones and tablets get the same photos as a swipe row on a twig. Four are Uganda photos under the free Unsplash licence (Kia Sheikhy in Ibanda, starkie_pics), credited under the wheel.
+- The harvest ring replaced the arc on 10 Dec 2026 (the owner liked the wheel and asked for a different style of it): the photo of the moment fills a large circle, the other four sit in small circles on a hairline ring that turns one fifth per photo, and a cherry at the top marks where the next arrives. Words on the left on wide windows, above the ring on phones. Same five photos and credit.
+- Story carries no photo (owner, 10 Dec 2026: a photo circle behind each record, then a sideways road of photo stops, were both turned down, "even the images"; so was a desk of papers tied by a red thread).
+- Rules (redone 10 Dec 2026): one screen on espresso. First light over hills, cut as an arch (the sun's shape, straight foot for the horizon), beside the four rules in a ruled list with the figures in sunrise amber. The arch goes on top on phones.
+- Photos need not be coffee itself (owner, 10 Dec 2026): a sunrise, as long as it fits where it sits. The sunrise is from Unsplash, free licence: Ravi Sharma (Nepal: it carries no place name on the page). No photo is used twice on the page.
 - People in photos are Black African, and faces are left out: hands, arms and backs only.
 - A cut-out (a photo with its ground removed) gets no frame or margin: it may run off the window's edge.
 - Rights: the Pinterest images (hillside, branch, picker, the three bean cut-outs) are still to be confirmed before launch.
@@ -121,6 +129,13 @@ A photograph is cut by its shape or cut out, never boxed. Revised 9 December 202
 ### Panels
 
 A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The main panel (`centre`) lies directly on the cream ground and takes the room: full width, top of the screen. Under it runs one branch, and the four other panels hang from it in a row (two to a twig on phones). Each hanging panel has a cherry on the branch and a verdigris leaf beside it. The cherry carries the state: hollow ink is plain, filled verdigris is proven, hollow ochre is waiting, filled cherry red is refused, and a word always says the same thing. The one filled shape on a screen is the priority panel, drawn as a leaf (`--leaf`: two corners fuller, two tight). Cards remain only for a form sheet, an alert and a pop-up. Panels carry no number and no arrow. The rules live in the `.hub` block of `src/app/globals.css`.
+
+**The Assistant is a conversation, not a hub** (`src/app/(app)/planting/page.tsx`, was "Plants", redone 10 Dec 2026 from the owner's approved mock). The page uses the whole width (owner, 10 Dec 2026: not smashed in the centre): the stencil title stands in the top left corner, level with the top chip, with "Advice and estimates for the farm, never orders" under it; the English / Luganda switch for the answer language sits top centre from 1024 px wide, and below the top chip at the right on narrower screens; the conversation and the ask bar run wide, with side room that grows with the window. Answers keep a readable line (820 px at most, your messages 620 px).
+- You ask in words or show it a photo. Your words are an ink bubble on the right; your photo a rounded thumbnail with its time and Sent or Waiting.
+- Its answers hang from a stem, a hairline down the left, each under the Assistant's mark (the logo's plant inside four camera corners, `AssistantMark`). An answer is a milk card with a **dotted ink edge**: dotted means an AI estimate or advice, beside solid (proven) and dashed (waiting). Estimates are never verdigris. Each carries its tag (Estimate, Advice) and a last line sending the reader to the agronomist. A check with no answer yet shows three still dots and "Answers when this phone has network".
+- The conversation scrolls in its own space with no scroll bar, fading at both edges so nothing is cut by the title or the ask bar. When the reader is not at the newest message, a round arrow above the ask bar takes them there.
+- The ask bar is one milk bar with an ink hairline: quick starts on top (Check a plant opens the camera; the others fill the field), then camera, field and send. It always ends clear of the navigation.
+- Written questions are kept on this phone until the server can answer them; the Assistant says so in its reply.
 
 **Field home and sign-in are open scenes, not hubs.** Field home (`src/app/(app)/field/page.tsx`): the day's kilos stand on the ground in the number face, very large; the branch drawing crosses the page; Farmers, Plants, Prices and the sync state hang on it as solid tags at its knots of cherries; Buy coffee is the one filled shape. Sign-in (`src/app/login/page.tsx`): the branch across the page, the headline on the ground, and each step as one line that holds the field and its action; three cherries count the steps.
 
@@ -184,7 +199,10 @@ Components in [src/components/evidence.tsx](src/components/evidence.tsx). Each n
 - **Receipt:** milk card with an ink border. The receipt code is the largest thing on it, in mono. A dashed line separates the amount paid.
 - **Lineage:** four cards in a row, left to right: farm receipts, collection batches, dry mill lots, export lot. A step that needs checking is an attention panel.
 - **GPS accuracy bar:** a track with marks at 10 m (warn) and 20 m (refuse). A shorter bar is better.
-- **Notice:** drops from under the top line, stays four seconds, never covers a button, never stacks.
+- **Notes come at three levels, each in one place** (`components/notes.tsx`):
+  - **Passing** ("Sent", "Published for today"): a milk card with a state shape drops from under the top chip, stays four seconds and goes. A new one takes its place; they never stack and never cover a button. Call `note()`; it also says the words to a screen reader.
+  - **Needs reading** (the server renumbered a receipt, merged a farmer): kept in the sheet's notes list, with a count on the top chip, until dismissed. Its arrival drops once as a passing note. Nothing is pinned across the top of a screen.
+  - **Blocking** (a save refused, a wrong PIN): stays on the screen, on the control that was refused, with the shake and the refused panel. It never goes away on a timer.
 - **Pop-up:** not a floating box. It takes the centre panel while the other panels dim. One safe button and one plain link.
 - **Seal:** a verdigris ring around the mark with the issue date and checksum. Shown only on an issued evidence pack.
 - **Loading:** grey blocks that hold the panel's final size, so nothing jumps.
@@ -280,7 +298,7 @@ The same screen, the same words and the same order of panels appear at both size
 
 - Start from the tokens. If a colour, size or duration is not in `tokens.css`, it is not in the design.
 - Ask for "the one priority panel in the centre, four panels around it, mirrored" and name each panel's state (default, priority, attention, refused, proven).
-- Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Plants, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states.
+- Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Assistant, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states.
 - This project runs Next.js 16. Read the guide in `node_modules/next/dist/docs/` before writing Next code, as [AGENTS.md](AGENTS.md) says.
 
 
@@ -291,8 +309,8 @@ Rebuilt on 8 Dec 2026 after the owner found the earlier page "very generic". The
 - **Every screen is one window tall** (`.lp-scene`, `100dvh`) and holds all of its own content. Big type is sized against the window's width and height together, for example `min(9.5vw, 11vh)`, so it shrinks before anything is cut.
 - **Floating bar.** Logo, the parts of the page, and "Sign in". It is solid milk with a hairline, so nothing shows through it.
 - **First screen.** The same open scene as sign-in: the branch across the top, swaying slowly; the headline on the ground; the way in beside it; a thin espresso band of moving stencil words along the foot.
-- **The record flip.** The screen holds still while the page scrolls: the record in the middle swaps (plot, receipt, lot, pack), the giant word behind it changes, and the ground changes colour (cream, sand, verdigris, espresso). The record is a solid slip, so no letter shows through it. A short stem of four cherries shows how far along you are.
-- **Four hands.** The four roles hang from one twig, each under a cherry and a leaf. The office is the one filled leaf.
+- **Each record holds the one before it (Story).** The screen holds still while the page scrolls. It opens close on the plot; at each step the view pulls back and the record just read turns out to sit, small, in a marked corner of the next ("Holds the plot"): plot in receipt, receipt in lot, lot in the sealed pack. The chain of custody as nesting: nothing in the pack that cannot be opened back down to a plot. One transform on the nested cards moves the view and eases between records (0.7 s). Words on the left, cards on the right; cards above the words on phones (`components/landing/flip.tsx`, `.lp-nest`).
+- **Four hands.** One record tag hangs from the twig and is stamped once by each pair of hands as the page scrolls: a round stamp around the plot (garden), a weight stamp (buying post), a red wax seal pressed with the lot code (office), an oval "opened in the EU" (importer). No photo. One screen on phones (`components/landing/hands.tsx`, `.lp-tag`).
 - **The rules.** One band of verdigris with four big stencil figures.
 - **Questions.** One open at a time (`<details name>`), so the list always fits.
 - **The foot.** Espresso, with the name set as wide as the window.

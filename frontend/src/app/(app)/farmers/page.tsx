@@ -1,13 +1,14 @@
 "use client";
 
+import { useSettle } from "@/components/settle";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { PlotShape } from "@/components/evidence";
 import { Hub, Label, Panel, StateTag, type State } from "@/components/hub";
 import { Hold, Unknown, lastSyncAt } from "@/components/states";
-import { Field, Input } from "@/components/ui";
+import { CountChips, Field, Input } from "@/components/ui";
 import { db } from "@/lib/db";
-import type { Plot, RiskStatus } from "@/lib/types";
+import type { Farmer, Plot, RiskStatus } from "@/lib/types";
 
 /** The server's screening result as a state: a word, a shape and a line, never colour alone. */
 const RISK: Record<RiskStatus, { state: State; label: string }> = {
@@ -26,7 +27,9 @@ const LIMIT = 200;
  * The ornament is the evidence: each farmer's real plot outline sits beside its screening state.
  */
 export default function FarmersPage() {
+  const settle = useSettle<HTMLUListElement>();
   const [q, setQ] = useState("");
+  const [show, setShow] = useState<"all" | "unsent" | "unmapped" | "eu">("all");
   const data = useLiveQuery(async () => {
     const d = db();
     const [farmers, plots, pending, consents, syncedAt] = await Promise.all([
@@ -40,13 +43,21 @@ export default function FarmersPage() {
 
   const needle = q.trim().toLowerCase();
   const all = data?.farmers ?? [];
-  const farmers = all
-    .filter((f) => !needle || f.fullName.toLowerCase().includes(needle) || (f.phone ?? "").includes(needle))
-    .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
   // Plots are grouped once, so a long list does not search every plot for every row.
   const plotsOf = new Map<string, Plot[]>();
   for (const p of data?.plots ?? []) plotsOf.set(p.farmerId, [...(plotsOf.get(p.farmerId) ?? []), p]);
+
+  // The filters, each with how many farmers it keeps. EU ready means the same as on Buy: a low risk plot and consent.
+  const isEu = (f: Farmer) => !!data?.consented.has(f.id) && !!plotsOf.get(f.id)?.some((p) => p.riskStatus === "low_risk");
+  const KEEP = {
+    all: () => true,
+    unsent: (f: Farmer) => !!data?.unsent.has(f.id),
+    unmapped: (f: Farmer) => !plotsOf.has(f.id),
+    eu: isEu,
+  } as const;
+  const found = all.filter((f) => !needle || f.fullName.toLowerCase().includes(needle) || (f.phone ?? "").includes(needle));
+  const farmers = found.filter(KEEP[show]).sort((a, b) => a.fullName.localeCompare(b.fullName));
 
   // Every figure on the side panels is counted from the records on this phone.
   const total = all.length;
@@ -72,6 +83,7 @@ export default function FarmersPage() {
   const message = !data ? "Loading"
     : total === 0 && !data.synced ? "No farmers on this phone yet. The list comes down when this phone next reaches the server. You can register a farmer now."
     : total === 0 ? "No farmers on this phone yet. Register the first one."
+    : farmers.length === 0 && show !== "all" ? "No farmer here with this filter. Press All to see everyone."
     : farmers.length === 0 ? "No farmer with that name or number on this phone."
     : farmers.length > LIMIT ? `Showing the first ${LIMIT}. Search to find the others.`
     : "";
@@ -95,6 +107,18 @@ export default function FarmersPage() {
           </Field>
         </div>
 
+        {data && total > 0 && (
+          <CountChips
+            label="Show" value={show} onChange={setShow}
+            options={[
+              { key: "all", label: "All", count: found.length },
+              { key: "unsent", label: "Not sent", count: found.filter(KEEP.unsent).length },
+              { key: "unmapped", label: "No plot", count: found.filter(KEEP.unmapped).length },
+              { key: "eu", label: "EU ready", count: found.filter(KEEP.eu).length },
+            ]}
+          />
+        )}
+
         {!data && (
           // Holding blocks keep the list's place while the phone reads its records.
           <div aria-hidden="true" className="flex w-full flex-col gap-px">
@@ -106,7 +130,7 @@ export default function FarmersPage() {
           // The list scrolls inside the panel, never the page. The rows open nothing, so the
           // region itself takes focus and a keyboard can scroll it.
           <div role="region" aria-label="Farmer list" tabIndex={0} className="min-h-0 w-full flex-1 overflow-auto border-t border-border">
-            <ul className="flex flex-col">
+            <ul ref={settle} className="flex flex-col">
               {farmers.slice(0, LIMIT).map((f) => {
                 const plots = plotsOf.get(f.id) ?? [];
                 return (

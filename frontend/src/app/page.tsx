@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { HomeGate } from "@/components/landing/home-gate";
 import { LandingMotion } from "@/components/landing/motion";
-import { Bar, Foot, Hands, Hero, Questions, Rules, Story } from "@/components/landing/sections";
+import { Hands } from "@/components/landing/hands";
+import { Bar, Foot, Hero, Questions, Rules, Story } from "@/components/landing/sections";
 import { Harvest } from "@/components/landing/wheel";
 import "./landing.css";
 

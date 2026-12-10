@@ -5,4 +5,5 @@
  */
 :where(a, button, summary, [role="button"])[aria-disabled="true"]:active {
   translate: none;
+  scale: none;
 }
