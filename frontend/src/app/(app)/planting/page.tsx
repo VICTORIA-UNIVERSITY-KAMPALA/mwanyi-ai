@@ -234,8 +234,8 @@ export default function AssistantPage() {
       <div className="as-col">
         <header className="as-head">
           <div className="min-w-0">
-            <h1 className="text-[48px] leading-[0.92] sm:text-[clamp(56px,6vw,88px)]">Assistant</h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">Advice and estimates for the farm, never orders.</p>
+            <h1 className="text-[36px] leading-[0.92] min-[400px]:text-[44px] sm:text-[clamp(56px,6vw,88px)]">Assistant</h1>
+            <p className="mt-1.5 text-[13px] text-muted-foreground sm:text-sm">Advice and estimates for the farm, never orders.</p>
           </div>
           {/* The language its answers come in. The app's own words stay English until Luganda is reviewed. */}
           <div role="radiogroup" aria-label="Answer language" className="as-lang">

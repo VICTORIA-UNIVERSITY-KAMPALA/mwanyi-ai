@@ -234,6 +234,12 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
     `buying_agent` and `org_admin`. Known: at 375 on field home the pill sits about 4 px left of centre; at 320
     the words stand close. Not verified: the other three roles, Tab order outside Chromium, and the owner has
     not felt it yet, which is what the owner asked for.
+    **On the icon dock (merged 10 Dec).** The owner's icon dock (commits 2cc1977, 4ab5d87, 50aafcf) came in after
+    the dial was built, and the dial now stands on those items, as their note asked: each place is a Lucide icon
+    (`NAV_ICON`) whose name opens on hover or keyboard focus, Home is a house icon, and from 1024 px the icons go
+    and every name shows. What the dial changes: the filled pill is the page you are on, in the middle, with its
+    name open; Home is filled only when it is the middle. One block in `globals.css`, "The dock", holds both.
+    Names do not animate open during a turn (`data-turning`), so the places are measured once.
 11. **DESIGN.md** (done 10 Dec, not committed). New section 0 "Tokens at a glance", section 7 "Motion" rewritten
     with the numbers read from the code, "Lists", "The saved receipt", "Sound", "Leaving a half-filled form"
     and "A field that searches a list" in section 4, the Navigation bullets rewritten for the dial, "The

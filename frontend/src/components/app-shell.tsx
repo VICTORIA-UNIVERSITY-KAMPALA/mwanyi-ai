@@ -1,6 +1,7 @@
 "use client";
 
-import { Logo, Mark } from "@/components/logo";
+import { Logo } from "@/components/logo";
+import { CalendarCheck, ChartLine, House, MessageCircle, Package, Settings, ShoppingBasket, Users, type LucideIcon } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -123,12 +124,12 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
   const time = CLOCK.format(now);
   return (
     <button
-      className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 gap-2.5 pl-1.5 text-[13px] font-medium hover:bg-foreground/5"
+      className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 lg:max-w-[30rem] gap-2 pl-1 text-[12px] sm:gap-2.5 sm:pl-1.5 sm:text-[13px] font-medium hover:bg-foreground/5"
       aria-haspopup="dialog"
       aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${sync.long}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
       onClick={onOpen}
     >
-      <span aria-hidden="true" className="relative grid size-8 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[11px] text-background">
+      <span aria-hidden="true" className="relative grid size-7 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[10px] sm:size-8 sm:text-[11px] text-background">
         {initials(session.fullName)}
         <span className={clsx("absolute -bottom-0.5 -right-0.5 grid size-3.5 place-items-center rounded-full bg-card", SYNC_TEXT[sync.state])}>
           <StateGlyph state={sync.state} />
@@ -137,7 +138,7 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
       <span aria-hidden="true" className={clsx("num truncate", SYNC_TEXT[sync.state])}>{sync.short}</span>
       <span aria-hidden="true" className="hidden truncate text-muted-foreground lg:inline">{session.fullName}</span>
       {/* Where and when: the centre's name and the local time, set apart by space and weight, never a dot. */}
-      <span aria-hidden="true" className="flex min-w-0 shrink-0 items-baseline gap-2 border-l border-foreground/10 pl-2.5">
+      <span aria-hidden="true" className="flex min-w-0 shrink-0 items-baseline gap-2 border-l border-foreground/10 pl-2 sm:pl-2.5">
         <span className="hidden max-w-[10rem] truncate text-muted-foreground md:inline">{session.orgName}</span>
         <time dateTime={now.toISOString()} className="num tabular-nums">{time}</time>
       </span>
@@ -149,6 +150,12 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
     </button>
   );
 }
+
+/** One icon per page in the dock. Lucide, at the dock's 20 px. */
+const NAV_ICON: Record<NavItem["key"], LucideIcon> = {
+  dashboard: CalendarCheck, intake: ShoppingBasket, lots: Package, farmers: Users,
+  planting: MessageCircle, market: ChartLine, admin: Settings,
+};
 
 const CLOCK = new Intl.DateTimeFormat("en-UG", { hour: "2-digit", minute: "2-digit", hour12: false });
 
@@ -353,7 +360,7 @@ function Menu({
   );
 }
 
-type DialItem = { key: string; href: string; label: string | null };
+type DialItem = { key: string; href: string; label: string; icon: LucideIcon };
 const HOME = "home";
 
 /**
@@ -385,7 +392,8 @@ function cssMs(time: string): number {
 
 /**
  * The dock is a dial (owner, 10 Dec 2026): the page you are on sits in the middle as the filled pill, and the
- * others keep their order around it. Home in the middle is the lockup. Out of the middle it is the plant alone.
+ * others keep their order around it. Each place is an icon whose name opens on hover or focus (owner, later
+ * the same day); the one in the middle keeps its name open. Home is a house, filled only when it is the middle.
  *
  * The links never change place in the document, only on screen (CSS order). So the pressed link keeps the
  * focus through the turn. Tab and a screen reader follow the order on the screen where the browser knows
@@ -407,6 +415,11 @@ function Dock({ items, selected, current }: { items: DialItem[]; selected: numbe
   useLayoutEffect(() => {
     const node = nav.current;
     if (!node) return;
+    // The name in the middle opens and the one that left shuts. Both happen at once here, not over 220 ms,
+    // so the places read below are the final ones (.dock[data-turning] in globals.css). Set before the first
+    // read, because the read is what starts a CSS transition. Two frames later a hover opens a name slowly again.
+    node.dataset.turning = "";
+    requestAnimationFrame(() => requestAnimationFrame(() => { delete node.dataset.turning; }));
     const from = lastDial;
     // Without a reading, the places of the same dial still hold. On a cold open there are none yet, and
     // the observer below fills them in once the frame has its scale.
@@ -472,30 +485,22 @@ function Dock({ items, selected, current }: { items: DialItem[]; selected: numbe
   return (
     <nav
       ref={nav} aria-label="Main" style={{ readingFlow: "flex-visual" } as CSSProperties}
-      className="pointer-events-auto dark dock flex w-full max-w-[560px] items-center gap-1.5 overflow-clip rounded-full bg-background px-2 py-2 text-sm font-medium text-foreground sm:gap-5 sm:px-5 sm:text-[15px]"
+      className="pointer-events-auto dark dock flex w-full max-w-[560px] items-center gap-1 overflow-clip rounded-full bg-background px-1.5 py-1.5 text-[13px] font-medium text-foreground sm:gap-5 sm:px-5 sm:py-2 sm:text-[15px]"
     >
       {items.map((it, i) => {
         const on = i === selected;
-        const home = it.key === HOME;
+        const Icon = it.icon;
         return (
+          // The link's name is its label, open or shut: a shut name is still read out, so no aria-label.
           <Link
             key={it.key} href={it.href} style={{ order: slots[i] }}
             data-dial={it.key} data-on={on ? "" : undefined}
             data-end={slots[i] === 0 ? "start" : slots[i] === items.length - 1 ? "end" : undefined}
-            aria-label={home ? "Mwanyi Ai, home" : undefined}
             aria-current={on && current ? "page" : undefined}
-            className={clsx(
-              "dock-item inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full no-underline",
-              on ? "bg-foreground font-bold text-background" : "hover:underline hover:underline-offset-8",
-              on && (home ? "pl-2.5 pr-3.5 sm:pl-3.5 sm:pr-5" : "px-3.5 sm:px-5"),
-            )}
+            className={clsx("dock-item no-underline", on && "font-bold")}
           >
-            {!home ? it.label : on ? (
-              <>
-                <span className="sm:hidden"><Logo size={16} /></span>
-                <span className="hidden sm:inline-flex"><Logo size={20} /></span>
-              </>
-            ) : <Mark size={24} />}
+            <Icon aria-hidden="true" size={20} strokeWidth={on ? 2.25 : 1.75} />
+            <span className="dock-label"><span>{it.label}</span></span>
           </Link>
         );
       })}
@@ -546,9 +551,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!unlocked && (isLocked() || isExpired(session))) return <>{veil}<PinGate session={session} onUnlock={() => setUnlocked(true)} /></>;
 
   const { left, right, more } = shellNavFor(session.role);
-  // The ring of the dial, in the order it has in the document: two links, home, two links.
-  const link = (n: NavItem): DialItem => ({ key: n.key, href: n.href, label: t(`nav.${n.key}` as StringKey) });
-  const ring: DialItem[] = [...left.map(link), { key: HOME, href: hubFor(session.role), label: null }, ...right.map(link)];
+  // The ring of the dial, in the order it has in the document: two links, home, two links. Each page is an
+  // icon; pointing at it (or tabbing to it) opens its name beside it. The page in the middle shows its name.
+  const link = (n: NavItem): DialItem => ({ key: n.key, href: n.href, label: t(`nav.${n.key}` as StringKey), icon: NAV_ICON[n.key] });
+  const ring: DialItem[] = [...left.map(link), { key: HOME, href: hubFor(session.role), label: "Home", icon: House }, ...right.map(link)];
   const dial = dialSelected(ring.map((r) => r.href), left.length, pathname);
 
   return (
@@ -578,7 +584,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         of the window, not 12: home with two long words beside it needs that room for every place to stay a
         finger wide.
       */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:pb-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:px-3 sm:pb-4">
         <Dock items={ring} selected={dial.index} current={dial.current} />
       </div>
 

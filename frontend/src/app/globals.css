@@ -714,53 +714,6 @@ p {
   transition-duration: 60ms;
 }
 
-/* ---- The dock is a dial. See Dock in components/app-shell.tsx and lib/dial.ts. ---- */
-
-.dock {
-  /* What a finger needs is 44 px on the glass. The frame is scaled to fit the window (.fit), so on a small
-     window that is more than 44 of the frame's own px. */
-  --dock-tap: max(44px, calc(44px / var(--fit, 1)));
-}
-/* The four places round the middle share the room equally, so the middle pill sits in the true centre of
-   the dock and stays there from page to page. Each place starts a finger wide, because a short word is
-   narrower than a finger. A word longer than its place keeps its own width, and when the dock has no room
-   to spare (home on a phone) the short words give way first, so nothing overlaps and nothing is cut off. */
-.dock-item {
-  position: relative;
-  flex: 1 1 var(--dock-tap);
-}
-/* The pill in the middle keeps its own width. It is cream on espresso, so the plant on it takes the
-   light-mode verdigris, as in .dark .panel-priority above. */
-.dock-item[data-on] {
-  flex: none;
-  --proven: #17695c;
-}
-/* An item at an end also answers a press on the dock's padding beside it (8 px, the px-2 of the dock),
-   so its own box can be that much narrower. There is one end on each side, so the middle stays the middle. */
-.dock-item[data-end] {
-  flex-basis: calc(var(--dock-tap) - 8px);
-}
-/* A window this narrow is scaled as far down as the frame goes and is still short of room. The gaps go,
-   so that every place keeps its 44 px. */
-@media (max-width: 340px) {
-  .dock {
-    column-gap: 1px;
-  }
-}
-/* The part of the target that lies outside the box: above and below it when the frame is scaled down,
-   and out to the dock's edge at the two ends. */
-.dock-item::after {
-  content: "";
-  position: absolute;
-  inset: min(0px, calc((100% - var(--dock-tap)) / 2)) 0;
-}
-.dock-item[data-end="start"]::after {
-  left: -8px;
-}
-.dock-item[data-end="end"]::after {
-  right: -8px;
-}
-
 /* ---- A control that stays 44 px under the finger. ---- */
 
 /* Drawn 48 px tall. The frame is scaled to fit the window (.fit), down to 0.85 on a small phone, where
@@ -1220,4 +1173,125 @@ p {
 .dark .shell-main > .full::after {
   mix-blend-mode: screen;
   opacity: 0.12;
+}
+
+/* Small phones: the top chip is a little shorter so it sits beside the page title, not over it. */
+@media (max-width: 639.98px) {
+  .top-chip {
+    min-height: 44px;
+  }
+}
+
+/* ---- The dock: a dial of icons that open into their names. ----
+   See Dock in components/app-shell.tsx and lib/dial.ts.
+   Every page is an icon (owner, 10 Dec 2026). Pointing at one, or reaching it with the keyboard, opens its
+   name beside it, so the person reads where it goes before pressing. The dock is also a dial: the page you
+   are on sits in the middle as the filled pill, with its name open, which is how a touch screen (no
+   pointing) shows where you are. Home is a house; it is filled only when it is the middle. */
+.dock {
+  /* What a finger needs is 44 px on the glass. The frame is scaled to fit the window (.fit), so on a small
+     window that is more than 44 of the frame's own px. */
+  --dock-tap: max(44px, calc(44px / var(--fit, 1)));
+}
+/* The four places round the middle share the room equally, so the middle pill sits in the true centre of
+   the dock and stays there from page to page. Each place starts a finger wide. A name longer than its place
+   keeps its own width and the shorter ones give way a little, so no name is cut off ("Assistant" at 1024 px). */
+.dock-item {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  flex: 1 1 var(--dock-tap);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.dock-label {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 220ms var(--ease-out, ease-out), opacity 160ms ease-out, margin 220ms ease-out;
+}
+.dock-label > span {
+  min-width: 0;
+  overflow: hidden;
+}
+.dock-item[data-on] .dock-label,
+.dock-item:focus-visible .dock-label {
+  grid-template-columns: 1fr;
+  margin-left: 6px;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .dock-item:hover .dock-label {
+    grid-template-columns: 1fr;
+    margin-left: 6px;
+    opacity: 1;
+  }
+}
+/* The pill in the middle keeps its own width. It is cream on espresso. */
+.dock-item[data-on] {
+  flex: none;
+  background-color: var(--foreground);
+  color: var(--background);
+  padding: 0 14px;
+}
+@media (min-width: 640px) {
+  .dock-item[data-on] {
+    min-height: 48px;
+  }
+}
+/* While the dial turns, a name is open or shut at once: the places are measured one time, at the start of
+   the turn, and a name still opening would move them under the turn. See Dock. */
+.dock[data-turning] .dock-label {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-label {
+    transition: none;
+  }
+}
+@media (max-width: 639.98px) {
+  .dock-item {
+    padding: 0 6px;
+  }
+  .dock-item[data-on] {
+    padding: 0 12px;
+  }
+}
+/* The part of the target that lies outside the box: above and below it when the frame is scaled down,
+   and out to the dock's edge at the two ends (6 px, the px-1.5 of the dock on a phone). */
+.dock-item::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--dock-tap)) / 2)) 0;
+}
+.dock-item[data-end="start"]::after {
+  left: -6px;
+}
+.dock-item[data-end="end"]::after {
+  right: -6px;
+}
+
+/* Computers (1024 px and up): words only. No icons, every name shown, the page you are on in the middle
+   pill. Icons stay for phones and tablets. */
+@media (min-width: 1024px) {
+  .dock-item svg {
+    display: none;
+  }
+  .dock-item .dock-label {
+    /* a plain block, not the opening grid: the name then counts as the least width of its place */
+    display: block;
+    margin-left: 0;
+    opacity: 1;
+    transition: none;
+  }
+  .dock-item:not([data-on]):hover {
+    text-decoration: underline;
+    text-underline-offset: 8px;
+  }
+  .dock-item[data-on] {
+    padding: 0 20px;
+  }
 }
