@@ -11,7 +11,7 @@ Mwanyi Ai proves where coffee grew. The interface should feel like a record that
 
 Four ideas carry the whole look:
 
-1. **Stone, in coffee colours.** Grounds are cream (light) or espresso (dark). Corners are gently rounded, not pills: panels 12 px (10 px on phones), inputs, buttons and chips 8 px, tags 4 px. Only the dock, the lockup inside it and a cherry are fully round. There are no shadows. (The owner found full pills and 24 px cards "too much radius" on 8 Dec 2026.)
+1. **Stone, in coffee colours.** Grounds are cream (light) or espresso (dark). Corners are gently rounded, not pills: panels 12 px (10 px on phones), inputs, buttons and chips 8 px, tags 4 px. Only the dock, the lockup inside it, the two top chips and a cherry are fully round. There are no shadows. (The owner found full pills and 24 px cards "too much radius" on 8 Dec 2026.)
 2. **Colour is evidence.** Colour appears only to state a fact: proven, waiting or refused. It is never decoration.
 3. **Soft shapes.** The layout is rounded cards on a cream ground. Nothing leans and no corner is cut.
 4. **The evidence is the ornament.** Nothing is drawn for decoration. What makes a screen rich is real data drawn large: a plot's true outline, one mark per receipt, the day's weight, a coordinate set like an inscription.
@@ -48,7 +48,7 @@ Every text pair above measures at least 5.4 : 1 against its ground, and at least
 - Never signal a state with colour alone. A state is always a word, a shape and a line style together (see State tags in section 4).
 - The priority action on a screen is filled with ink, not with colour. A verdigris fill is allowed only on an action that proves something, such as "Issue pack".
 - Aim for roughly 70 % ground, 26 % ink, 4 % evidence colour on any screen.
-- **Tone before hue.** A screen uses three depths, not one: milk for the top line and a centre panel that is not the priority, cream for the ground, sand for the top-left and bottom-right panels of a hub and for every second panel of a form. A proven panel carries a 9 % verdigris wash.
+- **Tone before hue.** A screen uses three depths, not one: milk for the top chips and a centre panel that is not the priority, cream for the ground, sand for the top-left and bottom-right panels of a hub and for every second panel of a form. A proven panel carries a 9 % verdigris wash.
 
 Use the Tailwind names that map to the tokens: `bg-background`, `text-foreground`, `bg-card`, `border-border`, `text-muted-foreground`, `text-proven`, `text-waiting`, `text-refused`, `bg-success-subtle`, and so on. Do not write hex values in components.
 
@@ -86,7 +86,7 @@ A coffee seed, drawn soft and by hand, with its crease down the middle. The crea
 - **The logo (8 Dec 2026): a plant symbol and the stencil name.** The symbol is a young plant, two leaves on one stem, in verdigris. The name is "MWANYI AI" in the display stencil at weight 900, as live text, in the text colour. The owner rejected every mark drawn in-house as "too fake and generic" and chose this one. It is the "plant" icon (fill weight) from Phosphor Icons, used unchanged under the MIT License, Copyright (c) 2023 Phosphor Icons; the notice stays beside the path in `src/components/logo.tsx` and in both `icon.svg` files. Other products may use the same icon, so it cannot be registered as a trade mark. The older seed drawing described above is retired.
 - Smallest sizes: mark alone 16 px, lockup 96 px wide. The line thickens as the mark shrinks; the `Mark` component handles this.
 - Keep clear space of half the mark's width on every side. Never box, outline, recolour or rotate it.
-- In the navigation, the lockup sits inside a pill. The dock around it is a pill too. Nothing else is.
+- In the navigation, the lockup sits inside a pill. The dock around it is a pill too. Apart from the two top chips, nothing else is.
 
 ### Navigation
 
@@ -96,7 +96,11 @@ Navigation is a dock at the bottom centre of every signed-in screen, under the t
 - The name sits in the middle of the dock, in a cream pill, and leads home. Two links sit on each side of it, so there are never more than four destinations.
 - The current link is bold with a thin verdigris underline.
 - No blur, no glow and no shadow on the dock. It must read in sunlight.
-- One slim line stays at the top: sync status on the left, the menu (the signed-in user on wide screens) on the right.
+- **The top is two floating chips, not a bar** (changed 9 Dec 2026: the owner found the full-width strip "generic"). No line runs across the screen; the ground shows between the chips.
+  - **Left, sync:** what is still on this phone, as a state dot and a word ("All sent", "3 waiting to send", "1 sent back"). It uses the evidence colours, so it follows the State tags rules.
+  - **Right, the person:** their initials in an ink circle, then their name, cut short if it is long. It opens the menu.
+  - Each chip is a pill: milk fill, hairline border, at least 48 px tall so it stays above 44 px after the frame is scaled down on a small phone. No shadow and no blur.
+  - The chips float over the top of the screen (`.top-chip`, in `components/app-shell.tsx`). Each screen leaves room for them with `--top-space` (64 px, in `globals.css`), so they never cover a heading or a field.
 - The public site has no dock. Its navigation is one espresso bar at the top.
 
 ### Images
@@ -184,7 +188,7 @@ Components in [src/components/evidence.tsx](src/components/evidence.tsx). Each n
 - **Receipt:** milk card with an ink border. The receipt code is the largest thing on it, in mono. A dashed line separates the amount paid.
 - **Lineage:** four cards in a row, left to right: farm receipts, collection batches, dry mill lots, export lot. A step that needs checking is an attention panel.
 - **GPS accuracy bar:** a track with marks at 10 m (warn) and 20 m (refuse). A shorter bar is better.
-- **Notice:** drops from under the top line, stays four seconds, never covers a button, never stacks.
+- **Notice:** drops from the top, under the chips, stays four seconds, never covers a button, never stacks.
 - **Pop-up:** not a floating box. It takes the centre panel while the other panels dim. One safe button and one plain link.
 - **Seal:** a verdigris ring around the mark with the issue date and checksum. Shown only on an issued evidence pack.
 - **Loading:** grey blocks that hold the panel's final size, so nothing jumps.
