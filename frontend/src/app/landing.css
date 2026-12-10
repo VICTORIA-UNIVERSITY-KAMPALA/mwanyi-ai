@@ -342,149 +342,13 @@ html:has(.lp-page) {
   to { transform: translateX(-50%); }
 }
 
-/* ---- The record flip: the screen holds still while four records pass through it. ---- */
 
-.lp-flip {
-  position: relative;
-}
-.lp-flip-stage {
-  position: sticky;
-  top: 0;
-  display: grid;
-  height: 100dvh;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  overflow: clip;
-  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
-  transition: background-color var(--t-move) var(--ease), color var(--t-move) var(--ease);
-}
-.lp-flip-stage[data-tone="cream"] { background-color: var(--background); color: var(--foreground); }
-.lp-flip-stage[data-tone="sand"] { background-color: var(--stone); color: var(--foreground); }
-.lp-flip-stage[data-tone="green"] { background-color: var(--proven); color: #f6ecd9; }
-.lp-flip-stage[data-tone="ink"] { background-color: #241b15; color: #f6ecd9; }
-.lp-flip-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.lp-flip-stem {
-  display: flex;
-  align-items: center;
-}
-.lp-flip-stem i {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  transition: background-color var(--t-press) var(--ease);
-}
-.lp-flip-stem i + i {
-  margin-left: 26px;
-}
 /* The stem between two cherries. */
-.lp-flip-stem i + i::before {
-  content: "";
-  display: block;
-  width: 26px;
-  height: 1.5px;
-  margin: 4px 0 0 -27.5px;
-  background-color: currentColor;
-}
-.lp-flip-stem i[data-ripe] {
-  background-color: currentColor;
-}
 /* The heading of the screen: stencil like every heading, small, because the giant word is the picture here. */
-.lp-flip-top h2 {
-  font-size: clamp(18px, 2.8vh, 28px);
-  line-height: 1;
-}
 /* Narrow windows: the word stands above its record, each whole. The word used to sit behind the record,
    where only its two ends showed, as black stubs either side of the slip. */
-.lp-flip-top {
-  grid-row: 1;
-}
-.lp-flip-word {
-  grid-area: 2 / 1;
-  place-self: end center;
-  margin-top: clamp(10px, 3vh, 32px);
-  font-size: min(27vw, 15vh);
-  line-height: 0.8;
-  white-space: nowrap;
-}
-.lp-flip-record {
-  grid-area: 3 / 1;
-  place-self: center;
-}
-.lp-flip-record {
-  z-index: 1;
-  width: min(88vw, 460px);
-}
 /* Where each record is made, in a circle behind the slip. Phones have no room for it, so it is left out. */
-.lp-flip-photo {
-  display: none;
-}
-.lp-flip-foot {
-  grid-row: 4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 40px;
-  min-height: 7.5em;
-}
 
-/* Wide windows: the word and the words about it on the left, the record on the right, so nothing hides
-   behind the slip and the screen has no empty middle. The record arrives once and then lies still:
-   it no longer floats, and no count stands beside it (audit of 9 Dec 2026, U6). */
-@media (min-width: 960px) {
-  .lp-flip-stage {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    column-gap: 4vw;
-  }
-  .lp-flip-top {
-    grid-column: 1 / -1;
-  }
-  .lp-flip-word {
-    grid-area: 2 / 1;
-    place-self: center start;
-    margin-top: 0;
-    font-size: min(17vw, 34vh);
-  }
-  .lp-flip-record {
-    grid-area: 2 / 2 / 4 / 3;
-    place-self: center;
-    width: min(100%, 520px);
-  }
-  .lp-flip-foot {
-    grid-area: 3 / 1;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: 12px;
-    min-height: 0;
-  }
-  .lp-flip-foot .font-display {
-    font-size: 44px;
-  }
-  /* A circle cut off by the window's right edge, so it reads as a view past the slip, not a picture in a frame. */
-  .lp-flip-photo {
-    display: block;
-    grid-area: 2 / 2 / 4 / 3;
-    place-self: center end;
-    width: min(62vh, 34vw);
-    aspect-ratio: 1;
-    margin-right: calc(-1 * var(--lp-pad) - 9vh);
-    overflow: hidden;
-    border-radius: 50%;
-  }
-  .lp-flip-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
 
 /* ---- Four things hanging from one twig, each under a cherry and a leaf. ---- */
 
@@ -807,16 +671,6 @@ html:has(.lp-page) {
 
 /* ---- Short windows: the records shrink before anything is cut. ---- */
 
-@media (max-height: 700px) {
-  .lp-flip-record {
-    zoom: 0.8;
-  }
-}
-@media (max-height: 560px) {
-  .lp-flip-record {
-    zoom: 0.64;
-  }
-}
 
 /* ---- Less motion: the words stand still, and nothing changes place. ---- */
 
@@ -829,9 +683,6 @@ html:has(.lp-page) {
     animation: none;
   }
   .lp-btn {
-    transition: none;
-  }
-  .lp-flip-stage {
     transition: none;
   }
 }
@@ -1238,5 +1089,111 @@ html:has(.lp-page) {
 @media (prefers-reduced-motion: reduce) {
   .lp-tag-hands li {
     transition: none;
+  }
+}
+
+/* ---- Story: four records land on a desk and a red thread ties them, pin to pin. See landing/flip.tsx. ---- */
+
+.lp-desk {
+  position: relative;
+  background-color: var(--stone);
+}
+.lp-desk-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 2.5vh, 28px);
+  overflow: clip;
+  padding: calc(var(--lp-bar) + 8px) var(--lp-pad) clamp(16px, 3vh, 36px);
+}
+.lp-desk-title {
+  font-size: min(9vw, 5.4vh);
+  line-height: 0.92;
+}
+.lp-desk-say {
+  min-height: 9.5em;
+  margin-top: clamp(8px, 1.6vh, 16px);
+}
+.lp-desk-count {
+  margin-bottom: 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.lp-desk-top {
+  position: relative;
+  /* the desk keeps the shape the papers were laid out in, as large as the room allows */
+  /* phones: the full width, taller than wide, so the four papers stack two by two with room under them */
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  max-height: 100%;
+  justify-self: center;
+  align-self: start;
+  --desk-zoom: 0.52;
+  color: var(--cherry, #a8361f);
+}
+.lp-desk-paper {
+  position: absolute;
+  color: var(--foreground);
+  filter: drop-shadow(0 2px 0 rgb(36 27 21 / 0.12));
+}
+.lp-desk-slip {
+  /* the records are drawn for a wide slip; on the desk they are set smaller, whole */
+  zoom: var(--desk-zoom, 0.6);
+}
+/* older papers sink back a little, so the one just landed is the one read */
+.lp-desk-paper:not([data-now]) .lp-desk-slip {
+  opacity: 0.86;
+}
+.lp-desk-pin {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  translate: -50% -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e0705a, var(--cherry, #a8361f) 60%);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+}
+.lp-desk-label {
+  position: absolute;
+  top: -18px;
+  right: 6px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.lp-desk-thread {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Wide windows: the words on the left, the desk on the right. */
+@media (min-width: 960px) {
+  .lp-desk-stage {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: none;
+    align-items: center;
+    column-gap: 5vw;
+  }
+  .lp-desk-title {
+    font-size: min(5vw, 9vh);
+  }
+  .lp-desk-top {
+    width: auto;
+    aspect-ratio: 1 / 0.92;
+    align-self: center;
+    height: min(100%, 78vh);
+    --desk-zoom: 0.78;
   }
 }

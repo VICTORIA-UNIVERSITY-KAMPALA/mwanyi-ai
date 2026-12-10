@@ -118,23 +118,19 @@ export function Hero() {
 
 const STAGES: Stage[] = [
   {
-    word: "Plot", tone: "cream", title: "The plot boundary", record: <Plot />,
-    photo: { src: "/images/uganda-hills.webp", width: 1000, height: 667 },
+    word: "Plot", title: "The plot boundary", record: <Plot />,
     caption: "A field agent walks the edge of the garden with a phone. The app keeps the true outline and its coordinates, and refuses a GPS reading weaker than 20 m.",
   },
   {
-    word: "Receipt", tone: "sand", title: "The receipt", record: <Receipt />,
-    photo: { src: "/images/export-sacks.webp", width: 1000, height: 561 },
+    word: "Receipt", title: "The receipt", record: <Receipt />,
     caption: "Each delivery is weighed, graded and tied to the plot it grew on. The receipt saves with no network and sends itself later. A farmer with a phone number gets it by SMS.",
   },
   {
-    word: "Lot", tone: "green", title: "The lot", record: <Lot />,
-    photo: { src: "/images/roaster-drum.webp", width: 800, height: 1067 },
+    word: "Lot", title: "The lot", record: <Lot />,
     caption: "Receipts are grouped into batches, mill lots and an export lot. Coffee from mapped, screened plots stays in its own stream, and the app refuses to mix other coffee into it.",
   },
   {
-    word: "Pack", tone: "ink", title: "The sealed evidence pack", record: <Pack />,
-    photo: { src: "/images/container-ship.webp", width: 1000, height: 562 },
+    word: "Pack", title: "The sealed evidence pack", record: <Pack />,
     caption: "The exporter issues one pack for the lot: plot coordinates ready for the EU Information System, the chain of custody, the screening report and a checksum for every file.",
   },
 ];
