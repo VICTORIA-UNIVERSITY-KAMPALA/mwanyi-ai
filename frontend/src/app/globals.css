@@ -835,7 +835,8 @@ h1[tabindex="-1"]:focus-visible {
   gap: 16px;
 }
 /* The answer language. Phones: beside the title. Wider: top centre, level with the top chip. */
-.as-lang {
+.as-lang,
+.lang-pick {
   display: inline-flex;
   flex: none;
   margin-bottom: 4px;
@@ -844,7 +845,8 @@ h1[tabindex="-1"]:focus-visible {
   background-color: var(--card);
   padding: 3px;
 }
-.as-lang button {
+.as-lang button,
+.lang-pick button {
   min-height: 38px;
   border-radius: 999px;
   padding: 0 10px;
@@ -853,7 +855,8 @@ h1[tabindex="-1"]:focus-visible {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.as-lang button[aria-checked="true"] {
+.as-lang button[aria-checked="true"],
+.lang-pick button[aria-checked="true"] {
   background-color: var(--foreground);
   color: var(--background);
 }

@@ -15,6 +15,7 @@ import { isRejected, retryRejected, sentBack, startAutoSync, syncNow } from "@/l
 import { sendResult, syncState, type SyncFacts, type SyncState } from "@/lib/sync-state";
 import type { Session } from "@/lib/types";
 import { Spinner } from "./feedback";
+import { setAssistantLang, useAssistantLang } from "@/lib/assistant-lang";
 import { Label, StateGlyph, type State } from "./hub";
 import { guardLinks, LeaveDialog } from "./leave-guard";
 import { PassingNote, useServerNotes } from "./notes";
@@ -154,6 +155,23 @@ function TopChip({ session, facts, notes, onOpen }: { session: Session; facts: S
         </span>
       )}
     </button>
+  );
+}
+
+/** The language the Assistant answers in. It lives in the menu, not on the Assistant page, so the page keeps its room. */
+function AnswerLanguage() {
+  const lang = useAssistantLang();
+  return (
+    <div className="flex flex-col gap-2 border-t border-current/25 pt-5">
+      <Label>Language</Label>
+      <div role="radiogroup" aria-label="Language" className="lang-pick self-start">
+        {(["en", "lg"] as const).map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setAssistantLang(l)}>
+            {l === "en" ? "English" : "Luganda"}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -374,6 +392,7 @@ function Menu({
             <h2 className="text-[32px] leading-[1.05]">{session.fullName}</h2>
             <p className="text-[14px] text-muted-foreground">{t(`role.${session.role}` as StringKey)}</p>
           </div>
+          <AnswerLanguage />
           <div className="flex flex-col border-t border-current/25">
             {/* Links only in the landmark. Settings first: the sound switch and the look of the app live there.
                 Both are next/link, so the shell's guardLinks asks before a half-filled form is left. */}

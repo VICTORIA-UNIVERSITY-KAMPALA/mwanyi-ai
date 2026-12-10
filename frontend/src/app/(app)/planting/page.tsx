@@ -1,11 +1,12 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AssistantMark } from "@/components/assistant-mark";
 import { db, saveAndQueue, storePhoto } from "@/lib/db";
 import { syncNow } from "@/lib/sync";
-import type { Lang, PlantingSession } from "@/lib/types";
+import { useAssistantLang } from "@/lib/assistant-lang";
+import type { PlantingSession } from "@/lib/types";
 import { uuidv7 } from "@/lib/uuid";
 
 /*
@@ -36,7 +37,6 @@ const DAY = new Intl.DateTimeFormat("en-UG", { weekday: "long", day: "numeric", 
 /** Written questions, kept on this phone only until the server can answer them. */
 interface Question { id: string; text: string; at: string }
 const QUESTIONS = "assistantQuestions";
-const LANG_KEY = "mwanyi.assistantLang";
 
 const STARTS = ["Is my cherry ready?", "Drying in rain", "Why a grade cut?"];
 
@@ -141,24 +141,13 @@ export default function AssistantPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // The answer language is remembered on this phone. Read without an effect, so the first paint is right.
-  const stored = useSyncExternalStore(
-    () => () => {},
-    () => (localStorage.getItem(LANG_KEY) === "lg" ? "lg" : "en") as Lang,
-    () => "en" as Lang,
-  );
-  const [picked, setPicked] = useState<Lang | null>(null);
-  const lang = picked ?? stored;
+  // The answer language is chosen in the menu and remembered on this phone (lib/assistant-lang.ts).
+  const lang = useAssistantLang();
   const [away, setAway] = useState(false);
   const saving = useRef(false);
   const file = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const talk = useRef<HTMLOListElement>(null);
-
-  function chooseLang(l: Lang) {
-    setPicked(l);
-    localStorage.setItem(LANG_KEY, l);
-  }
 
   // Oldest first, newest at the foot, like every conversation.
   const items: Item[] = [
@@ -236,14 +225,6 @@ export default function AssistantPage() {
           <div className="min-w-0">
             <h1 className="text-[36px] leading-[0.92] min-[400px]:text-[44px] sm:text-[clamp(56px,6vw,88px)]">Assistant</h1>
             <p className="mt-1.5 text-[13px] text-muted-foreground sm:text-sm">Advice and estimates for the farm, never orders.</p>
-          </div>
-          {/* The language its answers come in. The app's own words stay English until Luganda is reviewed. */}
-          <div role="radiogroup" aria-label="Answer language" className="as-lang">
-            {(["en", "lg"] as const).map((l) => (
-              <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => chooseLang(l)}>
-                {l === "en" ? "English" : "Luganda"}
-              </button>
-            ))}
           </div>
         </header>
 
