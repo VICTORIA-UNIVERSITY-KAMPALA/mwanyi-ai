@@ -120,18 +120,22 @@ export function Hero() {
 const STAGES: Stage[] = [
   {
     word: "Plot", tone: "cream", title: "The plot boundary", record: <Plot />,
+    photo: { src: "/images/uganda-hills.webp", width: 1000, height: 667 },
     caption: "A field agent walks the edge of the garden with a phone. The app keeps the true outline and its coordinates, and refuses a GPS reading weaker than 20 m.",
   },
   {
     word: "Receipt", tone: "sand", title: "The receipt", record: <Receipt />,
+    photo: { src: "/images/export-sacks.webp", width: 1000, height: 561 },
     caption: "Each delivery is weighed, graded and tied to the plot it grew on. The receipt saves with no network and sends itself later. A farmer with a phone number gets it by SMS.",
   },
   {
     word: "Lot", tone: "green", title: "The lot", record: <Lot />,
+    photo: { src: "/images/roaster-drum.webp", width: 800, height: 1067 },
     caption: "Receipts are grouped into batches, mill lots and an export lot. Coffee from mapped, screened plots stays in its own stream, and the app refuses to mix other coffee into it.",
   },
   {
     word: "Pack", tone: "ink", title: "The sealed evidence pack", record: <Pack />,
+    photo: { src: "/images/container-ship.webp", width: 1000, height: 562 },
     caption: "The exporter issues one pack for the lot: plot coordinates ready for the EU Information System, the chain of custody, the screening report and a checksum for every file.",
   },
 ];
@@ -215,34 +219,38 @@ const FIGURES: { figure: string; unit?: string; means: string }[] = [
 ];
 
 /**
- * The rules the app keeps, as four big figures on a band of verdigris.
+ * The rules the app keeps. Redone on 10 Dec 2026: the owner asked for a redo of the four figures on a verdigris
+ * band, which ran past one screen and read as a statistics strip.
  *
- * Rebuilt after the audit of 9 Dec 2026 (U6). There were four tall cards in a row, each a figure at the top and
- * a small sentence at the foot with empty card between them. Now nothing is in a box: each figure hangs from a
- * twig under a cherry and a leaf, like the hands above, and its sentence stands right beside it. The sentence
- * carries on from the figure, so each rule is one line of text: "6 decimal places in every plot coordinate".
- * Phones hang the four one under another; a wide window hangs two to a row.
+ * Now one screen on espresso: first light over the hills, cut as an arch (the sun's own shape), on the left,
+ * and the four rules as a short ruled list on the right, each a big figure with its sentence beside it.
+ * The sentence carries on from the figure, so each rule reads as one line: "6 decimal places in every plot
+ * coordinate". Phones put the arch above the list, shorter.
  */
 export function Rules() {
   return (
-    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-green">
-      <h2 id="rules-title" className="lp-head"><Word>The rules it keeps</Word></h2>
-      <ul className="lp-rules">
-        {FIGURES.map((f, i) => (
-          <li key={f.means} className="lp-hang lp-rule">
-            <Twig />
-            <Land i={i}>
-              <p className="lp-rule-line">
-                <span className="lp-rule-figure num font-display">
-                  {f.figure}{f.unit && <span className="ml-[0.08em] text-[0.36em]">{f.unit}</span>}
-                </span>
-                {" "}
-                <span className="lp-rule-means">{f.means}</span>
-              </p>
-            </Land>
-          </li>
-        ))}
-      </ul>
+    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-ink lp-rules-scene">
+      <InView className="lp-rules-sun" aria-hidden="true">
+        <img src="/images/sunrise-ridges.webp" alt="" width={1600} height={1000} loading="lazy" decoding="async" />
+      </InView>
+      <div className="lp-rules-body">
+        <h2 id="rules-title" className="lp-rules-title font-display"><Word>The rules it keeps</Word></h2>
+        <ol className="lp-rules">
+          {FIGURES.map((f, i) => (
+            <li key={f.means} className="lp-rule">
+              <Land i={i}>
+                <p className="lp-rule-line">
+                  <span className="lp-rule-figure num font-display">
+                    {f.figure}{f.unit && <span className="ml-[0.06em] text-[0.4em]">{f.unit}</span>}
+                  </span>
+                  {" "}
+                  <span className="lp-rule-means">{f.means}</span>
+                </p>
+              </Land>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

@@ -11,6 +11,8 @@ export interface Stage {
   record: ReactNode;
   /** The ground of the stage while this record shows. */
   tone: "cream" | "sand" | "green" | "ink";
+  /** Where this record is made, seen through a circle behind the slip. Wide windows only. */
+  photo: { src: string; width: number; height: number };
 }
 
 /**
@@ -60,6 +62,18 @@ export function Flip({ stages }: { stages: Stage[] }) {
           >
             {stage.word}
           </motion.p>
+        </AnimatePresence>
+
+        {/* Where the record is made: the hills, the sacks at the buying post, the machines, the ship.
+            A circle cut off by the window's edge, behind the slip. It changes with the record. */}
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={stage.photo.src} aria-hidden="true" className="lp-flip-photo"
+            initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.4, ease: [0.2, 0.7, 0.1, 1] }}
+          >
+            <img src={stage.photo.src} alt="" width={stage.photo.width} height={stage.photo.height} decoding="async" />
+          </motion.div>
         </AnimatePresence>
 
         <AnimatePresence mode="popLayout" initial={false}>

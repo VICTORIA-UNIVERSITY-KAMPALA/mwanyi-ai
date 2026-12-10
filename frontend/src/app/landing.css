@@ -420,6 +420,10 @@ html:has(.lp-page) {
   z-index: 1;
   width: min(88vw, 460px);
 }
+/* Where each record is made, in a circle behind the slip. Phones have no room for it, so it is left out. */
+.lp-flip-photo {
+  display: none;
+}
 .lp-flip-foot {
   grid-row: 4;
   display: flex;
@@ -463,6 +467,22 @@ html:has(.lp-page) {
   }
   .lp-flip-foot .font-display {
     font-size: 44px;
+  }
+  /* A circle cut off by the window's right edge, so it reads as a view past the slip, not a picture in a frame. */
+  .lp-flip-photo {
+    display: block;
+    grid-area: 2 / 2 / 4 / 3;
+    place-self: center end;
+    width: min(62vh, 34vw);
+    aspect-ratio: 1;
+    margin-right: calc(-1 * var(--lp-pad) - 9vh);
+    overflow: hidden;
+    border-radius: 50%;
+  }
+  .lp-flip-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
 
@@ -704,58 +724,78 @@ html:has(.lp-page) {
    at 375 by 812 it is 97 px and the list is about 500 px of the 656 px left under the heading;
    at 1280 by 720 it is 192 px and the two rows are about 420 px of the 506 px left. */
 
-.lp-rules {
-  --fig: min(26vw, 12.5vh);
+/* The rules: first light cut as an arch, and four rules in a ruled list. One screen. */
+.lp-rules-scene {
   display: grid;
-  min-height: 0;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(20px, 4vh, 40px);
   align-content: center;
-  gap: clamp(12px, 3.6vh, 44px) 0;
 }
-@media (min-width: 960px) {
-  .lp-rules {
-    --fig: min(15vw, 28vh);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(20px, 5vh, 56px) 0;
-  }
+.lp-rules-sun {
+  height: 30vh;
+  overflow: hidden;
+  /* The top is a half circle, the sun's own shape. The foot is straight, like the horizon. */
+  border-radius: 999px 999px 0 0;
 }
-/* On the verdigris band the twig, the cherry and the leaf are drawn in the band's own cream. */
+.lp-rules-sun img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 66%;
+}
+.lp-rules-title {
+  font-size: min(11vw, 7vh);
+  line-height: 0.92;
+}
+.lp-rules {
+  --fig: min(16vw, 9vh);
+  display: flex;
+  flex-direction: column;
+  margin-top: clamp(12px, 3vh, 32px);
+}
 .lp-rule {
-  --twig: currentColor;
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  padding: clamp(8px, 1.6vh, 16px) 0;
 }
-.lp-rule::before {
-  border-color: currentColor;
-  background-color: var(--proven);
-}
-.lp-rule::after {
-  background-color: currentColor;
+.lp-rule:last-child {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
 }
 /* The figure and its sentence stand on one line: the foot of the sentence is level with the foot of the figure. */
 .lp-rule-line {
   display: grid;
-  /* phones: every figure gets the same room, so the four sentences start on one line down the screen */
-  grid-template-columns: minmax(calc(var(--fig) * 1.45), max-content) minmax(0, 1fr);
+  grid-template-columns: calc(var(--fig) * 1.7) minmax(0, 1fr);
   align-items: end;
-  column-gap: 12px;
+  column-gap: clamp(12px, 1.6vw, 24px);
 }
 .lp-rule-figure {
   font-size: var(--fig);
   line-height: 0.8;
   white-space: nowrap;
+  color: #f2b25c;
 }
 .lp-rule-means {
-  max-width: 34ch;
+  max-width: 40ch;
   font-size: clamp(15px, 2.2vw, 18px);
   line-height: 1.35;
 }
 @media (min-width: 960px) {
-  .lp-rule-line {
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: clamp(16px, 1.8vw, 28px);
+  .lp-rules-scene {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: none;
+    align-items: center;
+    column-gap: 5vw;
+  }
+  .lp-rules-sun {
+    height: min(74vh, 640px);
+  }
+  .lp-rules-title {
+    font-size: min(5.6vw, 10vh);
+  }
+  .lp-rules {
+    --fig: min(6.4vw, 11vh);
   }
   .lp-rule-means {
-    font-size: clamp(16px, 1.5vw, 20px);
+    font-size: clamp(16px, 1.35vw, 20px);
     line-height: 1.4;
   }
 }
