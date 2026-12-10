@@ -144,66 +144,6 @@ export function Story() {
   return <Flip stages={STAGES} />;
 }
 
-// Each sentence starts with who does the work. There is no small label above the place name any more (U6).
-const WORK: { where: string; who: string; hands: string; what: string; ripe: boolean; photo: string }[] = [
-  {
-    where: "In the garden", who: "Field agent", hands: "Plot and consent", ripe: false, photo: "/images/farm-hillside.webp",
-    what: "The field agent registers the farmer, records the farmer's consent, and walks the plot boundary. All of it works with no network.",
-  },
-  {
-    where: "At the buying post", who: "Buying clerk", hands: "Receipt", ripe: false, photo: "/images/drying-beds.webp",
-    what: "The clerk weighs and grades each delivery and gives a receipt. A photo of the sample can be sent for an AI defect estimate, but the clerk's grade stays the record.",
-  },
-  {
-    where: "At the office", who: "Exporter or cooperative", hands: "Lot and evidence pack", ripe: true, photo: "/images/roaster-drum.webp",
-    what: "The exporter or cooperative reviews the plots that screening flagged, groups receipts into lots, keeps the EU stream apart, and issues the evidence pack.",
-  },
-  {
-    where: "In Europe", who: "Importer", hands: "The opened pack", ripe: false, photo: "/images/container-ship.webp",
-    what: "The importer opens the pack from a link the exporter sends. No account is needed. The link expires and the exporter can withdraw it.",
-  },
-];
-
-/**
- * Who does what, as a relay. Redone on 10 Dec 2026: the owner found four columns of text under a twig "very basic".
- *
- * Four tall strips stand side by side, one for each pair of hands, each a photo of where the work happens,
- * hanging under a cherry on one twig. One strip stands open at a time: the office, where the pack is issued, until
- * a pointer rests on another. The open strip widens and shows its sentence; the others keep their place name,
- * who works there, and what they hand on. Phones list the four one under another, each with a small round photo,
- * and every sentence shows.
- *
- * Every word is in the page from the start and only moves into place (Land): nothing starts see-through
- * (audit of 9 Dec 2026). A closed strip hides its sentence from sight only, so a screen reader reads all four.
- */
-export function Hands() {
-  return (
-    <section id="hands" aria-labelledby="hands-title" className="lp-scene lp-hands">
-      <div className="lp-hands-top">
-        <h2 id="hands-title" className="lp-hands-title font-display"><Word>Four hands, one record</Word></h2>
-        <p className="lp-hands-lede">One record passes from hand to hand, from the garden to Europe. Nobody types it twice.</p>
-      </div>
-      <ol className="lp-relay">
-        {WORK.map((w, i) => (
-          <li key={w.where} className="lp-relay-leg" data-ripe={w.ripe ? "" : undefined}>
-            <span aria-hidden="true" className="lp-relay-cherry" />
-            <Land i={i} className="lp-relay-body">
-              <span className="lp-relay-photo" aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
-                <img src={w.photo} alt="" loading="lazy" decoding="async" />
-              </span>
-              <span className="lp-relay-no num" aria-hidden="true">0{i + 1}</span>
-              <h3 className="lp-relay-where font-display">{w.where}</h3>
-              <p className="lp-relay-who">{w.who}. <span className="lp-relay-hands">Hands on: {w.hands}</span></p>
-              <p className="lp-relay-what">{w.what}</p>
-            </Land>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 // Each figure is a rule the product enforces or a format it writes. None is a measured result.
 const FIGURES: { figure: string; unit?: string; means: string }[] = [
   { figure: "6", means: "decimal places in every plot coordinate, the precision the EUDR asks for." },
