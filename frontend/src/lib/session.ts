@@ -35,6 +35,25 @@ export function setSession(s: Session): void {
   window.dispatchEvent(new Event("mwanyi:session"));
 }
 
+/**
+ * Changes facts about the person in the stored session: a name the server now gives, the phone number.
+ * It does not touch the lock clock, so reading the profile never puts off the next PIN question,
+ * and it cannot change who is signed in or for how long. Nothing happens when nobody is signed in,
+ * or when someone else has signed in since the answer was asked for.
+ */
+export function patchSession(
+  userId: string, patch: Partial<Omit<Session, "token" | "userId" | "orgId" | "expiresAt">>,
+): Session | null {
+  const s = getStoredSession();
+  if (!s || s.userId !== userId) return null;
+  const next: Session = { ...s, ...patch, token: s.token, userId: s.userId, orgId: s.orgId, expiresAt: s.expiresAt };
+  const raw = JSON.stringify(next);
+  if (raw === JSON.stringify(s)) return s;
+  localStorage.setItem(KEY, raw);
+  window.dispatchEvent(new Event("mwanyi:session"));
+  return next;
+}
+
 export function clearSession(): void {
   localStorage.removeItem(KEY);
   localStorage.removeItem(LOCK_KEY);

@@ -93,6 +93,11 @@ p {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+/* A heading that only takes focus by script (Settings, when a section opens) is not a control, so it gets
+   no ring. The screen reader still lands on it. */
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -144,16 +149,27 @@ p {
     --waiting: #e0b550;
     --refused: #f08a6e;
     --ring: #5fc2ae;
+    /* A field or a button from components/ui.tsx can stand on this fill: the line of a field, and cherry
+       as the word of an error, as the dashed line of a refused field and as the fill of a button. */
+    --input: #c4b29c;
+    --destructive: #f08a6e;
+    --destructive-foreground: #241b15;
     border-color: var(--primary);
     background-color: var(--primary);
     color: var(--primary-foreground);
   }
-  .dark .panel-priority {
+  /* On a dark page the fill is cream, so the same names take their light values again. The hover is named
+     too: without it the rule above, which is the more exact one, put the dark-ground colours on cream. */
+  .dark .panel-priority,
+  .dark a.panel-priority:hover {
     --muted-foreground: #6b5a4b;
     --proven: #17695c;
     --waiting: #7a5a0e;
     --refused: #a8361f;
     --ring: #17695c;
+    --input: #6b5a4b;
+    --destructive: #a8361f;
+    --destructive-foreground: #ffffff;
   }
   a.panel-priority:hover {
     background-color: var(--primary-hover);
@@ -412,7 +428,10 @@ p {
     opacity: 0.4;
     pointer-events: none;
   }
+  /* On espresso the grain is cream specks, not ink ones: the ink tile above, laid on with screen, added
+     nothing a person could see. Kept quiet: about a third of the strength the grain has on paper. */
   .dark .hub::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .93 0 0 0 0 .85 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     mix-blend-mode: screen;
     opacity: 0.12;
   }
@@ -464,10 +483,14 @@ p {
   }
 
   /* A pop-up is not a floating box: it takes the centre and the rest dims. */
+  /* It is drawn inside the scaled frame (.fit), and zoom scales vw and dvh as well as px. So every length
+     here is divided by the scale, as .fit does for its own height: 92vw is then 92 % of the window on the
+     glass, and 640px is never wider than that. Without it a tablet at 1.46 drew the pop-up wider and
+     taller than its window. */
   .pop {
     margin: auto;
-    width: min(92vw, 640px);
-    max-height: 86dvh;
+    width: min(calc(92vw / var(--fit, 1)), 640px);
+    max-height: calc(86dvh / var(--fit, 1));
     overflow: auto;
     border: 0;
     border-radius: 14px;
@@ -480,6 +503,10 @@ p {
     --proven: #5fc2ae;
     --waiting: #e0b550;
     --refused: #f08a6e;
+    /* As on the priority panel: a field or a button from components/ui.tsx can stand on this fill. */
+    --input: #c4b29c;
+    --destructive: #f08a6e;
+    --destructive-foreground: #241b15;
   }
   .dark .pop {
     --muted-foreground: #6b5a4b;
@@ -487,12 +514,26 @@ p {
     --proven: #17695c;
     --waiting: #7a5a0e;
     --refused: #a8361f;
+    --input: #6b5a4b;
+    --destructive: #a8361f;
+    --destructive-foreground: #ffffff;
   }
   .pop::backdrop {
     background: color-mix(in srgb, var(--background) 70%, transparent);
   }
+  /* The menu keeps its padding on a wrapper of its own. A press on the padding then lands on the wrapper,
+     and only a press on the dimmed ground lands on the dialog and closes it (Menu in app-shell.tsx). */
+  .pop:has(> .pop-in) {
+    padding: 0;
+  }
+  .pop-in {
+    padding: 28px 24px;
+  }
   @media (min-width: 960px) {
     .pop {
+      padding: 40px 48px;
+    }
+    .pop-in {
       padding: 40px 48px;
     }
   }
@@ -720,6 +761,10 @@ p {
    48 px would be under 41. So the control grows just enough to stay 44 px on the glass. */
 .min-tap {
   min-height: max(48px, calc(44px / var(--fit, 1)));
+}
+/* The same for a chip, which is drawn 44 px tall. Only the chips of a setting use it so far. */
+.min-tap-chip {
+  min-height: max(44px, calc(44px / var(--fit, 1)));
 }
 
 /* ---- The marked row of a list under a search field. See the farmer field in app/(app)/intake/page.tsx. ---- */
@@ -1170,7 +1215,9 @@ p {
   opacity: 0.4;
   pointer-events: none;
 }
+/* Cream specks on espresso, as for the hub (".dark .hub::after"). */
 .dark .shell-main > .full::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .93 0 0 0 0 .85 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: screen;
   opacity: 0.12;
 }
@@ -1192,6 +1239,14 @@ p {
   /* What a finger needs is 44 px on the glass. The frame is scaled to fit the window (.fit), so on a small
      window that is more than 44 of the frame's own px. */
   --dock-tap: max(44px, calc(44px / var(--fit, 1)));
+}
+/* On a dark page the dock and the ground are the same espresso, and the dock had no edge at all. There it
+   takes the roast fill and a hairline, like the top chip. The line is an outline drawn inside the edge, not
+   a border: a border would make the dock 2 px larger and move every place the dial has measured. */
+html.dark .dock {
+  background-color: var(--card);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
 }
 /* The four places round the middle share the room equally, so the middle pill sits in the true centre of
    the dock and stays there from page to page. Each place starts a finger wide. A name longer than its place

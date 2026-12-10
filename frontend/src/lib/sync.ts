@@ -1,6 +1,7 @@
 import { api, ApiError } from "./api";
 import { db } from "./db";
 import { getSession } from "./session";
+import { syncErrorReason, type SyncError } from "./sync-state";
 import type { Consent, Farmer, OutboxOp, PhotoOp, PlantingSession, Plot, PriceRow, Receipt, SellReadyPing } from "./types";
 
 const BATCH = 25;
@@ -283,10 +284,31 @@ export function syncNow(): Promise<SyncOutcome> {
 
 export const isRejected = (o: OutboxOp) => !!o.lastError?.startsWith("rejected:");
 
+/** The records the server sent back, each with what it is and the reason the server gave. */
+export function sentBack(ops: OutboxOp[]): { id: string; what: string; why: string }[] {
+  return ops.filter(isRejected).map((o) => ({ id: o.id, what: LABEL[o.type], why: (o.lastError ?? "").replace(/^rejected:\s*/, "") }));
+}
+
+/**
+ * Put the records the server sent back into the queue again, for one more try. Only a person asks for
+ * this, with "Send again" in the menu. If the server still refuses one, it is marked as sent back again.
+ */
+export async function retryRejected(): Promise<void> {
+  const d = db();
+  const back = (await d.outbox.toArray()).filter(isRejected);
+  await Promise.all(back.map((o) => d.outbox.update(o.id, { lastError: null })));
+}
+
+/** The meta key of the last sync that did not finish: a SyncError, with the time and a plain reason. */
+export const SYNC_ERROR = "lastSyncError";
+
 async function run(): Promise<SyncOutcome> {
   const d = db();
   const out: SyncOutcome = { pushed: 0, rejected: 0, remaining: 0, error: null, warnings: [] };
-  if (!getSession()) return { ...out, remaining: await d.outbox.count(), error: "Sign in to sync." };
+  const session = getSession();
+  if (!session) return { ...out, remaining: await d.outbox.count(), error: "Sign in to sync." };
+  // A demo sign-in has no server to send to (app/login/page.tsx). It does not try, so it records no failure.
+  if (session.token === "demo") return { ...out, remaining: await d.outbox.count(), error: "Demo. Nothing is sent." };
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { ...out, remaining: await d.outbox.count() };
 
   // Ops that cannot go in this run (a photo that would not upload). Skipped until the next run.
@@ -351,8 +373,12 @@ async function run(): Promise<SyncOutcome> {
     }
     await pull();
     await d.meta.put({ key: "lastSyncAt", value: Date.now() });
+    await d.meta.delete(SYNC_ERROR);
   } catch (e) {
     out.error = e instanceof ApiError ? e.message : "Sync failed.";
+    // Kept so the menu can say why, also for a run nobody pressed for. Cleared by the next run that finishes.
+    const failed: SyncError = { at: Date.now(), reason: e instanceof ApiError ? syncErrorReason(e.status, e.message) : syncErrorReason(null) };
+    try { await d.meta.put({ key: SYNC_ERROR, value: failed }); } catch { /* the reason is a convenience; the outbox is untouched */ }
   }
   out.remaining = await d.outbox.count();
   return out;

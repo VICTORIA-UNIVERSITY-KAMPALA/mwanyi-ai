@@ -1,7 +1,15 @@
 /* Mwanyi Ai tokens. Source of truth: frontend/DESIGN.md.
    Cream and espresso neutrals, and three evidence colours: verdigris (proven), ochre (waiting), cherry (refused).
    Colour is never decoration. Light is the default (field use in sunlight); .dark is espresso. */
-:root {
+/* The page is dark when <html> has the class "dark". lib/theme.ts puts it there from the choice kept on
+   this phone. Both classes also work on a part of a page: .dark makes an espresso island on a light page
+   (the dock), and .light makes a paper island on a dark page (the public landing page, which stays light).
+   The nearer class wins, because these are values an element hands down to what it holds.
+   Only the colours are repeated under .light. Shape and motion are the same in both and stay on :root. */
+:root,
+.light {
+  /* Tells the browser which of its own parts to draw: the picker of a select, the caret, the scroll bar. */
+  color-scheme: light;
   /* Paper, not the yellow cream every generated site uses (owner, 10 Dec 2026). The grain does the rest. */
   --background: #f2ece0; /* paper */
   --foreground: #241b15; /* espresso, used as ink */
@@ -42,7 +50,9 @@
   --proven: #17695c;
   --waiting: #7a5a0e;
   --refused: #a8361f;
+}
 
+:root {
   /* Shape and motion. */
   --radius-panel: 10px; /* cards; 12px on wide screens, set in globals.css */
   --leaf: 32px 8px 32px 8px; /* the leaf shape of the one filled panel; larger on wide screens */
@@ -57,6 +67,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #241b15;
   --foreground: #f6ecd9;
   --card: #30251d; /* roast */

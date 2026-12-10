@@ -16,6 +16,18 @@
 .lp-page {
   --lp-pad: 20px;
   --lp-bar: 76px; /* the room the floating bar takes at the top of every screen */
+  /* This page stays light on a phone set to dark (owner, 10 Dec 2026): its sections have fixed colours and
+     its cut-outs were made for paper. The class "light" beside "lp-page" (app/page.tsx) gives it the light
+     colours. It also needs a ground and an ink of its own, because the body behind it is espresso then. */
+  background-color: var(--background);
+  color: var(--foreground);
+}
+/* The strip a phone shows when the page is pulled past its end is the colour of <html>, and so is the
+   scroll bar. Paper here too, written out, because <html> itself holds the dark colours on a dark phone.
+   The splash a signed-in person sees on this address covers the whole window, so it is not touched. */
+html:has(.lp-page) {
+  background-color: #f2ece0;
+  color-scheme: light;
 }
 @media (min-width: 960px) {
   .lp-page {

@@ -5,7 +5,7 @@
 
 Read this before you build or change any screen. If a screen needs something this file does not cover, add it here first.
 
-Brought up to date with the code on 10 December 2026, after the feel pass (`docs/ROADMAP.md`, last section). Where the code and this file still disagree, section 12 says so.
+Brought up to date with the code on 10 December 2026, after the feel pass (`docs/ROADMAP.md`, last section). Where the code and this file still disagree, section 12 says so. The menu behind the top chip, the Settings screen and light and dark were built the same day, with no browser. What was not seen is in section 12, gaps 34 to 52.
 
 ## 0. Tokens at a glance
 
@@ -42,7 +42,9 @@ This block is a copy for reading. The design is decided in this file; the values
 | `--warning-subtle` / `--warning-on-subtle` | `#f2e2b4` / `#5a4208` | `#40321a` / `#ebcb7c` | |
 | `--danger-subtle` / `--danger-on-subtle` | `#f6d9cb` / `#7a2413` | `#43231a` / `#f5b19e` | |
 
-`--card-foreground`, `--popover-foreground`, `--accent-foreground` and `--brand-text` equal `--foreground`. The priority panel, the pop-up and the dock are espresso in light mode, so inside them the state colours take their dark values.
+`--card-foreground`, `--popover-foreground`, `--accent-foreground` and `--brand-text` equal `--foreground`. The priority panel, the pop-up and the dock are espresso in light mode, so inside them the state colours take their dark values. On the priority panel and the pop-up `--input`, `--destructive` and `--destructive-foreground` take their dark values too, so a field or a button can stand on the fill. In dark mode both are cream, and all of these take their light values again.
+
+**Light and dark.** The page is dark when `<html>` has the class `dark`. The choice is kept on this phone under `mwanyi.theme`: `light`, `dark` or `system`. Nothing stored means light. A script in the head of every page sets the class before the first paint ([src/lib/theme.ts](src/lib/theme.ts), [src/app/layout.tsx](src/app/layout.tsx)). The class `dark` on a part of a light page makes an espresso island (the dock). The class `light` on a part of a dark page makes a paper island: the public landing page carries it and stays light always. `color-scheme` follows the same classes, so the browser's own picker, caret and scroll bar match. The colour of the browser bar (`theme-color`) is espresso in both. No token value changed when dark was switched on (10 Dec 2026), so the table above is as it was. The full rules are under "Light and dark" in section 2.
 
 ### Type
 
@@ -102,7 +104,7 @@ Four ideas carry the whole look:
 3. **Soft shapes.** The layout is rounded cards on a paper ground. Nothing leans and no corner is cut.
 4. **The evidence is the ornament.** Nothing is drawn for decoration. What makes a screen rich is real data drawn large: a plot's true outline, one mark per receipt, the day's weight, a coordinate set like an inscription.
 
-Clerks and field agents use the app outdoors on small Android phones, often offline. Light mode is the default for that reason. The public site alternates paper and espresso sections. The importer page uses dark mode.
+Clerks and field agents use the app outdoors on small Android phones, often offline. Light mode is the default for that reason. The public site alternates paper and espresso sections and never follows the dark choice. The importer's evidence page is not dark by itself: it follows the look kept on the phone that opens it, like every other page, so an importer who has chosen nothing sees it light. (This line said "The importer page uses dark mode" until 10 Dec 2026. That was never built.)
 
 ## 2. Colour palette and roles
 
@@ -110,8 +112,8 @@ Clerks and field agents use the app outdoors on small Android phones, often offl
 
 | Name | Hex | Role |
 |------|-----|------|
-| Espresso | `#241B15` | Ink on light. Ground in dark mode. The dock in both modes. |
-| Roast | `#30251D` | Raised surface in dark mode. Hairline in dark mode is `#4A3B2F`. |
+| Espresso | `#241B15` | Ink on light. Ground in dark mode. The dock on a light page. |
+| Roast | `#30251D` | Raised surface in dark mode. The dock on a dark page. Hairline in dark mode is `#4A3B2F`. |
 | Paper | `#F2ECE0` | Ground in light mode (10 Dec 2026, see "The ground is paper" below). |
 | Cream | `#F6ECD9` | Text in dark mode. Words on an ink fill. It was the light ground until 10 Dec 2026. |
 | Milk | `#FFFAF2` | Raised surface and input fill in light mode. Hairline in light mode is `#D9C9B4`. |
@@ -149,6 +151,32 @@ The light ground changed from cream `#f6ecd9` to paper `#f2ece0`, milk from `#ff
 - Grain lowers these a little. How much has not been measured (section 12).
 
 Use the Tailwind names that map to the tokens: `bg-background`, `text-foreground`, `bg-card`, `border-border`, `text-muted-foreground`, `text-proven`, `text-waiting`, `text-refused`, `bg-success-subtle`, and so on. Do not write hex values in components.
+
+### Light and dark
+
+Built 10 Dec 2026 from the code, with no browser. No person has seen a dark screen yet (section 12). Code: [src/lib/theme.ts](src/lib/theme.ts), [src/components/theme.tsx](src/components/theme.tsx), [src/app/layout.tsx](src/app/layout.tsx), [src/app/tokens.css](src/app/tokens.css).
+
+- **Three choices** (owner, 10 Dec 2026): "Light", "Dark", "Same as this phone". The only place to choose is Settings, under Look. The menu has no quick switch.
+- **Light is the default.** A phone that has chosen nothing is light, whatever the phone itself is set to. A stored word this version does not know is light too.
+- **Kept per phone, not per person.** `localStorage`, key `mwanyi.theme`, value `light`, `dark` or `system`. Signing out does not clear it, so the sign-in page and the PIN lock follow it too. If the phone refuses to store the choice, it holds until the page is closed.
+- **One rule.** `resolveTheme(choice, systemIsDark)` in `src/lib/theme.ts`: "system" follows the phone, the other two are what they say. It is tested (`src/lib/lib.test.ts`, "light and dark").
+- **How it is applied.** The page is dark when `<html>` has the class `dark`. Three things set the class, and all follow the one rule:
+  - A short script in the `<head>` of every page (`THEME_SCRIPT`), which runs before the first paint. It is written by hand, and a test runs it against every stored value to check that it agrees with `resolveTheme`. If storage cannot be read, it does nothing and the page stays light.
+  - `ThemeKeeper`, first in `<body>`, once React runs. It sets the class again and then follows a choice made in Settings, a choice made in another tab, and the phone itself going dark or light while the choice is "Same as this phone".
+  - `setThemeChoice`, when the person chooses.
+- `<html>` carries `suppressHydrationWarning`, because the script changes its class before React reads it. The layout reads no cookie, so pages stay static.
+- **Tokens.** Light values are on `:root` and `.light`. Dark values are on `.dark`. Shape and motion tokens are in a second `:root` block and do not change. `color-scheme` follows the same classes.
+- **Islands.** `.dark` on a part of a light page makes an espresso island. `.light` on a part of a dark page makes a paper island.
+- **The public landing page stays light always** (owner, 10 Dec 2026). Its root is `lp-page light`, and `.lp-page` sets its own paper ground and ink text. `html:has(.lp-page)` sets the paper colour and `color-scheme: light` on `<html>`, for the overscroll and the page scroll bar. That is one hex in `landing.css`, because `<html>` holds the dark tokens on a dark phone.
+- **Every other page follows the choice:** all signed-in screens, sign-in, the PIN lock, the error page, not found, credits, the evidence share page and the public frame of Prices. They use tokens only.
+- **The dock on a dark ground.** On a light page the dock is espresso. On a dark page the ground is the same espresso, so the dock takes the roast fill (`--card`) and a hairline (`--border`), like the top chip (`html.dark .dock`). The hairline is an outline drawn 1 px inside the edge, not a border, so the dock keeps its size and the dial's measured places do not move. Worked out, not seen: dock on ground 1.13 : 1, hairline on ground 1.58, words on the dock 12.7.
+- **The pop-up and the priority panel in dark.** Both are filled with `--primary`. That is espresso on a light page and cream on a dark page. So in dark the menu and every pop-up are a cream sheet with ink words, and the priority panel is a cream leaf. Inside them the state colours, `--input`, `--destructive` and `--destructive-foreground` take their light values again. The hover of a priority panel that is a link is named in the same rule (it took the wrong colours before). Whether the pop-up in dark should be cream or roast is the owner's call (section 12).
+- **Do not put `Chips` inside a pop-up or a priority panel.** `--foreground` and `--background` are not rebound there, so a chosen chip would be ink on ink in light. Settings keeps its chips on the plain centre.
+- **Grain in dark.** A cream noise tile lightens the ground at 12 % (section 6).
+- **The browser bar** (`theme-color`) stays espresso in both. The launch screen the phone draws for the installed app stays paper: it comes from the manifest and cannot follow the choice.
+- **Do not use the Tailwind `dark:` variant.** None is used. It would also match inside the light island of the landing page on a dark phone.
+- **Old cached pages** have no head script. On those, a dark phone shows paper for a moment, then `ThemeKeeper` turns it dark. This ends when the page is fetched again.
+- Contrast in dark, worked out from the hex values and not seen: text on ground 14.4 : 1, taupe 8.2 on ground and 7.2 on roast, cherry on roast 6.1. On the cream pop-up: ink 14.4, taupe 5.6, verdigris 5.6, ochre 5.4, cherry 5.6. Card on ground is 1.13 and sand on ground 1.10, the same steps as in light.
 
 ## 3. Typography
 
@@ -205,11 +233,11 @@ A coffee seed, drawn soft and by hand, with its crease down the middle. The crea
 
 Navigation is a dock at the bottom centre of every signed-in screen, under the thumb.
 
-- The dock is an espresso pill in both modes, 560 px wide at most. It floats over the foot of the page and does not take a row of its own: every screen keeps `--dock-space` clear at its end (76 px, 88 px from a window 640 px wide), so nothing is ever hidden behind it. On a phone it keeps 8 px from the sides of the window.
+- The dock is an espresso pill on a light page. On a dark page the ground is the same espresso, so there the dock is roast with a hairline, like the top chip. It is 560 px wide at most. It floats over the foot of the page and does not take a row of its own: every screen keeps `--dock-space` clear at its end (76 px, 88 px from a window 640 px wide), so nothing is ever hidden behind it. On a phone it keeps 8 px from the sides of the window.
 - **The dock is a dial** (owner, 10 Dec 2026; built the same day). It has five places: two links, home, two links, so there are never more than four destinations besides home. A role with more keeps the rest in the menu behind the top chip. The page you are on sits in the middle, in a cream pill, in bold. The other places keep their order around it, as on a ring: the ring never changes its order, it only turns.
 - **Icons (owner, 10 Dec 2026, merged with the dial the same day).** Under 1024 px each place is a Lucide icon at 20 px (`NAV_ICON` in `components/app-shell.tsx`), and its name opens beside it on hover or keyboard focus (220 ms, at once with reduced motion). The place in the middle keeps its name open, which is how a touch screen shows where you are. From 1024 px the icons go and every name shows as a word. A shut name is still in the page, so a screen reader always hears it.
 - **Home.** A house icon and the word "Home". It is filled only when it is the middle. A page that is not in the dock leaves home in the middle, and then nothing is marked as the current page.
-- **The turn.** Choosing a place turns the dial once, the shorter way round, so no place moves more than two places. Every place slides to its new spot in 260 ms (`--t-spring`) with `--ease-spring`. A place that leaves one end does not cross the dock: it fades in at the other end from behind the dock's edge, which clips it. A second press during a turn starts the new turn from where the places are. With reduced motion nothing is animated: the dial has simply changed.
+- **The turn.** Choosing a place turns the dial once, the shorter way round, so no place moves more than two places. Every place slides to its new spot in 480 ms (`--t-move`) with `--ease-spring` (owner, 10 Dec 2026: at 260 ms the turn was over before it was seen). A place that leaves one end does not cross the dock: it fades in at the other end from behind the dock's edge, which clips it. A second press during a turn starts the new turn from where the places are. With reduced motion nothing is animated: the dial has simply changed.
 - **Why the turn is animated by hand, not with Motion's layout animation** (the roadmap named Motion; this was decided while building). The signed-in frame is scaled with CSS `zoom` (`.fit`). Motion measures with `getBoundingClientRect`, which zoom scales, and then moves things in the frame's own px, which zoom does not. Every place would start too far out by the factor `--fit`, about half as far again on a tablet. So `Dock` reads each place's centre from `offsetLeft` before and after, and plays the difference as a transform with the browser's own `element.animate`. Both are in the frame's own px, so they agree at any scale. The duration and the easing are read from the tokens, not written again.
 - **The links never change place in the document,** only on the screen (CSS `order`). So the pressed link keeps the focus through the turn. Tab and a screen reader follow the order on the screen where the browser knows `reading-flow: flex-visual` (Chromium); elsewhere they follow the document, which is the ring from its start. `reading-flow` is set on the `nav` itself, because the CSS build drops a property it does not know.
 - **Across Prices.** Prices sits outside the signed-in group of pages and mounts a shell of its own, so going there or back makes a new dock. Where the dial last stood is kept outside React, so the new dock still turns from the old places and the link that was pressed gets its focus back.
@@ -219,8 +247,16 @@ Navigation is a dock at the bottom centre of every signed-in screen, under the t
 - The rules are in `src/lib/dial.ts` and are tested (`src/lib/lib.test.ts`, "the dock as a dial"). The drawing is `Dock` in `components/app-shell.tsx`. The styles are the block "The dock: a dial of icons that open into their names" in `globals.css`. During a turn the names open and shut at once (`data-turning`), so the places are measured one time.
 - No blur, no glow and no shadow on the dock. It must read in sunlight.
 - **The top is one floating chip, not a bar** (9 Dec 2026: the owner found the full-width strip "generic"; 10 Dec: the two corner chips became one). No line runs across the screen and the top-left corner is open ground.
-  - **What it shows:** the person's initials in an ink circle, with the sync state as a small dot on the circle, then the state in a word ("All sent", "3 waiting", "1 sent back", "No network"). From 1024 px wide the person's name follows. Then, after a thin divider, where and when (10 Dec 2026): the name of the organisation, from 768 px wide and cut with an ellipsis at 10rem, and the local time, 24 hour, changing on the minute and never counting seconds. Space and the divider set them apart, never a dot. When the server has left notes to read, a count sits at the end in a dashed ochre ring. Colour never works alone: the dot has a shape and the word says it.
-  - **What it opens:** the sheet, which takes the centre like every pop-up. From the top: what is on this phone (the whole sentence, when it last reached the server, and Send now when something waits), then the notes from the server (each with Dismiss), then the person (organisation, name, the extra links, the sound switch, Sign out), and last a plain link, "Close the menu".
+  - **What it shows:** the person's initials in an ink circle, with the sync state as a small dot on the circle, then the state in a word ("All sent", "3 waiting", "1 sent back", "No network", "Sign in to send", "Nothing waiting", "Checking", and for a demo sign-in "Demo. Nothing is sent."). "All sent" is said only when the outbox is empty and a sync has finished on this phone at least once. An empty outbox on a phone where none has finished says "Nothing waiting", in no colour, and the menu adds "It has not brought down the records from the server yet." It does not say the server was never reached: a send can go through before the first read of the server does. A screen reader hears the word on the chip as well as the whole sentence. The chip and the menu take their words from one rule (`src/lib/sync-state.ts`, tested), so they cannot disagree. From 1024 px wide the person's name follows. Then, after a thin divider, where and when (10 Dec 2026): the name of the organisation, from 768 px wide and cut with an ellipsis at 10rem, and the local time, 24 hour, changing on the minute and never counting seconds. Space and the divider set them apart, never a dot. When the server has left notes to read, a count sits at the end in a dashed ochre ring. Colour never works alone: the dot has a shape and the word says it.
+  - **What it opens:** the menu, a sheet that takes the centre like every pop-up (`Menu` in `components/app-shell.tsx`, rebuilt 10 Dec 2026). It holds, in this order:
+    1. **On this phone.** The whole sentence about the records here, with its state shape. Under it, only when true: "Last reached the server at 14:02." (the day is named when it was not today), and why the last try did not work. For records the server sent back: one line of advice, then up to three of them with the server's reason, then "And N more." Then one button when a press can send something: "Send now", or "Send again" when any were sent back. The answer to the press is a line under the button ("Sent. All sent.", "Not sent." and why), because the open menu covers a passing note. The button stays while a press is being answered. When it then leaves because nothing is left to send, the focus goes to the answer. A session that ran out shows the link "Sign in again" and no button (the link is `/login?again=1`, see Settings). A demo sign-in shows "Demo. Nothing is sent." and no button, and the phone makes no call to a server.
+    2. **Notes from the server,** when there are any. Each has "Dismiss". More than one adds "Dismiss all".
+    3. **The person.** The co-op as a label, the name large, the role in plain words ("Buying agent", not a code).
+    4. **Links.** "Settings" first, then the pages of this role that do not fit the dock. All are plain links, so the leave guard covers them.
+    5. **"Sign out".** With records still on this phone it asks first (see Settings, Sign out).
+    6. **"Close the menu",** a plain link, last.
+  - The menu holds no switch. The sound switch and the look of the app are in Settings (the sound switch was a row here until 10 Dec 2026). There is no quick light and dark switch in the menu (owner, 10 Dec 2026).
+  - When the menu opens, the focus goes to the sheet itself, not to its first control, so it always opens at its top whatever the state. A press on the dimmed ground closes it. A press on the sheet's own padding does not: the padding is on an inner wrapper (`.pop-in`).
   - The chip is a pill: milk fill, hairline border, 13 px words, at least 48 px tall so it stays above 44 px after the frame is scaled down on a small phone, and never wider than 20rem or the window less 24 px. No shadow and no blur.
   - It floats over the top of the screen (`TopChip`, `.top-chip`, in `components/app-shell.tsx`). Each screen leaves room for it with `--top-space` (64 px, in `globals.css`), so it never covers a heading or a field.
 - The public site has no dock. Its navigation is one floating milk bar at the top (see "The public page").
@@ -284,7 +320,7 @@ A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The 
 - A button that cannot be pressed has a dashed border and says why in its label.
 - Focus: 2 px verdigris outline, 2 px offset, on every interactive element. A panel draws it 8 px inside its edge and a marked row 2 px inside, because their box cuts off what lies outside it.
 - A button never uses the `disabled` attribute: it is marked `aria-disabled`, keeps its place and its focus, and a press on it does nothing (`Button`, `components/ui.tsx`).
-- **44 px on the glass.** The signed-in frame is scaled to fit the window, down to 0.85 on a small phone, where a control drawn 48 px tall would measure under 41. A control that must stay a finger wide uses `.min-tap`: `min-height: max(48px, 44px / --fit)`. The dock does the same with `--dock-tap`. Built on the leave question and on the rows of the farmer list; not yet on every control (section 12).
+- **44 px on the glass.** The signed-in frame is scaled to fit the window, down to 0.85 on a small phone, where a control drawn 48 px tall would measure under 41. A control that must stay a finger wide uses `.min-tap`: `min-height: max(48px, 44px / --fit)`. The dock does the same with `--dock-tap`. Built on the leave question, the sign-out question, the rows of the farmer list, and the rows and plain links of Settings; not yet on every control (section 12). The three chips of Look are drawn 44 px and use `.min-tap-chip`, the same sum from 44 px.
 - How a button answers a press is in section 7, "Press".
 
 ### Fields and choices
@@ -360,7 +396,7 @@ Components in [src/components/evidence.tsx](src/components/evidence.tsx). Each n
   - **Passing** ("Sent", "Published for today"): a milk card with a state shape drops from under the top chip, stays four seconds and goes. A new one takes its place; they never stack and never cover a button. Call `note()`; it also says the words to a screen reader.
   - **Needs reading** (the server renumbered a receipt, merged a farmer): kept in the sheet's notes list, with a count on the top chip, until dismissed. Its arrival drops once as a passing note. Nothing is pinned across the top of a screen.
   - **Blocking** (a save refused, a wrong PIN): stays on the screen, on the control that was refused, with the shake and the refused panel. It never goes away on a timer.
-- **Pop-up:** not a floating box. It takes the centre panel while the other panels dim. One safe button and one plain link. As built (`.pop`): an espresso panel, 14 px radius, 640 px wide at most, over the ground dimmed to 30 %. The safe button has the focus. Escape and a press on the dimmed ground both mean the safe choice.
+- **Pop-up:** not a floating box. It takes the centre panel while the other panels dim. One safe button and one plain link. As built (`.pop`): an espresso panel on a light page and a cream panel on a dark page, 14 px radius, over the ground dimmed to 30 %. It is 640 px wide at most and never wider than 92 % of the window, or taller than 86 % of it. Both limits are divided by `--fit`, because the pop-up is drawn inside the scaled frame (10 Dec 2026: before that an upright tablet drew it wider than its window). The safe button has the focus; the menu is the one pop-up where the sheet itself has it. Escape and a press on the dimmed ground both mean the safe choice. A field, a field error or a destructive button may stand in a pop-up or on a priority panel. `Chips` may not (section 2, "Light and dark").
 - **Seal:** a verdigris ring around the mark with the issue date and checksum. Shown only on an issued evidence pack.
 - **Loading:** grey blocks that hold the panel's final size, so nothing jumps.
 
@@ -383,16 +419,45 @@ Saving a receipt is the win of the buy, and the screen says so once (feel pass s
 The app is silent unless the clerk chooses otherwise.
 
 - One sound exists: the thud of the stamp.
-- The switch is a row in the menu behind the top chip: "Sound when a receipt is saved", with On or Off in the number face (`role="switch"`). It is off until chosen.
+- The switch is a row in Settings, under "This phone": "Sound when a receipt is saved", with On or Off in the number face (`role="switch"`). It is off until chosen. It was a row in the menu until 10 Dec 2026.
 - The choice is kept on the phone (`localStorage`, `mwanyi.sounds`, "on" or "off"), not with the person, so a shared phone keeps what was last chosen. Signing out does not clear it.
 - The tap of the phone does not depend on the switch.
 - Add no other sound without adding it here first.
+
+### Settings
+
+One screen at `/settings`, open to every role, reached from the "Settings" row in the menu. It is not in the dock, so home stays in the middle of the dial. Built like Admin: one section in the centre, four side panels to choose (`components/side.tsx`, shared with Admin). The rules are in `src/lib/settings.ts` and are tested.
+
+Code: `app/(app)/settings/page.tsx`. Built 10 Dec 2026 with no browser and no canvas board. Nobody has seen it (section 12).
+
+- **The frame.** The centre shows a small label "Settings" and the name of the section as the one `h1`. The four side panels are "Look", "You", "This phone" and "Sign out", in that order, each with an `h2`. The screen opens on Look. Choosing a side panel puts its section in the centre and moves the focus to the title. All four side panels choose a section. None is the priority panel. The panel of the section in the centre has its title underlined in ink, never in a colour (`aria-current` says it to a screen reader). Admin marks its section the same way.
+- **What a side panel shows.** Look: the choice ("Light"). You: the person's name, or a tag "Not saved" while a typed name is not saved. This phone: "Sound on" or "Sound off", from 960 px wide only. Sign out: "N still here" while records are on this phone.
+- **Look.** Three chips, read out as a radio group (`Chips` with `radio`: arrow keys move the choice, Tab reaches the chosen chip): "Light", "Dark", "Same as this phone". Light until chosen. Saved at once, with nothing to press after. One sentence under it: "The choice is kept on this phone, whoever signs in."
+- **You.** Mobile number, role in plain words, co-op, and "Receipt code". A mobile number this phone does not hold reads "Not known yet", in quiet text, never a dash. Shown from this phone first. Then read again from the server (`GET /v1/auth/me`) when the screen opens and when the network comes back, and kept on this phone (`patchSession`, which does not put off the next PIN question). One line says where the details come from: "Read from the server at 14:02.", "No network. This is what this phone last knew.", and so on.
+  - **Only an admin can change their own name.** One field, "Your full name", and the button "Save your name" beside it. It needs the network. The server has no other route (see `docs/BACKEND_REQUEST_PROFILE.md`). A name is 3 to 200 characters.
+  - The button is dashed and says why when it cannot be pressed: "Needs the network" or "Nothing to save". While it works it says "Saving". When done, a passing note says "Name saved."
+  - A save that fails keeps what was typed. The line under the field says why ("Not saved. The server did not answer. Press Save your name again when the network is back.").
+  - With no network the field is read only and says "No network. Your name is kept on the server, so it cannot be changed now." A name already typed stays and can still be put right.
+  - Every other role reads the name as a fact, and "Ask your admin to change your name." That line, and the link "Sign in again" when it shows, stand above the facts, so on a small phone only facts can be cut off.
+  - A typed name that is not saved asks before leaving ("Your name is not saved."). The typed name is kept while the person looks at another section.
+  - Nobody can change a mobile number, a role or a co-op here.
+- **This phone.**
+  - The sound switch: a row "Sound when a receipt is saved" with "On" or "Off" in the number face (`role="switch"`). The word is for the eye only: a screen reader hears on or off from the switch, and the name of the switch does not change.
+  - A row "Change the PIN". It opens a form in the centre: "PIN now", "New PIN" (4 to 6 digits), "New PIN again", in one row, then "Save the new PIN" and a plain link "Keep the old PIN". It needs no network. An error stands under its own field and the focus goes to the first wrong field. When done, a passing note says "PIN changed." A phone with no PIN stored is not asked for the old one.
+  - One line: "This phone last reached the server at 14:02.", or "This phone has not brought down the records from the server yet."
+  - One line on storage: "Records on this phone are protected. The phone will not clear them to make room.", or that they are not.
+- **Sign out.** With nothing held: one sentence and the button "Sign out of this phone". With records still on this phone, the centre becomes the priority panel and asks: "N records are still on this phone. They stay on this phone. They are sent when someone signs in here and this phone reaches the server." The button "Stay signed in" has the focus and goes back to Look. The plain link is "Sign out anyway". The menu asks the same question in the same words (`components/sign-out.tsx`). While the question is open the four side panels dim to 30 % and cannot be pressed, as in Admin. The question is a group named by its heading, and the button "Stay signed in" is described by the sentence under it, so a screen reader hears the count and what staying means. If the records go on their own while the question is open, the question leaves, the focus goes to the title, and a hidden status line says "Nothing is waiting to send from this phone now." While the phone is still being read it says "Checking this phone." and shows no button.
+- **Demo.** A demo sign-in never asks the server and says so: "Demo. Nothing here is read from a server." The name cannot be changed.
+- **A sign-in the server will not take** (it ran out, or the server answered 401): the screen says so and shows the link "Sign in again". Nothing is wiped. The link goes to `/login?again=1`. The sign-in page sends a person who is still signed in on this phone straight home, and lets them in only with that mark. The old session stays until the new sign-in is finished and then gives way to it. The records on the phone stay. With that mark and no network the page says "No connection to the server." and does not start a demo sign-in, so a demo session cannot take the place of a real one. When a save is refused, the link takes the place of "Save your name" and gets the focus the button held.
+- **Choices taken at once are said by the control itself.** The radio group says the chosen look and the switch says on or off. The hidden status line is kept for a change that no control says (the sign-out question leaving, above).
+- **What stays on the phone after sign out.** Sign out removes the session and the unlock time, nothing else. The look, the sound choice, the stored PIN, every record, the outbox, the time this phone last reached the server and the place the last pull stopped all stay (section 12).
+- Left out of this version (owner, 10 Dec 2026): clearing this phone, the language of the app, lock now, the app version, changing the mobile number.
 
 ### Leaving a half-filled form
 
 Typed work is never lost without a question (feel pass step 9, 10 Dec 2026; `components/leave-guard.tsx`, the rule for links in `src/lib/leave.ts`, tested).
 
-- A form says it holds unsaved work with `useLeaveGuard(dirty, title, body)`. Built on Buy and on Register.
+- A form says it holds unsaved work with `useLeaveGuard(dirty, title, body)`. Built on Buy, on Register and on the name in Settings.
 - **What counts as work.** On Buy: a typed weight, reason, moisture or price, or a photo. The chips and the plot are one press to set again, so they alone do not count. On Register: anything typed, chosen or walked; not the chips that start with a choice, and nothing once the farmer has said no. After a save that worked nothing is asked.
 - **The question is a pop-up** (`LeaveDialog`, drawn once by the shell): a label "Before you leave", the title in the form's own words ("This receipt is not saved.", "This farmer is not saved."), one sentence on what would be lost, one filled button "Stay and finish", which has the focus, and one plain link "Leave without saving". Escape and a press on the dimmed ground mean stay.
 - **Links inside the app** need nothing of their own. The shell's frame catches every press on a link (`guardLinks`), and if the person chooses to leave, the same link is pressed again, so it navigates exactly as it was written. A press that opens a new tab, a download and a link to a place on the same screen are not held.
@@ -418,7 +483,7 @@ One line weight (1.5 px at 24 px), square ends, sharp corners. An icon always si
 
 There is none. No shadows, no blur, no gradients. Depth comes from four things only: a hairline, the three tones (milk, paper, sand), the ink fill of the priority panel, and grain.
 
-- **Grain.** Every signed-in screen carries a faint paper grain (10 Dec 2026; before that, hub screens only and never Buy). It is one tile of noise, 200 px square, at 40 % strength, darkening the ground in light mode; in dark mode it lightens it, at 12 %. On a hub it lies over the whole page, words included (`.hub::after`). On a full screen it lies under the content (`.shell-main > .full::after`), so the panels of a form such as Buy cover it and only the open ground between them shows it. It never moves and never carries meaning. That the two placements differ is noted in section 12.
+- **Grain.** Every signed-in screen carries a faint paper grain (10 Dec 2026; before that, hub screens only and never Buy). It is one tile of noise, 200 px square, at 40 % strength, darkening the ground in light mode; in dark mode a cream tile of the same noise lightens it, at 12 % (10 Dec 2026: the ink tile used before added nothing on espresso). On a hub it lies over the whole page, words included (`.hub::after`). On a full screen it lies under the content (`.shell-main > .full::after`), so the panels of a form such as Buy cover it and only the open ground between them shows it. It never moves and never carries meaning. That the two placements differ is noted in section 12.
 - **The large mark.** A home screen may place the mark behind its centre panel, large, pushed to the right edge and cropped: hairline seed and stem, leaves in verdigris (`<Mark faint className="watermark" />`). Home screens only, one per screen, never behind a form. A pop-up is shown by dimming everything else to 30 % opacity.
 
 ## 7. Motion
@@ -429,8 +494,8 @@ Motion only ever shows that something happened: pressed, opened, saved, closed, 
 |-------|-------|-----|
 | `--t-quick` | 120 ms | Hover on a hub panel. The app arriving after the splash, and the splash fading over it. |
 | `--t-press` | 240 ms | The receipt tick, the hover wipe on a panel that is a link, a refusal shaking, the page fading across under a screen that grows or when going back. |
-| `--t-spring` | 260 ms | A pressed control springing back. The dock turning. |
-| `--t-move` | 480 ms | A home screen arriving, receipt marks rising, a row growing into its screen, the receipt printing, the ring where a press landed. |
+| `--t-spring` | 260 ms | A pressed control springing back. |
+| `--t-move` | 480 ms | A home screen arriving, receipt marks rising, a row growing into its screen, the receipt printing, the ring where a press landed, the dock turning. |
 | `--t-reveal` | 900 ms | Headline rise, count-up, a boundary drawing closed, the plant of the splash rising. Public site and one-off moments. |
 | `--ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | Everything that is not a spring. |
 | `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | A small overshoot, then rest. Presses, the dock and the stamp only. |
@@ -463,7 +528,7 @@ A list never jumps (`useSettle`, `components/settle.ts`, on the package `@formki
 
 ### The dock turns
 
-260 ms (`--t-spring`) with `--ease-spring`, by hand. See "Navigation" in section 4 for the rules and for why Motion's layout animation is not used.
+480 ms (`--t-move`) with `--ease-spring`, by hand. See "Navigation" in section 4 for the rules and for why Motion's layout animation is not used.
 
 ### The stamp
 
@@ -526,7 +591,7 @@ Screens are drawn for a window of 1280 by 760, and for a phone 390 wide. A windo
 | Width | Layout |
 |-------|--------|
 | Phone and upright tablet, under 960 px | The centre panel comes first and spans the full width. The four other panels follow in two pairs. The dock keeps its five places, with smaller gaps. Body text 16 px minimum. |
-| Wide, 960 px and up | Three columns in the ratio 1 : 2 : 1. The centre panel spans both rows. |
+| Wide, 960 px and up | The centre panel spans the full width on top. The four other panels hang under it in one row of four equal columns. (This row said "three columns in the ratio 1 : 2 : 1" until 10 Dec 2026. The code has built four columns under a full-width centre since the branch layout of 8 Dec, as "Panels" in section 4 says.) |
 
 The same screen, the same words and the same order of panels appear at both sizes. Only the grid changes.
 
@@ -535,7 +600,7 @@ The same screen, the same words and the same order of panels appear at both size
 - Start from the tokens (section 0). If a colour, size or duration is not in `tokens.css`, it is not in the design. Section 12 lists the numbers in the code that break this today; do not add to them.
 - Inside the signed-in frame, never trust a measured rectangle: the frame is scaled with CSS `zoom` (section 7, "Fit to the window").
 - Ask for "the one priority panel in the centre, four panels around it, mirrored" and name each panel's state (default, priority, attention, refused, proven).
-- Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Assistant, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states.
+- Reference screens by their canvas names: Landing, Field home, Buy, Receipt, Farmers, Register, Plot capture, Assistant, Office home, Review, Lots, Lot, Issue, Admin, Centres, Import, Prices, Pack, Sign in, Language, Sell ready, plus the pop-ups, notices and states. Settings is built but has no canvas board.
 - This project runs Next.js 16. Read the guide in `node_modules/next/dist/docs/` before writing Next code, as [AGENTS.md](AGENTS.md) says.
 
 
@@ -567,7 +632,7 @@ Seven more were studied on 9 December 2026 for how photos are cut: Nubo, TD Toma
 
 ## 12. Known gaps
 
-Things that are built but do not match this file, or that this file does not yet decide. As of 10 December 2026, after feel pass steps 1 to 11. Each line was read from the code; "not seen" means nobody has yet looked at it in a browser. Take a line out when it is closed.
+Things that are built but do not match this file, or that this file does not yet decide. As of 10 December 2026, after feel pass steps 1 to 11 and the menu, Settings and light and dark work (gaps 34 to 52). Each line was read from the code; "not seen" means nobody has yet looked at it in a browser. Take a line out when it is closed.
 
 **Not yet seen in a browser**
 
@@ -580,7 +645,7 @@ Things that are built but do not match this file, or that this file does not yet
 4. Filter chips with counts (`CountChips`) are full pills. Chips are 8 px, and the owner found pills "too much radius" on 8 Dec 2026.
 5. Filter chips never wrap. On a narrow phone the row slides sideways with no bar and nothing to show that it moves, and the row can cut off the focus outline of a chip.
 6. Other full pills this file does not allow: the lockup above the PIN, and on the Assistant the language switch, the quick starts and the tags.
-7. Chips and filter chips are 44 px tall before the frame is scaled, so about 42 px on a 375 px phone. Only the dock, the leave question and the rows of the farmer list use `--dock-tap` or `.min-tap` so far.
+7. Chips and filter chips are 44 px tall before the frame is scaled, so about 42 px on a 375 px phone. Only the dock, the leave question, the sign-out question, the rows of the farmer list and the controls of Settings (its rows, plain links and the three chips of Look) use `--dock-tap`, `.min-tap` or `.min-tap-chip` so far.
 8. Since the spring press, the rule that gives every button its spring also replaces a `Button`'s 150 ms colour fade and the hover fade of a hub panel that is a button: their hover colour changes at once. A `Button` both sinks one pixel and squeezes. A dock link does both too.
 9. Going back from a lot fades. It does not shrink into its row, although the comment in `src/lib/grow.ts` says it does.
 10. On a hub the grain lies over the words. On a full screen it lies under the content.
@@ -594,14 +659,14 @@ Things that are built but do not match this file, or that this file does not yet
 15. Durations written as plain numbers: 60 ms (press in), 160 ms (lists settle), 420 ms and 520 ms (the stamp), 180 ms (the tap after the stamp starts), 480 ms (the check held on Save), 240 ms (the drawn check, the PIN shake), 4 s (a passing note), 900 ms with waits of 300, 380 and 460 ms (the leaf stir), 80 to 260 ms and 520 ms (a home screen arriving), 1.1 s (the wait line), 2.8 s and 6 s (the splash).
 16. `--t-arrive` is used by the passing note and by the Assistant's "newest" button but is defined nowhere. Both fall back to 240 ms.
 17. The easing of the settling list is `--ease` written out as numbers, because the package takes a string.
-18. Hex written outside `tokens.css`: the dark state colours inside the priority panel and the pop-up, the light verdigris on the pill of the dock, the white ring of a press, and cream in the app icon and the share image.
+18. Hex written outside `tokens.css`: the state colours, the field line and the cherry of an error inside the priority panel and the pop-up (both sets, light and dark), the paper colour on `<html>` under the landing page, the light verdigris on the pill of the dock, the white ring of a press, and cream in the app icon and the share image.
 19. Radii that are not tokens: the pop-up (14 px), the pills (999 px), the leaf of the priority side panel on a wide window (36 px 10 px 36 px 10 px), and the Assistant's cards and bubbles.
 
 **Not decided (for the owner)**
 
 20. The stamp is verdigris on a receipt that is saved but not yet sent, while the top chip says "1 waiting" in ochre at the same moment. Verdigris means proven.
 21. The app icon and the share image still use cream `#f6ecd9`. The ground is paper.
-22. The sound switch is kept per phone, not per person, and its label is English only (it is not in `src/lib/i18n.ts`).
+22. The sound switch is kept per phone, not per person (decided 10 Dec 2026: per phone, as the look of the app is). Its label is now in `src/lib/i18n.ts` (`settings.sound`), English only.
 23. With reduced motion the tap of the phone and the thud still come.
 24. The Farmers list has no details line in the form Lots has.
 25. On Farmers the counts on the filter chips follow the search. On Lots they count every lot.
@@ -625,3 +690,38 @@ Things that are built but do not match this file, or that this file does not yet
 **Stale comments in code**
 
 33. `globals.css`: "Stone grain. Hub screens only, never on Buy." above `.hub::after`; "limestone" in the press ring. `tokens.css`, first line: "Cream and espresso neutrals". `src/lib/grow.ts`: "the screen shrinks back into nothing". `app/(app)/intake/page.tsx`, the header comment: "Only the saved tick draws". `components/notes.tsx`: "section 7", where the notes are in section 4. `components/press.css`: "sinks every pressed control one pixel". `src/lib/stamp.ts` and `components/settle.ts` point to "Motion" for what is now also under "The saved receipt" and "Lists".
+
+**The menu, Settings, light and dark: not seen**
+
+Built on 10 December 2026 by reading and arithmetic only. No browser, no build and no server was used. The three checks pass (`tsc`, `eslint`, `vitest`).
+
+34. No person has seen a dark screen. Every claim about dark in this file is arithmetic on the hex values. It needs eyes at 375, 768 and 1280 px on every signed-in screen, sign-in, the PIN lock, the error page, not found, credits, the evidence share page and the public frame of Prices.
+35. In dark, not judged by eye: the strength of the cream grain, the hairline on the dock, sand blocks with no hairline (1.10 : 1 on the ground, on Buy, Lots and Register), the photos graded for paper now standing on espresso, the review form on the cream priority panel of Today, and the browser's own picker, autofill and caret.
+36. First paint is not checked: that there is no flash, that React gives no warning about `<html>` or the head script, and that the class `dark` stays through moves between pages in a production build. Also not seen: a dark signed-in person opening `/`, where an espresso splash covers a page whose `<html>` is paper, and the overscroll colour of the landing page on a real phone.
+37. The service worker registers in production only and was not run. Not checked: that `/settings` opens offline from the stored pages (version v5), and a move to `/settings` inside the app with no network.
+38. The menu was not seen. Not checked: its size at 430, 768 and 1280 px (the division by `--fit` is arithmetic), a press on its padding, what a screen reader says when it opens, and the focus going back to the chip. The sheet takes the focus with no outline, so a keyboard user sees no ring until the first Tab.
+39. Settings was not seen at any size. Its fit on a phone 375 by 667 is arithmetic: about 298 px for the centre. The admin's name form with a two-line error is at the edge. If it is too tall the panel cuts it off, since the page does not scroll; the field and its button come first, so the facts would be cut and not the button. For the other roles the status line and the link "Sign in again" come first for the same reason. Not checked: the phone keyboard open over the name field or the PIN form, and three PIN fields side by side at 375 px with two-line errors.
+40. Not checked: the arrow keys and the screen reader on the radio chips, and the focus on the title after a section opens.
+41. No server call was run. `GET /v1/auth/me`, `PATCH /v1/admin/users/{own id}`, and a sync that fails with 401 or a 5xx answer were written from a reading of the backend code.
+42. A record the server sent back shows the server's reason as the server wrote it. Nobody has reviewed those words for a clerk.
+
+**The menu, Settings, light and dark: known faults**
+
+43. "Sign in again", in the menu and in Settings, led nowhere: the login page sent anyone with a usable session straight home. Put right in the review of 10 Dec 2026: the links go to `/login?again=1` and the login page lets that through (Settings, "A sign-in the server will not take"). Not run in a browser or against a server. Still open: a person who signs in again as someone else sends the first person's waiting records under the new sign-in (gap 47).
+44. "Sign out" on the PIN lock does not ask about records still on this phone. The menu and Settings do. The shared question (`components/sign-out.tsx`) is ready for it.
+45. `src/lib/api.ts` does nothing special on a 401. Only Settings and the sync reason say "The server did not accept this sign-in." A person the admin has switched off stays signed in on the phone until then.
+46. Profile editing is small. Only an admin can change a name, and only their own from here. No role can change a mobile number, a language, a role or a co-op. The server has no route for it. The request to the backend owner is `docs/BACKEND_REQUEST_PROFILE.md`. A name is never kept on the phone alone.
+47. Sign out leaves data on the phone. It removes the session and the unlock time only. What stays: every record, the outbox, the time this phone last reached the server, the last sync fault, the place the last pull stopped (`pullCursor`), the stored PIN, the look and the sound choice. So a second person on the same phone sees the first person's "last reached" time, pulls only what changed since the first person's last pull, and sends the first person's waiting records under their own sign-in. The sign-out question says the records are sent "when someone signs in here", which is true. Whether that is right is not decided. "Clear this phone" is left out of this version.
+48. The menu is a pop-up with more than one button and one link, and it scrolls inside itself when there are many notes or many records sent back. Both are against the pop-up rule (section 4) and "nothing scrolls".
+49. The role names are written twice: in `src/lib/i18n.ts` (`role.*`) and in Admin's own `ROLE_LABEL`. The string `sync.rejected` is no longer used.
+50. A demo sign-in holds no mobile number, so You says "Not known yet" for it there. A sign-in made before 10 Dec 2026 says the same until the server is read.
+
+**The menu, Settings, light and dark: not decided (for the owner)**
+
+51. In dark the menu and every pop-up are a cream sheet, as the CSS was written. A roast sheet is the other choice. Judge it on a real phone at night.
+52. Three smaller ones. The importer's evidence page follows the phone's choice and is light by default: section 1 once said it was dark. Settings has no board on the design canvas: only the built screen exists. The launch screen of the installed app stays paper on a dark phone, because the manifest cannot follow the choice.
+
+**Found in the review of 10 Dec 2026 and left in**
+
+53. The wide values of two tokens never apply. `globals.css` sets `--radius-panel: 12px` and `--leaf: 48px 10px 48px 10px` on `:root` from 960 px wide, but inside `@layer components`. `tokens.css` sets the same names on `:root` outside any layer, and a rule outside a layer wins. So on a wide window panels are 10 px and the leaf is 32 px and 8 px, against the token table and section 1 of this file, which say 12 px and the larger leaf. Read from the cascade rules, not seen. It was so before the Settings work. Left alone because moving the rule changes every panel on every wide screen with nobody looking. For the owner: move the rule into `tokens.css`, or keep what is on screen and correct this file.
+54. The PIN gate takes the page off the screen. When the 12 hours are up, or the session runs out, the next draw of the shell shows the gate in place of the page, and a half-filled form is lost (the leave guard does not cover it). The shell is drawn again when a record is saved or sent, when the network comes or goes, and on a move between pages. It is no longer drawn on the minute: the chip and the menu keep clocks of their own. A full fix keeps the page under the gate.

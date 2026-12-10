@@ -1,4 +1,4 @@
-# Mwanyi Ai — Execution Roadmap
+# Mwanyi Ai: Execution Roadmap
 
 **Version 1.3.** Amended December 8, 2026 after the Uganda research and documentation audit; references like (F9) point to [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md). Version 1.1 was amended after the loophole review; references like (P1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
 
@@ -6,7 +6,7 @@
 
 The week dates below are the original plan and have slipped. Week 1's field milestone (mapper on agents' phones at partner 1) was not reached: the scaffold is written and unit-tested, but it has never run against PostgreSQL or on a phone ([SUMMARY_REPORT.md](SUMMARY_REPORT.md)). The weeks are re-dated once the migration runs against PostGIS. The EUDR applies from December 30, 2026, so the first evidence pack will arrive after enforcement starts; the customers to target are smaller cooperatives, washing stations and mid-size exporters, and EU small operators from June 30, 2027.
 
-## Phase 1 — Uganda Beachhead
+## Phase 1: Uganda Beachhead
 
 **Goal:** a 30-day build and field pilot with 3 Ugandan partner organizations, 500+ plots mapped with consent, and one evidence pack for a real segregated lot accepted by an EU buyer's test upload.
 
@@ -38,7 +38,7 @@ These have lead times longer than the build. (T3, R1, P3)
 - [ ] Ask each partner for existing farmer lists (for CSV import) and for one EU buyer contact willing to test a pack
 - [ ] Open the data-exchange conversation with MAAIF
 
-### Week 1 (Dec 1–7): Foundation and mapper — P0
+### Week 1 (Dec 1 to 7): Foundation and mapper, P0
 
 - [ ] Schema v2 migration: all tables, row-level security
 - [ ] FastAPI auth: OTP with rate limits, device session. Logged OTP until the sender ID is live.
@@ -47,7 +47,7 @@ These have lead times longer than the build. (T3, R1, P3)
 - [ ] Server geometry validation, overlap flag
 - [ ] **End of week: mapper on agents' phones at partner 1**
 
-### Week 2 (Dec 8–14): Intake and receipts — P0
+### Week 2 (Dec 8 to 14): Intake and receipts, P0
 
 - [ ] `/intake`: form, weights, moisture, clerk grade, on-screen receipt code, offline
 - [ ] Receipt stream set on sync. SMS receipt templates in English and Luganda.
@@ -57,7 +57,7 @@ These have lead times longer than the build. (T3, R1, P3)
 - [ ] Org admin: users, centers, prices
 - [ ] **Mapping running at partners 1 and 2. Intake live at partner 1.**
 
-### Week 3 (Dec 15–21): Lots and evidence pack — P0, then P1
+### Week 3 (Dec 15 to 21): Lots and evidence pack, P0, then P1
 
 - [ ] `/lots`: create lot, allocate receipts and parent lots, segregation guard, weight reconciliation
 - [ ] Evidence pack: GeoJSON, chain of custody, screening report, legality, manifest
@@ -66,7 +66,7 @@ These have lead times longer than the build. (T3, R1, P3)
 - [ ] **Day 18 gate.** If P0 is in the field: build P1 (Plant & Cherry Doctor, price board, centers, Sell Ready in the PWA). If not: P1 moves to January.
 - [ ] **All three partners live. First pack sent to an EU buyer for a test upload.**
 
-### Week 4 (Dec 22–28): Stabilize
+### Week 4 (Dec 22 to 28): Stabilize
 
 - [ ] No new features. Fix what the field reports.
 - [ ] Restore-from-backup test
@@ -74,7 +74,7 @@ These have lead times longer than the build. (T3, R1, P3)
 - [ ] Pricing interview with each partner
 - [ ] Skeleton support rota over the holiday
 
-### Hypercare (Dec 29 – Jan 16)
+### Hypercare (Dec 29 to Jan 16)
 
 - [ ] Reach 500 mapped plots
 - [ ] Pilot review against the metrics below
@@ -82,7 +82,7 @@ These have lead times longer than the build. (T3, R1, P3)
 
 ---
 
-## Months 2–6 (Post-Pilot Scale)
+## Months 2 to 6 (Post-Pilot Scale)
 
 ### Commercial traction
 - [ ] Convert pilot partners to paid plans on seasonal billing (P4)
@@ -128,7 +128,7 @@ These have lead times longer than the build. (T3, R1, P3)
 | Receipts lost | 0 |
 | SMS receipts delivered, of those with a phone number | ≥95% |
 
-### Months 2–6
+### Months 2 to 6
 
 | Metric | Target |
 |--------|--------|
@@ -260,3 +260,81 @@ Steps 1 to 6 have not been looked at in the browser. In particular check: the gr
 stamp position on the saved receipt (centre panel is now `relative`), the grain not lowering text contrast, and
 CountChips wrapping on a phone (by reading they do not wrap: the row slides sideways). Steps 8 to 10 were each
 checked by their builder only. The full list of what is open is `frontend/DESIGN.md`, section 12.
+
+## In progress: menu, Settings, light and dark (frontend, 10 Dec 2026)
+
+Handover note. The owner asked for the menu behind the top chip to be put right, a Settings screen, and a light
+and dark choice, and said "Yes, build it". Built on `mark52/photos` by four builders in one worktree. Not
+committed. Nothing in `backend/` was touched. No browser, no build and no server was used: another process held
+port 3000. Checks at the end, from `frontend/`: `npx tsc --noEmit` passes, `npx eslint src` passes,
+`npx vitest run` passes with 87 tests (after the review fixes of the same day).
+
+Owner decisions this work follows: the default look is Light. Three choices: "Light", "Dark", "Same as this
+phone". The look and the sound are kept per phone. The public landing page stays light always. The menu has one
+"Settings" row and no quick switch. The sound switch moved from the menu to Settings. Settings is built like
+Admin. Left out of this version: clear this phone, the language of the app, lock now, the app version, changing
+a mobile number.
+
+### Done
+1. **The menu says only what is true.** One rule for the chip word and every line in the menu:
+   `src/lib/sync-state.ts` (tested). "All sent" is said only after a sync has finished on this phone. A phone
+   where none has says "Nothing waiting" (it was "Server not reached" until the review). A demo sign-in says "Demo. Nothing is sent." and `run()` in
+   `src/lib/sync.ts` no longer calls the server for it. A failed sync keeps its reason in Dexie meta
+   (`lastSyncError`) and the menu shows it.
+2. **Records sent back can be sent again.** The menu lists up to three with the server's reason and offers
+   "Send again" (`retryRejected()` in `src/lib/sync.ts`). The answer to the press is a line under the button.
+3. **The menu in order:** on this phone, notes from the server, the person (role in plain words), "Settings"
+   and the extra pages, "Sign out", "Close the menu". The sound switch is gone from it. First focus is the
+   sheet itself. A press on the padding no longer closes it (`.pop-in`).
+4. **Pop-up size under zoom.** `.pop` divides its width and height limits by `--fit` (`globals.css`).
+5. **Light and dark.** `src/lib/theme.ts` (rule, store and the head script, tested), `src/components/theme.tsx`
+   (`ThemeKeeper`, `useTheme`), `src/app/layout.tsx` (script in the head, `suppressHydrationWarning`). Class
+   `dark` on `<html>`. `tokens.css`: light on `:root, .light`, `color-scheme` on both. No token value changed.
+6. **Dark fixes found by reading.** The dock on a dark page is roast with a hairline. The hover of a priority
+   panel that is a link reads on cream. Fields, field errors and a destructive button read on the priority
+   panel and the pop-up in both looks. The grain in dark is a cream tile.
+7. **The landing page stays light.** Root is `lp-page light` with its own ground (`landing.css`).
+8. **Settings at `/settings`,** every role (`src/app/(app)/settings/`, rules in `src/lib/settings.ts`, tested).
+   Four sections: Look, You, This phone, Sign out. You reads `GET /v1/auth/me` and keeps it with
+   `patchSession` (`src/lib/session.ts`), which does not reset the lock clock. An admin can save their own
+   name with `PATCH /v1/admin/users/{own id}`. This phone holds the sound switch and "Change the PIN".
+9. **Shared parts.** `components/side.tsx` (moved out of Admin, unchanged), `components/sign-out.tsx` (the
+   sign-out question, used by the menu and by Settings), `Chips` got a `radio` prop.
+10. **Service worker.** `public/sw.js`: `/settings` added to the stored pages, version v5. `robots.ts` keeps
+    `/settings` out.
+11. **Documents.** `frontend/DESIGN.md`: the menu, "Settings", "Light and dark", the pop-up, the dock in dark,
+    the importer page line, the 960 px layout row, and Known gaps 34 to 52. New file
+    `docs/BACKEND_REQUEST_PROFILE.md`. Step 4 of the feel pass above says the sound toggle is a menu row: it is
+    now in Settings.
+
+### Still to do
+12. **Look at it.** Nobody has seen any of this. Walk every screen in dark at 375, 768 and 1280 before the
+    choice is shown to users. Open the menu at 430, 768 and 1280. Open Settings on a phone 375 by 667, with the
+    keyboard up, as an admin and as a buying agent.
+13. **Run it against a server:** `GET /v1/auth/me`, the admin name save, a sync that fails with 401.
+14. **Make a production build** and check the first paint in dark, and `/settings` offline.
+15. **Send `docs/BACKEND_REQUEST_PROFILE.md`** to the backend owner. Until `PATCH /v1/auth/me` exists, only an
+    admin can change a name, and nobody can change a mobile number.
+16. **Commit** when the owner asks.
+
+### Not verified
+- No dark screen was seen by a person. All contrast figures are arithmetic on hex values.
+- No flash on first paint, no hydration warning, and the class staying through page moves: not checked.
+- The pop-up size under zoom: arithmetic only.
+- Settings on a small phone: arithmetic only, about 298 px for the centre at 375 by 667. A tall form would be
+  cut off, not scrolled.
+- Arrow keys and screen reader output on the radio chips, first focus in the menu, focus on the section title.
+- Every server call. Field names come from reading the backend.
+- The service worker. It registers in production only.
+
+### Known faults left in
+- "Sign in again" (menu and Settings) led nowhere. Put right in the review: the links go to
+  `/login?again=1` and the login page lets that through. Not run.
+- "Sign out" on the PIN lock does not ask about records still on this phone.
+- The PIN gate takes the page off the screen when it closes, so a half-filled form is lost
+  (`frontend/DESIGN.md`, gap 54). The wide panel radius and leaf never apply (gap 53).
+- Sign out leaves the records, the outbox, `lastSyncAt`, `lastSyncError`, `pullCursor`, the stored PIN, the
+  look and the sound on the phone. A second person sees the first person's "last reached" time, pulls from the
+  first person's cursor, and sends the first person's waiting records under their own sign-in.
+- `src/lib/api.ts` has no general handling of a 401.
+- The full list is `frontend/DESIGN.md`, section 12, gaps 34 to 52.

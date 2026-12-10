@@ -11,17 +11,18 @@ import { db, requestPersistence } from "@/lib/db";
 import { dialSelected, dialSlots, dialTurn, dialWraps } from "@/lib/dial";
 import { t, type StringKey } from "@/lib/i18n";
 import { checkPin, clearSession, getStoredSession, hasPin, hubFor, isExpired, isLocked, shellNavFor, type NavItem } from "@/lib/session";
-import { isRejected, startAutoSync, syncNow } from "@/lib/sync";
+import { isRejected, retryRejected, sentBack, startAutoSync, syncNow } from "@/lib/sync";
+import { sendResult, syncState, type SyncFacts, type SyncState } from "@/lib/sync-state";
 import type { Session } from "@/lib/types";
 import { Spinner } from "./feedback";
 import { Label, StateGlyph, type State } from "./hub";
-import { askToLeave, guardLinks, LeaveDialog } from "./leave-guard";
-import { note, PassingNote, useServerNotes } from "./notes";
+import { guardLinks, LeaveDialog } from "./leave-guard";
+import { PassingNote, useServerNotes } from "./notes";
 import { Photo } from "./photo";
-import { lastSyncAt } from "./states";
+import { signOut, SignOutQuestion } from "./sign-out";
+import { lastSyncAt, lastSyncError } from "./states";
 import { handover, SplashVeil } from "./splash";
 import { Button, Input } from "./ui";
-import { setSounds, soundsOn } from "@/lib/stamp";
 
 function subscribeSession(cb: () => void) {
   window.addEventListener("mwanyi:session", cb);
@@ -42,7 +43,8 @@ export function useSession(): Session | null | undefined {
   return useSyncExternalStore(subscribeSession, readSession, () => undefined as unknown as Session | null);
 }
 
-function useOnline(): boolean {
+/** Whether this phone has a network now. Also read by Settings. */
+export function useOnline(): boolean {
   return useSyncExternalStore(
     (cb) => {
       window.addEventListener("online", cb);
@@ -55,10 +57,10 @@ function useOnline(): boolean {
 }
 
 /** How many records are still on this phone only. */
-function useOutbox(): { waiting: number; rejected: number } {
+export function useOutbox(): { waiting: number; rejected: number; back: ReturnType<typeof sentBack>; loading: boolean } {
   const ops = useLiveQuery(() => db().outbox.toArray(), []);
-  const rejected = ops?.filter(isRejected).length ?? 0;
-  return { waiting: (ops?.length ?? 0) - rejected, rejected };
+  const back = ops ? sentBack(ops) : [];
+  return { waiting: (ops?.length ?? 0) - back.length, rejected: back.length, back, loading: ops === undefined };
 }
 
 const SYNC_TEXT: Record<State, string> = {
@@ -68,30 +70,30 @@ const SYNC_TEXT: Record<State, string> = {
   neutral: "text-muted-foreground",
 };
 
-type SyncState = {
-  state: State;
-  /** The short word on the top chip. */
-  short: string;
-  /** The whole sentence, in the sheet. */
-  long: string;
-  online: boolean;
-  signedOut: boolean;
-  waiting: number;
-};
+/** Everything the sync words need but the time. The chip and the menu each add their own clock. */
+type SyncNow = Omit<SyncFacts, "now">;
 
-/** What is still on this phone, in words and a shape, never colour alone. */
-function useSyncState(): SyncState {
+/**
+ * What is still on this phone, in words and a shape, never colour alone.
+ * The rule is syncState in lib/sync-state.ts. This only reads the facts for it, in one place, so the chip
+ * and the menu always say the same thing.
+ * It holds no clock. A clock here would draw the whole shell again every minute, and a draw of the shell
+ * is what closes the PIN gate over a half-filled form.
+ */
+function useSyncFacts(): SyncNow {
   const online = useOnline();
-  const { waiting, rejected } = useOutbox();
+  const { waiting, rejected, loading } = useOutbox();
   const session = useSession();
-  const signedOut = !!session && isExpired(session);
-  const base = { online, signedOut, waiting };
-  // The records stay on the phone. They go as soon as the agent signs in again.
-  if (online && signedOut) return { ...base, state: "waiting", short: "Sign in to send", long: `${waiting ? `${waiting} ${t("sync.waiting")}. ` : ""}Sign in again to send.` };
-  if (!online) return { ...base, state: "waiting", short: waiting ? `${waiting} waiting` : "No network", long: waiting ? `${waiting} ${t("sync.waiting")}. No network: they send when it is back.` : "No network. Everything is saved on this phone." };
-  if (rejected) return { ...base, state: "refused", short: `${rejected} sent back`, long: `${rejected} ${t("sync.rejected")}. The server sent ${rejected === 1 ? "it" : "them"} back.` };
-  if (waiting) return { ...base, state: "waiting", short: `${waiting} waiting`, long: `${waiting} ${t("sync.waiting")}.` };
-  return { ...base, state: "proven", short: t("sync.allSent"), long: "Everything on this phone has reached the server." };
+  // Undefined while the phone is still being read. Then a time or a reason, or null for none.
+  const last = useLiveQuery(() => lastSyncAt(), []);
+  const failed = useLiveQuery(() => lastSyncError(), []);
+  return {
+    online, waiting, rejected,
+    demo: session?.token === "demo",
+    signedOut: !!session && isExpired(session),
+    loading: loading || last === undefined || failed === undefined,
+    lastSyncAt: last ?? null, lastError: failed ?? null,
+  };
 }
 
 function initials(name: string) {
@@ -119,14 +121,18 @@ function useMinute() {
   return now;
 }
 
-function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: SyncState; notes: number; onOpen: () => void }) {
+function TopChip({ session, facts, notes, onOpen }: { session: Session; facts: SyncNow; notes: number; onOpen: () => void }) {
+  // The chip's own clock: only the chip is drawn again on the minute, not the page under it.
   const now = useMinute();
+  const sync = syncState({ ...facts, now: now.getTime() });
   const time = CLOCK.format(now);
+  // The word a sighted person reads on the chip is said too, unless the sentence already starts with it.
+  const state = sync.long.startsWith(sync.short) ? sync.long : `${sync.short}. ${sync.long}`;
   return (
     <button
       className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 lg:max-w-[30rem] gap-2 pl-1 text-[12px] sm:gap-2.5 sm:pl-1.5 sm:text-[13px] font-medium hover:bg-foreground/5"
       aria-haspopup="dialog"
-      aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${sync.long}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
+      aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${state}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
       onClick={onOpen}
     >
       <span aria-hidden="true" className="relative grid size-7 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[10px] sm:size-8 sm:text-[11px] text-background">
@@ -159,17 +165,43 @@ const NAV_ICON: Record<NavItem["key"], LucideIcon> = {
 
 const CLOCK = new Intl.DateTimeFormat("en-UG", { hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** The sync part of the sheet: what is still here, when the phone last reached the server, and Send now. */
+/** How many reasons the menu lists before it gives a count for the rest: the menu must not grow into a page. */
+const BACK_SHOWN = 3;
+
+/**
+ * The sync part of the sheet: what is still here, when the phone last reached the server, and Send now.
+ * Every line comes from the one sync state (lib/sync-state.ts), so no line can deny the one above it.
+ */
 function SyncPart({ sync }: { sync: SyncState }) {
   const [busy, setBusy] = useState(false);
-  const last = useLiveQuery(() => lastSyncAt(), []);
+  // The answer to the last press, kept under the button. The menu covers the passing note, so it is said here.
+  const [said, setSaid] = useState<ReturnType<typeof sendResult> | null>(null);
+  const { back } = useOutbox();
+  const button = useRef<HTMLButtonElement>(null);
+  const answer = useRef<HTMLParagraphElement>(null);
   const send = async () => {
-    setBusy(true);
-    await syncNow();
-    setBusy(false);
-    const left = (await db().outbox.toArray()).filter((o) => !isRejected(o)).length;
-    note(left ? `${left} still ${t("sync.waiting")}. They will try again on their own.` : "Sent. " + t("sync.allSent") + ".", left ? "waiting" : "proven");
+    setBusy(true); setSaid(null);
+    try {
+      // Records the server sent back are never tried again on their own. This press is the person asking.
+      if (sync.rejected) await retryRejected();
+      await syncNow();
+      const [ops, error] = await Promise.all([db().outbox.toArray(), lastSyncError()]);
+      const rejected = ops.filter(isRejected).length;
+      setSaid(sendResult({ error, waiting: ops.length - rejected, rejected }));
+    } catch {
+      // The phone's own store failed. The press is still answered, and the button can be pressed again.
+      setSaid({ state: "waiting", text: "Not sent. Something went wrong on this phone. Try again." });
+    } finally {
+      setBusy(false);
+    }
   };
+  // The button leaves once nothing is left to send. If it held the focus, the answer takes it, so the
+  // focus is not dropped and a screen reader is on the line that says what happened.
+  useEffect(() => {
+    if (!said || button.current) return;
+    const at = document.activeElement;
+    if (!at || at === document.body) answer.current?.focus();
+  }, [said]);
   return (
     <section aria-label="Sync" className="flex flex-col gap-2">
       <Label>On this phone</Label>
@@ -177,20 +209,37 @@ function SyncPart({ sync }: { sync: SyncState }) {
         <span className="mt-2"><StateGlyph state={sync.state} /></span>
         <span className="num">{sync.long}</span>
       </p>
-      <p className="num text-[14px] text-muted-foreground">
-        {last ? `Last reached the server at ${CLOCK.format(last)}.` : "Not reached the server yet."}
-      </p>
-      {sync.online && sync.signedOut && (
-        <Link href="/login" className="min-h-12 self-start font-semibold leading-[48px] underline underline-offset-4 hover:no-underline">Sign in again</Link>
+      {sync.last && <p className="num text-[14px] text-muted-foreground">{sync.last}</p>}
+      {sync.problem && !said && <p className="num text-[14px] text-muted-foreground">{sync.problem}</p>}
+      {sync.advice && (
+        <>
+          <p className="text-[14px]">{sync.advice}</p>
+          <ul className="flex flex-col gap-1 text-[14px]">
+            {back.slice(0, BACK_SHOWN).map((b) => (
+              <li key={b.id} className="border-l-2 border-refused pl-3 leading-snug">
+                <span className="font-semibold">{b.what.charAt(0).toUpperCase() + b.what.slice(1)}</span>. {b.why}
+              </li>
+            ))}
+            {back.length > BACK_SHOWN && <li className="num pl-3.5 text-muted-foreground">And {back.length - BACK_SHOWN} more.</li>}
+          </ul>
+        </>
       )}
-      {sync.online && !sync.signedOut && sync.waiting > 0 && (
+      {sync.online && sync.signedOut && !sync.demo && (
+        // again=1: the sign-in page lets a person in who is still signed in on this phone (app/login/page.tsx).
+        <Link href="/login?again=1" className="min-h-12 self-start font-semibold leading-[48px] underline underline-offset-4 hover:no-underline">Sign in again</Link>
+      )}
+      {/* It stays while a press is being answered, also when the outbox empties in the middle of the send. */}
+      {(sync.canSend || busy) && (
         <button
+          ref={button}
           className="inline-flex min-h-12 items-center gap-2 self-start rounded-md bg-primary-foreground px-5 font-semibold text-primary"
           aria-disabled={busy} onClick={() => { if (!busy) void send(); }}
         >
-          {busy && <Spinner size={16} />}{busy ? "Sending" : t("sync.now")}
+          {busy && <Spinner size={16} />}{busy ? "Sending" : t(sync.rejected ? "sync.again" : "sync.now")}
         </button>
       )}
+      {/* Always on the page, so a screen reader hears the answer to the press. */}
+      <p ref={answer} tabIndex={-1} role="status" className={clsx("num text-[14px]", said ? SYNC_TEXT[said.state] : "sr-only")}>{said?.text ?? ""}</p>
     </section>
   );
 }
@@ -277,85 +326,76 @@ function PinGate({ session, onUnlock }: { session: Session; onUnlock: () => void
  * Signing out with records still on the phone asks first, and the safe choice is the button.
  */
 function Menu({
-  open, onClose, session, more, sync, notes,
-}: { open: boolean; onClose: () => void; session: Session; more: NavItem[]; sync: SyncState; notes: ReturnType<typeof useServerNotes> }) {
+  open, onClose, session, more, facts, notes,
+}: { open: boolean; onClose: () => void; session: Session; more: NavItem[]; facts: SyncNow; notes: ReturnType<typeof useServerNotes> }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // The menu's own clock, for the sync words, which name the day when it is not today.
+  const now = useMinute();
+  const sync = syncState({ ...facts, now: now.getTime() });
   const { waiting, rejected } = useOutbox();
   const [asking, setAsking] = useState(false);
   const held = waiting + rejected;
-  // The menu is drawn only after the session is read on the phone, so localStorage is there.
-  const [sounds, setSoundsState] = useState(soundsOn);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // The browser would focus the first control, and which one that is changes with the state: Send now,
+      // a Dismiss, or a link. The menu's own body takes the focus instead, so it always opens at its top.
+      body.current?.focus({ preventScroll: true });
+    }
     if (!open && d.open) d.close();
   }, [open]);
 
   const close = () => { setAsking(false); onClose(); };
-  // Signing out swaps the screen too, so a half-filled form asks first (components/leave-guard.tsx).
-  const signOut = () => { if (!askToLeave(clearSession)) clearSession(); };
   const linkCls = "flex min-h-12 items-center border-b border-current/25 font-medium no-underline hover:underline hover:underline-offset-4";
 
   return (
     <dialog
       ref={ref} className="pop" aria-label={asking ? "Sign out" : "Menu"}
       onClose={close}
+      // Only a press on the dimmed ground closes. The padding belongs to .pop-in, so a near miss beside a
+      // link lands on that and not on the dialog itself.
       onClick={(e) => { if (e.target === ref.current) close(); }}
     >
+      <div ref={body} tabIndex={-1} className="pop-in outline-none">
       {asking ? (
-        <div className="flex flex-col items-center gap-5 text-center">
-          <Label>Before you sign out</Label>
-          <h2 className="text-[32px] leading-[1.05] sm:text-[40px]">
-            <span className="num">{held}</span> {held === 1 ? "record is" : "records are"} still on this phone.
-          </h2>
-          <p>They stay here and send when you sign in again. Nobody else can send them.</p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              autoFocus
-              className="inline-flex min-h-12 items-center rounded-md bg-primary-foreground px-6 font-semibold text-primary"
-              onClick={close}
-            >
-              Stay signed in
-            </button>
-            <button className="min-h-12 px-2 underline underline-offset-4 hover:no-underline" onClick={signOut}>
-              Sign out anyway
-            </button>
-          </div>
-        </div>
+        // The same question Settings asks (components/sign-out.tsx).
+        <SignOutQuestion held={held} onStay={close} />
       ) : (
         <div className="flex flex-col gap-6">
-          <SyncPart sync={sync} />
+          {/* A new one each time the menu opens, so the answer to an old press is not shown as news. */}
+          <SyncPart key={open ? "open" : "shut"} sync={sync} />
           <NotesPart {...notes} />
           <div className="flex flex-col gap-1 border-t border-current/25 pt-5">
             <Label>{session.orgName}</Label>
             <h2 className="text-[32px] leading-[1.05]">{session.fullName}</h2>
+            <p className="text-[14px] text-muted-foreground">{t(`role.${session.role}` as StringKey)}</p>
           </div>
-          <nav aria-label="More" className="flex flex-col border-t border-current/25">
-            {more.map((n) => (
-              <Link key={n.href} href={n.href} className={linkCls} onClick={close}>
-                {t(`nav.${n.key}` as StringKey)}
-              </Link>
-            ))}
-            {/* A saved receipt can end with one short thud. Off unless the clerk turns it on here. */}
-            <button
-              type="button" role="switch" aria-checked={sounds}
-              className={clsx(linkCls, "justify-between text-left")}
-              onClick={() => { setSounds(!sounds); setSoundsState(!sounds); }}
-            >
-              Sound when a receipt is saved <span className="font-mono text-sm uppercase tracking-[0.06em]">{sounds ? "On" : "Off"}</span>
-            </button>
+          <div className="flex flex-col border-t border-current/25">
+            {/* Links only in the landmark. Settings first: the sound switch and the look of the app live there.
+                Both are next/link, so the shell's guardLinks asks before a half-filled form is left. */}
+            <nav aria-label="More pages" className="flex flex-col">
+              <Link href="/settings" className={linkCls} onClick={close}>{t("menu.settings")}</Link>
+              {more.map((n) => (
+                <Link key={n.href} href={n.href} className={linkCls} onClick={close}>
+                  {t(`nav.${n.key}` as StringKey)}
+                </Link>
+              ))}
+            </nav>
             <button
               className={clsx(linkCls, "text-left")}
               onClick={() => { if (held > 0) setAsking(true); else signOut(); }}
             >
               Sign out
             </button>
-          </nav>
+          </div>
           <button className="min-h-11 self-start underline underline-offset-4 hover:no-underline" onClick={close}>Close the menu</button>
         </div>
       )}
+      </div>
     </dialog>
   );
 }
@@ -516,7 +556,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState(false);
   const [menu, setMenu] = useState(false);
   useFitScale();
-  const sync = useSyncState();
+  // The facts only. The chip and the menu each keep a clock of their own, so the shell is not drawn again
+  // every minute: the PIN gate below is decided on each draw, and it takes the page off the screen.
+  const facts = useSyncFacts();
   const notes = useServerNotes();
   // The splash shows on a cold open, and when the start page has just handed over to this one.
   // It does not show again after that: not on moving between screens, and not on signing out.
@@ -570,7 +612,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* No bar across the top: one chip floats in the top-right corner, like the dock below.
           It carries the person and what is still on this phone, and opens the sheet. */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-3 px-3 pt-2.5 sm:px-5 sm:pt-3">
-        <TopChip session={session} sync={sync} notes={notes.notes.length} onOpen={() => setMenu(true)} />
+        <TopChip session={session} facts={facts} notes={notes.notes.length} onOpen={() => setMenu(true)} />
       </header>
       <PassingNote />
 
@@ -581,7 +623,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         links, home, two links, and the page you are on sits in the middle (see Dock above). A page that is
         not in the dock leaves home in the middle. It floats over the page instead of taking a whole row: the
         page runs to the bottom of the window and keeps --dock-space clear at its end, so nothing is ever
-        hidden behind the dock. It is an espresso pill in both modes. On a phone it keeps 8 px from the sides
+        hidden behind the dock. It is an espresso pill on a light page, and roast with a hairline on a dark page. On a phone it keeps 8 px from the sides
         of the window, not 12: home with two long words beside it needs that room for every place to stay a
         finger wide.
       */}
@@ -589,7 +631,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Dock items={ring} selected={dial.index} current={dial.current} />
       </div>
 
-      <Menu open={menu} onClose={() => setMenu(false)} session={session} more={more} sync={sync} notes={notes} />
+      <Menu open={menu} onClose={() => setMenu(false)} session={session} more={more} facts={facts} notes={notes} />
       {/* After the menu, so the question lies over it when both are open. */}
       <LeaveDialog />
     </div>

@@ -8,7 +8,7 @@
  * Bump VERSION on every deploy that changes the shell. Photographs are kept apart, in a
  * cache with no version in its name, so a deploy does not make a phone fetch them again.
  */
-const VERSION = "v4";
+const VERSION = "v5";
 // A network that accepts the request and then says nothing would hold the splash for ever.
 // After this long, a page we already have is shown instead.
 const NAV_TIMEOUT_MS = 4000;
@@ -19,7 +19,7 @@ function pageFromCache(req) {
 const SHELL = `mwanyi-shell-${VERSION}`;
 const STATIC = `mwanyi-static-${VERSION}`;
 const PHOTOS = "mwanyi-photos";
-const ROUTES = ["/", "/login", "/field", "/intake", "/farmers", "/farmers/new", "/planting", "/market-board", "/dashboard", "/lots", "/admin"];
+const ROUTES = ["/", "/login", "/field", "/intake", "/farmers", "/farmers/new", "/planting", "/market-board", "/dashboard", "/lots", "/admin", "/settings"];
 
 // The list of shipped photographs, written by scripts/photos/export.mjs. The browser compares this file
 // too when it looks for a new worker, so a new set of photos installs without a change to VERSION.

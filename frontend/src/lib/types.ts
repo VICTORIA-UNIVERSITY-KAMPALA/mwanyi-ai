@@ -119,6 +119,8 @@ export interface Session {
   orgName: string;
   orgPrefix: string;
   fullName: string;
+  /** The number the person signs in with. Missing on a session stored before Settings existed, until the server is read. */
+  phone?: string;
   role: Role;
   lang: Lang;
   expiresAt: string;

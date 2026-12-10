@@ -4,6 +4,8 @@ import clsx from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { db } from "@/lib/db";
+import { SYNC_ERROR } from "@/lib/sync";
+import type { SyncError } from "@/lib/sync-state";
 import { Button } from "./ui";
 
 /*
@@ -27,6 +29,15 @@ export function isOffline(e: unknown): boolean {
 export async function lastSyncAt(): Promise<number | null> {
   const row = await db().meta.get("lastSyncAt");
   return typeof row?.value === "number" ? row.value : null;
+}
+
+/**
+ * The last sync that did not finish, or null when the last one did. The time and a plain reason.
+ * Written in the catch of a sync run in lib/sync.ts, and taken away by the next run that finishes.
+ */
+export async function lastSyncError(): Promise<SyncError | null> {
+  const v = (await db().meta.get(SYNC_ERROR))?.value as Partial<SyncError> | undefined;
+  return v && typeof v.at === "number" && typeof v.reason === "string" ? { at: v.at, reason: v.reason } : null;
 }
 
 const CLOCK = new Intl.DateTimeFormat("en-UG", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });

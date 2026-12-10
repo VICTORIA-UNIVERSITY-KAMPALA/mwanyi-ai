@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Big_Shoulders_Stencil, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import { PressMark } from "@/components/press";
+import { ThemeKeeper } from "@/components/theme";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Display: one line per screen, large, in capitals. Stencil letters, like the marks painted on a coffee sack.
@@ -49,8 +51,27 @@ export const viewport: Viewport = {
 // by `next dev`, so a clean checkout (CI) that only type checks does not have it.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${stencil.variable} ${schibsted.variable} ${martian.variable} h-full antialiased`}>
+    // The script in the head adds the class "dark" here when this phone is set to dark, so the server and the
+    // browser can differ on this one element. suppressHydrationWarning tells React to keep what the browser has.
+    <html
+      lang="en" suppressHydrationWarning
+      className={`${stencil.variable} ${schibsted.variable} ${martian.variable} h-full antialiased`}
+    >
+      <head>
+        {/*
+          Light or dark is kept on the phone, so the server cannot know it. This runs while the browser reads
+          the page, before anything is painted, so a dark phone never shows a paper screen first. The page
+          stays static: no cookie is read. The type is the pattern from components/landing/home-gate.tsx and
+          the Next guide "Preventing flash before hydration". The rule itself is in lib/theme.ts.
+        */}
+        <script
+          type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
+        <ThemeKeeper />
         {children}
         <PressMark />
       </body>

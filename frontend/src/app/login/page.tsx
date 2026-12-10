@@ -35,9 +35,16 @@ export default function LoginPage() {
   const router = useRouter();
   // Someone already signed in on this phone, who opens the sign-in page from a link or the back button,
   // goes straight to their home screen. Sign-in is only for someone who is not signed in.
+  // The one way past: the link "Sign in again" (the menu and Settings), which adds again=1 to the address.
+  // It is shown when the server will not take the sign-in on this phone any more. The old session stays
+  // until the new one is finished, and setSession then takes its place. The records on the phone stay.
+  const again = useRef(false);
   useEffect(() => {
     const stored = usableSession();
-    if (stored) router.replace(homeFor(stored.role));
+    if (!stored) return;
+    // Read from the address here, not with useSearchParams, which would need a Suspense boundary round the page.
+    if (new URLSearchParams(window.location.search).get("again") === "1") { again.current = true; return; }
+    router.replace(homeFor(stored.role));
   }, [router]);
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
@@ -86,7 +93,8 @@ export default function LoginPage() {
     try {
       await api("/v1/auth/otp/request", { method: "POST", auth: false, json: { phone_e164: e164 } });
     } catch (e) {
-      if (!offline(e)) throw e;
+      // Someone signing in again keeps their own sign-in when no server answers: a demo one must not take its place.
+      if (!offline(e) || again.current) throw e;
       // No server answered, so no code was sent. The demo sign-in takes over, and no check is drawn.
       reached = false;
       setDemo(true);
@@ -112,6 +120,8 @@ export default function LoginPage() {
     setPending({
       token: r.access_token, expiresAt: new Date(Date.now() + r.expires_in_days * 86_400_000).toISOString(),
       userId: me.id, orgId: me.org_id, orgName: me.org_name, orgPrefix: me.receipt_prefix, fullName: me.full_name,
+      // The number just proven by the code. Settings shows it.
+      phone,
       role: me.role, lang: me.preferred_lang === "lg" ? "lg" : "en",
     });
     setStep("pin");

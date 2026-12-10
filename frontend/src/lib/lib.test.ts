@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { comboKey, findFarmers, type ComboState } from "./combobox";
 import { dialSelected, dialSlots, dialTurn, dialWraps } from "./dial";
 import { fill, t } from "./i18n";
@@ -9,9 +9,12 @@ import {
 } from "./geo";
 import { normalizeUgPhone } from "./phone";
 import { intakeFieldErrors, likelyStream, receiptCode, totalUgx, validateIntake } from "./receipt";
-import { homeFor, navFor, shellNavFor } from "./session";
-import { orderForSend, plotFromWire, toCamel, toSnake, toWire } from "./sync";
-import type { OutboxOp } from "./types";
+import { homeFor, navFor, patchSession, shellNavFor } from "./session";
+import { THEME_LABEL, canEditOwnName, nameProblem, pinChangeProblems, pinOk, profileFromMe, roleWords } from "./settings";
+import { orderForSend, plotFromWire, sentBack, toCamel, toSnake, toWire } from "./sync";
+import { sendResult, syncErrorReason, syncState, syncWhen, type SyncFacts } from "./sync-state";
+import { parseTheme, resolveTheme, THEME_KEY, THEME_SCRIPT, type ThemeChoice } from "./theme";
+import type { OutboxOp, Session } from "./types";
 import { uuidTimestamp, uuidv7 } from "./uuid";
 
 // A 100 m x 100 m square near Mbale (1 ha). 1 degree of latitude is about 111,195 m.
@@ -461,6 +464,271 @@ describe("leaving a half-filled form", () => {
   it("leaves another site to the browser's own question", () => {
     expect(leavesPage({ href: "https://example.com/" }, plain, here)).toBe(false);
     expect(leavesPage({ href: "tel:+256772123456" }, plain, here)).toBe(false);
+  });
+});
+
+describe("the sync state of the chip and the menu", () => {
+  // Local times, so the test reads the same in any time zone.
+  const now = new Date(2026, 11, 10, 15, 30).getTime();
+  const today = new Date(2026, 11, 10, 9, 5).getTime();
+  const yesterday = new Date(2026, 11, 9, 18, 40).getTime();
+  const facts = (over: Partial<SyncFacts> = {}): SyncFacts => ({
+    online: true, demo: false, signedOut: false, waiting: 0, rejected: 0, loading: false, lastSyncAt: today, lastError: null, now, ...over,
+  });
+
+  it("says all sent only when the outbox is empty and a sync has finished", () => {
+    const s = syncState(facts());
+    expect(s.state).toBe("proven");
+    expect(s.short).toBe("All sent");
+    expect(s.long).toBe("Everything on this phone has reached the server.");
+    expect(s.last).toBe("Last reached the server at 09:05.");
+    expect(s.canSend).toBe(false);
+  });
+  it("does not claim anything was sent on a phone that never reached the server", () => {
+    const s = syncState(facts({ lastSyncAt: null }));
+    expect(s.state).toBe("neutral");
+    expect(s.short).toBe("Nothing waiting");
+    expect(s.long).toBe("Nothing is waiting on this phone. It has not brought down the records from the server yet.");
+    expect(s.last).toBeNull();
+  });
+  it("does not say the server was never reached when no sync has finished: a send can go through before the first read does", () => {
+    const s = syncState(facts({ lastSyncAt: null, lastError: { at: today, reason: syncErrorReason(0) } }));
+    expect(`${s.short} ${s.long}`).not.toMatch(/not reached|has not reached/i);
+  });
+  it("never puts a not reached line under a proven line", () => {
+    for (const lastSyncAt of [today, yesterday, null]) {
+      const s = syncState(facts({ lastSyncAt }));
+      if (s.state === "proven") expect(`${s.last} ${s.problem}`).not.toMatch(/not reached|not yet/i);
+      else expect(s.last).toBeNull();
+    }
+  });
+  it("names the day when the last sync was not today", () => {
+    expect(syncWhen(today, now)).toBe("at 09:05");
+    expect(syncWhen(yesterday, now)).toContain("9 Dec");
+    expect(syncWhen(yesterday, now)).toContain("at 18:40");
+    expect(syncState(facts({ lastSyncAt: yesterday })).last).toMatch(/^Last reached the server on .* at 18:40\.$/);
+  });
+  it("claims nothing while the phone is still being read", () => {
+    const s = syncState(facts({ loading: true, lastSyncAt: null }));
+    expect(s.state).toBe("neutral");
+    expect(s.long).not.toMatch(/reached/);
+    expect(s.last).toBeNull();
+  });
+  it("says demo in the chip and in the menu, and offers nothing to send", () => {
+    const s = syncState(facts({ demo: true, lastSyncAt: null, waiting: 2, rejected: 1, lastError: { at: today, reason: "x" } }));
+    expect(s.short).toBe("Demo. Nothing is sent.");
+    expect(s.long).toBe("Demo. Nothing is sent. 3 records stay on this phone.");
+    expect(s.state).toBe("neutral");
+    expect(s.canSend).toBe(false);
+    expect(s.problem).toBeNull();
+    expect(syncState(facts({ demo: true })).long).toBe("Demo. Nothing is sent.");
+  });
+  it("counts the waiting records as well when some were sent back, and gives a press", () => {
+    const s = syncState(facts({ rejected: 2, waiting: 5 }));
+    expect(s.state).toBe("refused");
+    expect(s.short).toBe("2 sent back");
+    expect(s.long).toBe("2 records were sent back by the server. 5 more are waiting to send.");
+    expect(s.canSend).toBe(true);
+    expect(s.advice).toMatch(/Send again/);
+    const one = syncState(facts({ rejected: 1 }));
+    expect(one.long).toBe("1 record was sent back by the server.");
+    expect(one.canSend).toBe(true);
+  });
+  it("names the records sent back when there is no network or the session ran out", () => {
+    const off = syncState(facts({ online: false, rejected: 1 }));
+    expect(off.long).toBe("No network. 1 record was sent back by the server.");
+    expect(off.advice).toBe("The reason is below. Tell your admin what it says.");
+    expect(off.canSend).toBe(false);
+    expect(syncState(facts({ online: false })).long).toBe("No network. Everything is saved on this phone.");
+    const out = syncState(facts({ signedOut: true, waiting: 3, rejected: 1 }));
+    expect(out.long).toBe("3 waiting to send. 1 record was sent back by the server. Sign in again to send.");
+    expect(out.canSend).toBe(false);
+  });
+  it("says why the last try did not work", () => {
+    const s = syncState(facts({ waiting: 4, lastError: { at: today, reason: syncErrorReason(0) } }));
+    expect(s.state).toBe("waiting");
+    expect(s.problem).toBe("The last try at 09:05 did not work. The server did not answer. This phone will try again on its own.");
+    // With no network the long line already says why.
+    expect(syncState(facts({ online: false, waiting: 4, lastError: { at: today, reason: "x" } })).problem).toBeNull();
+  });
+  it("puts a failed sync in plain words", () => {
+    expect(syncErrorReason(401, "Invalid token")).toMatch(/sign in again/i);
+    expect(syncErrorReason(503)).toMatch(/server had a fault/);
+    expect(syncErrorReason(422, "Batch too large.")).toBe("The server said: Batch too large.");
+    expect(syncErrorReason(404)).toBe("The server refused it. Tell your admin.");
+    expect(syncErrorReason(null)).toMatch(/on this phone/);
+  });
+  it("answers a press on Send now with what happened", () => {
+    expect(sendResult({ error: null, waiting: 0, rejected: 0 })).toEqual({ state: "proven", text: "Sent. All sent." });
+    expect(sendResult({ error: null, waiting: 2, rejected: 0 }).text).toBe("2 still waiting to send. This phone will try again on its own.");
+    expect(sendResult({ error: null, waiting: 2, rejected: 1 })).toEqual({ state: "refused", text: "1 record was sent back by the server. 2 still waiting to send." });
+    expect(sendResult({ error: { at: now, reason: syncErrorReason(0) }, waiting: 2, rejected: 0 }).text).toMatch(/^Not sent\. The server did not answer\./);
+  });
+  it("lists the records sent back with the server's reason", () => {
+    const base = { payload: {}, createdAt: 1, attempts: 1 };
+    const ops: OutboxOp[] = [
+      { ...base, id: "r1", type: "receipt", lastError: "rejected: net weight is more than gross weight" },
+      { ...base, id: "f1", type: "farmer", lastError: "no result from server" },
+      { ...base, id: "p1", type: "plot", lastError: null },
+    ];
+    expect(sentBack(ops)).toEqual([{ id: "r1", what: "receipt", why: "net weight is more than gross weight" }]);
+  });
+});
+
+describe("light and dark", () => {
+  it("draws what was chosen, and follows this phone only when asked to", () => {
+    expect(resolveTheme("light", false)).toBe("light");
+    expect(resolveTheme("light", true)).toBe("light");
+    expect(resolveTheme("dark", false)).toBe("dark");
+    expect(resolveTheme("dark", true)).toBe("dark");
+    expect(resolveTheme("system", false)).toBe("light");
+    expect(resolveTheme("system", true)).toBe("dark");
+  });
+  it("reads nothing stored, or a word it does not know, as light", () => {
+    expect(parseTheme(null)).toBe("light");
+    expect(parseTheme(undefined)).toBe("light");
+    expect(parseTheme("")).toBe("light");
+    expect(parseTheme("Dark")).toBe("light");
+    expect(parseTheme("auto")).toBe("light");
+    expect(parseTheme("light")).toBe("light");
+    expect(parseTheme("dark")).toBe("dark");
+    expect(parseTheme("system")).toBe("system");
+  });
+
+  /** Runs the script from the head of the page against a made-up phone. Returns whether <html> ended up dark. */
+  const runScript = (stored: string | null, systemDark: boolean, opts: { storageFails?: boolean; wasDark?: boolean } = {}) => {
+    const classes = new Set<string>(opts.wasDark ? ["dark"] : []);
+    const storage = {
+      getItem: (key: string) => {
+        if (opts.storageFails) throw new Error("storage is refused");
+        return key === THEME_KEY ? stored : null;
+      },
+    };
+    const doc = {
+      documentElement: {
+        classList: { toggle: (name: string, on: boolean) => { if (on) classes.add(name); else classes.delete(name); } },
+      },
+    };
+    const media = (query: string) => ({ matches: query === "(prefers-color-scheme: dark)" && systemDark });
+    new Function("localStorage", "document", "matchMedia", THEME_SCRIPT)(storage, doc, media);
+    return classes.has("dark");
+  };
+  it("the script in the head agrees with resolveTheme for every stored value", () => {
+    const stored: (string | null)[] = [null, "", "light", "dark", "system", "auto"];
+    for (const raw of stored) {
+      for (const systemDark of [false, true]) {
+        const want = resolveTheme(parseTheme(raw), systemDark) === "dark";
+        expect(runScript(raw, systemDark), `stored ${String(raw)}, phone ${systemDark ? "dark" : "light"}`).toBe(want);
+      }
+    }
+  });
+  it("the script takes the class away again when the choice is light", () => {
+    expect(runScript("light", true, { wasDark: true })).toBe(false);
+  });
+  it("the script leaves the page light when this phone refuses storage", () => {
+    expect(runScript("dark", true, { storageFails: true })).toBe(false);
+  });
+  it("keeps the three choices Settings offers", () => {
+    const choices: ThemeChoice[] = ["light", "dark", "system"];
+    expect(choices.map((c) => parseTheme(c))).toEqual(choices);
+  });
+});
+
+describe("settings", () => {
+  it("offers the three looks in the order Light, Dark, Same as this phone", () => {
+    expect(Object.entries(THEME_LABEL)).toEqual([["light", "Light"], ["dark", "Dark"], ["system", "Same as this phone"]]);
+  });
+  it("says a role in plain words and never shows a code", () => {
+    expect(roleWords("org_admin")).toBe("Admin");
+    expect(roleWords("buying_agent")).toBe("Buying agent");
+    expect(roleWords("mill_manager")).toBe("Mill or station manager");
+    expect(roleWords("super_user")).toBe("Role not known");
+    expect(roleWords(undefined)).toBe("Role not known");
+  });
+  it("lets only an admin change their own name", () => {
+    expect(canEditOwnName("org_admin")).toBe(true);
+    for (const role of ["exporter_manager", "mill_manager", "buying_agent", "agronomist"] as const) expect(canEditOwnName(role)).toBe(false);
+  });
+  it("takes a full name and refuses one that is too short or too long", () => {
+    expect(nameProblem("Nakato Sarah")).toBeNull();
+    expect(nameProblem("  Al  ")).toBe("Enter your full name.");
+    expect(nameProblem("")).toBe("Enter your full name.");
+    expect(nameProblem("a".repeat(200))).toBeNull();
+    expect(nameProblem("a".repeat(201))).toMatch(/too long/);
+  });
+  it("takes a PIN of 4 to 6 digits and nothing else", () => {
+    for (const ok of ["1234", "12345", "123456", "0000"]) expect(pinOk(ok)).toBe(true);
+    for (const bad of ["", "123", "1234567", "12a4", "12 34", " 1234"]) expect(pinOk(bad)).toBe(false);
+  });
+  it("says what is wrong with a change of PIN, field by field", () => {
+    expect(pinChangeProblems({ current: "1234", next: "5678", again: "5678" })).toEqual({});
+    expect(pinChangeProblems({ current: "", next: "5678", again: "5678" })).toEqual({ current: "Enter the PIN you use now." });
+    expect(pinChangeProblems({ current: "1234", next: "56", again: "56" })).toEqual({ next: "Use 4 to 6 digits." });
+    expect(pinChangeProblems({ current: "1234", next: "1234", again: "1234" })).toEqual({ next: "This is the PIN you have now." });
+    expect(pinChangeProblems({ current: "1234", next: "5678", again: "5679" })).toEqual({ again: "The two do not match." });
+    // A wrong new PIN is said once, on its own field. The second field is not blamed for it.
+    expect(pinChangeProblems({ current: "1234", next: "5", again: "" })).toEqual({ next: "Use 4 to 6 digits." });
+  });
+  it("asks for no PIN in use on a phone that has none", () => {
+    expect(pinChangeProblems({ current: null, next: "5678", again: "5678" })).toEqual({});
+    expect(pinChangeProblems({ current: null, next: "", again: "" })).toEqual({ next: "Use 4 to 6 digits." });
+  });
+  it("keeps what the server says about the person and leaves the rest as this phone has it", () => {
+    expect(profileFromMe({
+      id: "u1", full_name: "Nakato Sarah", phone_e164: "+256772123456", role: "org_admin", org_name: "Bugisu Co-op", receipt_prefix: "BUG",
+    })).toEqual({ fullName: "Nakato Sarah", phone: "+256772123456", role: "org_admin", orgName: "Bugisu Co-op", orgPrefix: "BUG" });
+    expect(profileFromMe({ id: "u1", full_name: "", role: "super_user", org_name: 7 })).toEqual({});
+    expect(profileFromMe({})).toEqual({});
+  });
+
+  describe("the stored session", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const stored: Session = {
+      token: "tok", userId: "u1", orgId: "o1", orgName: "Bugisu Co-op", orgPrefix: "BUG", fullName: "Nakato S",
+      role: "org_admin", lang: "en", expiresAt: "2099-01-01T00:00:00.000Z",
+    };
+    /** A made-up phone: its storage, and how many times the shell was told the session changed. */
+    const phone = (session: Session | null) => {
+      const items = new Map<string, string>([["mwanyi.unlockedAt", "111"]]);
+      if (session) items.set("mwanyi.session", JSON.stringify(session));
+      const told = { times: 0 };
+      vi.stubGlobal("localStorage", {
+        getItem: (k: string) => items.get(k) ?? null,
+        setItem: (k: string, v: string) => { items.set(k, v); },
+        removeItem: (k: string) => { items.delete(k); },
+      });
+      vi.stubGlobal("window", { dispatchEvent: () => { told.times++; return true; } });
+      return { items, told };
+    };
+
+    it("takes a new name and phone without touching the lock clock", () => {
+      const { items, told } = phone(stored);
+      const next = patchSession("u1", { fullName: "Nakato Sarah", phone: "+256772123456" });
+      expect(next).toEqual({ ...stored, fullName: "Nakato Sarah", phone: "+256772123456" });
+      expect(JSON.parse(items.get("mwanyi.session") ?? "null")).toEqual(next);
+      expect(items.get("mwanyi.unlockedAt")).toBe("111");
+      expect(told.times).toBe(1);
+    });
+    it("cannot change who is signed in or for how long", () => {
+      phone(stored);
+      const sly = { fullName: "X Y Z", token: "other", userId: "u2", orgId: "o2", expiresAt: "2100-01-01T00:00:00.000Z" } as Partial<Session>;
+      const next = patchSession("u1", sly);
+      expect(next).toMatchObject({ token: "tok", userId: "u1", orgId: "o1", expiresAt: stored.expiresAt, fullName: "X Y Z" });
+    });
+    it("does nothing when nobody is signed in, or when someone else has signed in since", () => {
+      const none = phone(null);
+      expect(patchSession("u1", { fullName: "Nakato Sarah" })).toBeNull();
+      expect(none.items.has("mwanyi.session")).toBe(false);
+      expect(none.told.times).toBe(0);
+      const other = phone({ ...stored, userId: "u2" });
+      expect(patchSession("u1", { fullName: "Nakato Sarah" })).toBeNull();
+      expect(JSON.parse(other.items.get("mwanyi.session") ?? "null").fullName).toBe("Nakato S");
+    });
+    it("tells nobody when nothing changed", () => {
+      const { told } = phone(stored);
+      expect(patchSession("u1", { fullName: "Nakato S" })).toEqual(stored);
+      expect(told.times).toBe(0);
+    });
   });
 });
 

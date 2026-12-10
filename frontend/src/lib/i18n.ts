@@ -21,6 +21,20 @@ const en = {
   "sync.offline": "No network. Records are saved on this phone.",
   "sync.rejected": "need attention",
   "sync.now": "Send now",
+  // The rule for these lines is in lib/sync-state.ts.
+  "sync.again": "Send again",
+  "sync.proven": "Everything on this phone has reached the server.",
+  "sync.never.short": "Nothing waiting",
+  "sync.never": "Nothing is waiting on this phone. It has not brought down the records from the server yet.",
+  "sync.demo": "Demo. Nothing is sent.",
+  "sync.checking": "Checking this phone.",
+  "menu.settings": "Settings",
+  // A person's role, as the menu and Settings say it.
+  "role.org_admin": "Admin",
+  "role.exporter_manager": "Exporter manager",
+  "role.mill_manager": "Mill or station manager",
+  "role.buying_agent": "Buying agent",
+  "role.agronomist": "Agronomist",
   // The farmer field on Buy. {n} and {total} are counts: fill them with fill().
   "buy.found.one": "1 farmer found.",
   "buy.found.many": "{n} farmers found.",
@@ -33,6 +47,11 @@ const en = {
   "leave.receipt.body": "What you typed for this receipt will be lost if you leave now.",
   "leave.farmer.title": "This farmer is not saved.",
   "leave.farmer.body": "What you recorded for this farmer will be lost if you leave now.",
+  "leave.name.title": "Your name is not saved.",
+  "leave.name.body": "The name you typed will be lost if you leave now.",
+  // Settings (app/(app)/settings/page.tsx).
+  "settings.sound": "Sound when a receipt is saved",
+  "settings.pin": "Change the PIN",
   "register.saveFailed": "The farmer was not saved. Try again. If it keeps failing, the phone may be out of storage.",
   "register.capturing": "Finish the plot capture, or stop it, before you save.",
   "consent.text":

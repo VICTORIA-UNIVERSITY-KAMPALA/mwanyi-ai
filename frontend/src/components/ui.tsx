@@ -80,17 +80,40 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   );
 }
 
-/** Four choices or fewer are chips, not a dropdown. The chosen one is filled with ink. */
+/**
+ * Four choices or fewer are chips, not a dropdown. The chosen one is filled with ink.
+ * `radio`: the chips are one setting with exactly one value, such as the look of the app. They are then
+ * read out as a radio group: Tab reaches the chosen chip, and the arrow keys move the choice.
+ */
 export function Chips<T extends string>({
-  label, value, options, onChange,
-}: { label: string; value: T; options: Record<T, string>; onChange: (v: T) => void }) {
+  label, value, options, onChange, radio = false,
+}: { label: string; value: T; options: Record<T, string>; onChange: (v: T) => void; radio?: boolean }) {
+  const keys = Object.keys(options) as T[];
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div
+      role={radio ? "radiogroup" : "group"} aria-label={label} className="flex flex-wrap gap-2"
+      onKeyDown={radio ? (e) => {
+        // A held key means something else to the browser: Alt and an arrow is Back. It is left alone.
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = keys[(keys.indexOf(value) + step + keys.length) % keys.length];
+        onChange(next);
+        e.currentTarget.querySelector<HTMLElement>(`[data-chip="${next}"]`)?.focus();
+      } : undefined}
+    >
       {(Object.entries(options) as [T, string][]).map(([k, v]) => (
         <button
-          key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
+          key={k} type="button" onClick={() => onChange(k)}
+          {...(radio
+            ? { role: "radio", "aria-checked": value === k, tabIndex: value === k ? 0 : -1, "data-chip": k }
+            : { "aria-pressed": value === k })}
           className={clsx(
-            "min-h-11 rounded-md border px-4 text-[15px]",
+            "rounded-md border px-4 text-[15px]",
+            // Drawn 44 px tall. A chip that is a setting also stays 44 px on the glass when the frame is
+            // scaled down (.min-tap-chip in globals.css).
+            radio ? "min-tap-chip" : "min-h-11",
             // The chosen chip is ink. The others keep a line dark enough to see in sunlight.
             value === k
               ? "border-foreground bg-foreground font-semibold text-background"
