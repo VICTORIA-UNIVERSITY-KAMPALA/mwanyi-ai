@@ -120,12 +120,12 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
   const time = CLOCK.format(now);
   return (
     <button
-      className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 gap-2.5 pl-1.5 text-[13px] font-medium hover:bg-foreground/5"
+      className="top-chip pointer-events-auto max-w-[min(20rem,calc(100vw-24px))] shrink-0 gap-2 pl-1 text-[12px] sm:gap-2.5 sm:pl-1.5 sm:text-[13px] font-medium hover:bg-foreground/5"
       aria-haspopup="dialog"
       aria-label={`Menu, ${session.fullName}, ${session.orgName}, ${time}. ${sync.long}${notes ? ` ${notes} ${notes === 1 ? "note" : "notes"} to read.` : ""}`}
       onClick={onOpen}
     >
-      <span aria-hidden="true" className="relative grid size-8 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[11px] text-background">
+      <span aria-hidden="true" className="relative grid size-7 shrink-0 place-items-center rounded-full bg-foreground font-mono text-[10px] sm:size-8 sm:text-[11px] text-background">
         {initials(session.fullName)}
         <span className={clsx("absolute -bottom-0.5 -right-0.5 grid size-3.5 place-items-center rounded-full bg-card", SYNC_TEXT[sync.state])}>
           <StateGlyph state={sync.state} />
@@ -134,7 +134,7 @@ function TopChip({ session, sync, notes, onOpen }: { session: Session; sync: Syn
       <span aria-hidden="true" className={clsx("num truncate", SYNC_TEXT[sync.state])}>{sync.short}</span>
       <span aria-hidden="true" className="hidden truncate text-muted-foreground lg:inline">{session.fullName}</span>
       {/* Where and when: the centre's name and the local time, set apart by space and weight, never a dot. */}
-      <span aria-hidden="true" className="flex min-w-0 shrink-0 items-baseline gap-2 border-l border-foreground/10 pl-2.5">
+      <span aria-hidden="true" className="flex min-w-0 shrink-0 items-baseline gap-2 border-l border-foreground/10 pl-2 sm:pl-2.5">
         <span className="hidden max-w-[10rem] truncate text-muted-foreground md:inline">{session.orgName}</span>
         <time dateTime={now.toISOString()} className="num tabular-nums">{time}</time>
       </span>
@@ -393,7 +393,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <Link
       key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined}
       className={clsx(
-        "inline-flex min-h-12 min-w-11 items-center justify-center whitespace-nowrap no-underline hover:underline hover:underline-offset-8",
+        "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap no-underline hover:underline hover:underline-offset-8",
         current(n.href) && "font-bold underline decoration-proven decoration-2 underline-offset-8",
       )}
     >
@@ -424,16 +424,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         It is an espresso pill in both modes.
       */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-3 sm:pb-4">
-        <div className="pointer-events-auto dark dock grid w-full max-w-[560px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-background px-2 py-2 text-sm font-medium text-foreground sm:gap-5 sm:px-5 sm:text-[15px]">
+        <div className="pointer-events-auto dark dock grid w-full max-w-[560px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-background px-2 py-1.5 text-[13px] font-medium text-foreground sm:gap-5 sm:py-2 sm:px-5 sm:text-[15px]">
           <nav aria-label="Main, first half" className="flex min-w-0 items-center justify-around gap-2">
             {left.map(navLink)}
           </nav>
           <Link
             href={hubFor(session.role)} aria-label="Mwanyi AI, home"
             aria-current={current(hubFor(session.role)) ? "page" : undefined}
-            className="inline-flex h-12 items-center rounded-full bg-foreground pl-2.5 pr-3.5 text-background no-underline [--proven:#17695c] sm:h-12 sm:pl-3.5 sm:pr-5"
+            className="inline-flex h-11 items-center rounded-full bg-foreground px-2.5 text-background no-underline [--proven:#17695c] sm:h-12 sm:pl-3.5 sm:pr-5"
           >
-            <span className="sm:hidden"><Logo size={16} /></span>
+            <span className="sm:hidden"><Logo size={11} /></span>
             <span className="hidden sm:inline-flex"><Logo size={20} /></span>
           </Link>
           <nav aria-label="Main, second half" className="flex min-w-0 items-center justify-around gap-2">

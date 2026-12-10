@@ -1117,3 +1117,10 @@ p {
   mix-blend-mode: screen;
   opacity: 0.12;
 }
+
+/* Small phones: the top chip is a little shorter so it sits beside the page title, not over it. */
+@media (max-width: 639.98px) {
+  .top-chip {
+    min-height: 44px;
+  }
+}
