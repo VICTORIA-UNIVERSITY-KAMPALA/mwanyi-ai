@@ -625,6 +625,14 @@ p {
   padding-top: var(--top-space, 0px);
   padding-bottom: calc(16px + var(--dock-space, 0px));
 }
+/* A sync warning stands below the two chips, in the room they keep clear. The screen under it then keeps
+   only a small gap at its top, since the warning already holds the chips' room. */
+.fit > .sync-warn {
+  margin-top: var(--top-space);
+}
+.fit:has(> .sync-warn) > .shell-main {
+  --top-space: 12px;
+}
 /* The two chips at the top: small, solid, in the corners. The ground runs to the top of the window under them. */
 .top-chip {
   display: inline-flex;

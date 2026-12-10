@@ -110,8 +110,10 @@ function SyncWarnings() {
   const warnings = useLiveQuery(async () => ((await db().meta.get(SYNC_WARNINGS))?.value as string[] | undefined) ?? [], []);
   if (!warnings?.length) return null;
   return (
-    <div role="status" className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-warning-subtle px-3 py-2 text-[13px] text-warning-on-subtle sm:px-7">
-      <ul className="flex min-w-0 flex-col gap-0.5">
+    // It sits under the two top chips, never under them: a solid card with a dashed ochre edge, the look of
+    // "waiting, needs a look". While it shows, the screen below gives up the chips' room (globals.css, ".sync-warn").
+    <div role="status" className="sync-warn mx-3 flex shrink-0 items-start justify-between gap-3 rounded-md border border-dashed border-waiting bg-warning-subtle py-1.5 pl-3 pr-1.5 text-[14px] leading-snug text-warning-on-subtle sm:mx-5">
+      <ul className="flex min-w-0 flex-col gap-1 py-1.5">
         {warnings.map((w, i) => <li key={`${i}-${w}`}>{w}</li>)}
       </ul>
       <button
