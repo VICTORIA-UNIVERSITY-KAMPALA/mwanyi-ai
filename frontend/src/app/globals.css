@@ -1287,6 +1287,11 @@ p {
     opacity: 1;
     transition: none;
   }
+  /* The names are in the stencil face (owner, 10 Dec 2026). A place keeps little padding of its own, so the
+     longest name ("Assistant") fits its equal share and the middle pill stays in the true centre. */
+  .dock-item:not([data-on]) {
+    padding: 0 4px;
+  }
   .dock-item:not([data-on]):hover {
     text-decoration: underline;
     text-underline-offset: 8px;

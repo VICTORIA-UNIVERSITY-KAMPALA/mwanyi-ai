@@ -443,7 +443,8 @@ function Dock({ items, selected, current }: { items: DialItem[]; selected: numbe
     const keys = ring.split(" ");
     const was = keys.indexOf(from.key), now = keys.indexOf(key);
     const css = getComputedStyle(node);
-    const duration = cssMs(css.getPropertyValue("--t-spring"));
+    // --t-move, not --t-spring (owner, 10 Dec 2026): at 260 ms the turn was over before it was seen.
+    const duration = cssMs(css.getPropertyValue("--t-move"));
     const easing = css.getPropertyValue("--ease-spring").trim();
     if (!duration || !easing) return leave;
     const turn = dialTurn(keys.length, was, now);
@@ -485,19 +486,19 @@ function Dock({ items, selected, current }: { items: DialItem[]; selected: numbe
   return (
     <nav
       ref={nav} aria-label="Main" style={{ readingFlow: "flex-visual" } as CSSProperties}
-      className="pointer-events-auto dark dock flex w-full max-w-[560px] items-center gap-1 overflow-clip rounded-full bg-background px-1.5 py-1.5 text-[13px] font-medium text-foreground sm:gap-5 sm:px-5 sm:py-2 sm:text-[15px]"
+      className="pointer-events-auto dark dock flex w-full max-w-[560px] items-center gap-1 overflow-clip rounded-full bg-background px-1.5 py-1.5 font-display text-[17px] text-foreground sm:gap-3 sm:px-5 sm:py-2 sm:text-[20px]"
     >
       {items.map((it, i) => {
         const on = i === selected;
         const Icon = it.icon;
         return (
-          // The link's name is its label, open or shut: a shut name is still read out, so no aria-label.
+          // aria-label, because a shut name has no width and the browser then leaves it out of the link's name.
           <Link
-            key={it.key} href={it.href} style={{ order: slots[i] }}
+            key={it.key} href={it.href} style={{ order: slots[i] }} aria-label={it.label}
             data-dial={it.key} data-on={on ? "" : undefined}
             data-end={slots[i] === 0 ? "start" : slots[i] === items.length - 1 ? "end" : undefined}
             aria-current={on && current ? "page" : undefined}
-            className={clsx("dock-item no-underline", on && "font-bold")}
+            className="dock-item no-underline"
           >
             <Icon aria-hidden="true" size={20} strokeWidth={on ? 2.25 : 1.75} />
             <span className="dock-label"><span>{it.label}</span></span>
