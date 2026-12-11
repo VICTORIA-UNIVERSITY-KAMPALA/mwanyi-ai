@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useLiveQuery } from "dexie-react-hooks";
 import { MotionConfig, motion } from "motion/react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Ticks, useCountUp } from "@/components/evidence";
 import { Label, StateGlyph, type State } from "@/components/hub";
 import { CoffeeBranch } from "@/components/illustrations";
@@ -23,6 +23,16 @@ const KNOTS = [
 
 const SPRING = { type: "spring", stiffness: 380, damping: 26 } as const;
 
+const WIDE = "(min-width: 640px)";
+/** True on a window as wide as the sm breakpoint. False on the server and on the first paint of a phone. */
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (on) => { const m = matchMedia(WIDE); m.addEventListener("change", on); return () => m.removeEventListener("change", on); },
+    () => matchMedia(WIDE).matches,
+    () => false,
+  );
+}
+
 /**
  * Field home. One open scene, no panels: today's weight stands on the ground, the branch crosses the page,
  * and each place to go hangs on the branch at a knot of cherries. Buy is the one filled shape.
@@ -37,11 +47,14 @@ export default function FieldHome() {
   const photosWaiting = useLiveQuery(
     async () => (await db().plantingSessions.toArray()).filter((p) => p.detectedCondition === undefined).length, []);
   const ops = useLiveQuery(() => db().outbox.toArray(), []);
+  const wide = useWide();
 
   const rejected = ops?.filter(isRejected).length ?? 0;
   const waiting = (ops?.length ?? 0) - rejected;
   const kg = today?.reduce((s, r) => s + r.netWeightKg, 0) ?? 0;
-  const shownKg = useCountUp(kg).toFixed(1);
+  const counted = useCountUp(kg);
+  // Nothing bought reads as a plain 0, not 0.0: a decimal suggests something was weighed.
+  const shownKg = kg === 0 ? "0" : counted.toFixed(1);
   const count = today?.length ?? 0;
   const last = count ? today![count - 1] : null;
 
@@ -52,10 +65,12 @@ export default function FieldHome() {
 
   const hung: { key: string; node: ReactNode }[] = [
     { key: "farmers", node: <Hung href="/farmers" name="Farmers" note={`${farmers ?? 0} on this phone`} /> },
-    { key: "plants", node: <Hung href="/planting" name="Plants" note={photosWaiting ? `${photosWaiting} waiting` : "Check a plant"} /> },
+    { key: "plants", node: <Hung href="/planting" name="Assistant" note={photosWaiting ? `${photosWaiting} waiting` : "Check a plant"} /> },
     { key: "prices", node: <Hung href="/market-board" name="Prices" note="Today's guide" /> },
-    { key: "sync", node: <Hung name={sync.text} state={sync.state} /> },
   ];
+  // What is still waiting to send is in the top bar of every screen. On a wide window there is room to
+  // hang it on the branch too; on a phone it would only cover the cherries a second time.
+  if (wide) hung.push({ key: "sync", node: <Hung name={sync.text} state={sync.state} /> });
 
   return (
     <MotionConfig reducedMotion="user">
@@ -63,8 +78,10 @@ export default function FieldHome() {
         <title>Field home | Mwanyi Ai</title>
         <h1 className="sr-only">Field home</h1>
 
-        {/* The branch, and what hangs on it. */}
-        <div className="relative mx-auto mt-9 aspect-[320/200] w-full max-w-[440px] shrink-0 sm:absolute sm:right-[1%] sm:top-[2%] sm:mt-0 sm:w-[64%] sm:max-w-none">
+        {/* The branch, and what hangs on it. On a phone it takes the room between the top and today's weight,
+            and runs a little past both edges, so the labels have space between the cherries. */}
+        <div className="flex min-h-0 flex-1 items-center justify-center sm:contents">
+        <div className="relative -mx-[8%] aspect-[320/200] w-[116%] max-w-[520px] shrink-0 sm:absolute sm:right-[1%] sm:top-[2%] sm:mx-0 sm:w-[64%] sm:max-w-none">
           <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: "easeOut" }}>
             <CoffeeBranch className="size-full text-foreground" />
           </motion.div>
@@ -86,14 +103,15 @@ export default function FieldHome() {
             </div>
           ))}
         </div>
+        </div>
 
         {/* Today, standing on the ground, and the one thing to do. */}
-        <div className="relative mt-auto flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
+        <div className="relative flex sm:mt-auto flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
           <motion.div
-            className="flex flex-col gap-1.5"
+            className="flex flex-col gap-1.5 pt-5"
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: "easeOut" }}
           >
-            <Label>{DAY.format(new Date())}. <span className="num">{count}</span> {count === 1 ? "receipt" : "receipts"} today</Label>
+            <Label>Today, {DAY.format(new Date())}</Label>
             <p className="num font-display leading-[0.86]">
               <span className="text-[clamp(84px,25vw,124px)] sm:text-[clamp(132px,15vw,230px)]">{shownKg}</span>
               <span className="ml-2 text-2xl text-muted-foreground sm:text-4xl">kg</span>
@@ -102,7 +120,7 @@ export default function FieldHome() {
               <Ticks values={today?.map((r) => r.netWeightKg) ?? []} />
               <span className="text-muted-foreground">
                 {last
-                  ? <>Last: <span className="num font-mono">{last.receiptCode}</span>, <span className="num font-mono">{last.netWeightKg.toFixed(1)} kg</span></>
+                  ? <><span className="num">{count}</span> {count === 1 ? "receipt" : "receipts"}. Last: <span className="num font-mono">{last.receiptCode}</span>, <span className="num font-mono">{last.netWeightKg.toFixed(1)} kg</span></>
                   : "Nothing bought yet today"}
               </span>
             </div>
@@ -141,14 +159,17 @@ const STATE_LINE: Record<State, string> = {
 /** One thing hanging on the branch: a solid pill, so the drawing behind it never runs through the words. */
 function Hung({ href, name, note, state }: { href?: string; name: string; note?: string; state?: State }) {
   const cls = clsx(
-    "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md border bg-card px-4 text-[15px] font-semibold text-foreground no-underline sm:min-h-12 sm:px-5 sm:text-base",
+    "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-md border bg-card px-4 py-1.5 text-[15px] font-semibold leading-tight text-foreground no-underline sm:px-5 sm:text-base",
     state ? STATE_LINE[state] : "border-foreground hover:bg-accent",
   );
   const body = (
     <>
       {state && <StateGlyph state={state} />}
-      {name}
-      {note && <span className="num hidden font-mono text-[12px] font-medium text-muted-foreground sm:inline">{note}</span>}
+      {/* The dock already names each place. The tag adds what the dock cannot: what is waiting there. */}
+      <span className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+        {name}
+        {note && <span className="num font-mono text-[11px] font-medium text-muted-foreground sm:text-[12px]">{note}</span>}
+      </span>
     </>
   );
   return href

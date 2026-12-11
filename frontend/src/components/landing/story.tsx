@@ -21,6 +21,9 @@ const EXAMPLE_PLOT: PlotGeometry = { type: "Polygon", coordinates: [EXAMPLE_RING
 // six decimals. It is typed out here because the app's formatter belongs to the browser side.
 const EXAMPLE_ANCHOR = "0.341127 S, 31.736142 E";
 
+// The one small label left on the page. It stays on the plot because "plot of production" is the EUDR's own
+// name for the thing drawn there. The receipt, the lot and the pack are named by the giant word behind them
+// and by the title under them, so their labels were taken away (audit of 9 Dec 2026, U6).
 const small = "font-mono text-[12px] uppercase tracking-[0.08em] text-muted-foreground";
 
 /** The outline as walked, standing on the ground with its size and first corner. */
@@ -42,7 +45,6 @@ export function Plot() {
 export function Receipt() {
   return (
     <div className="flex max-w-[30rem] flex-col gap-[min(1rem,1.8vh)] rounded-(--radius-panel) border border-foreground bg-card p-5 sm:p-7">
-      <span className={small}>Receipt</span>
       <p className="num font-mono text-[clamp(28px,min(7vw,6vh),48px)] font-medium leading-none tracking-tight">MBL-T0QA</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2">
         <dt className="text-muted-foreground">Coffee</dt><dd>Kiboko, Robusta dried in the cherry</dd>
@@ -70,8 +72,7 @@ export function Lot() {
     <div className="grid items-center gap-x-8 gap-y-5 sm:grid-cols-[auto_minmax(0,1fr)]">
       <Sack className="block w-[min(7rem,15vh)] text-foreground sm:w-[min(9rem,20vh)]" />
       <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className={small}>Lot lineage</span>
+        <div className="flex">
           <StateTag state="proven">EU segregated</StateTag>
         </div>
         <ol className="border-b border-border">
@@ -99,7 +100,6 @@ export function Pack() {
         <path d="M46 67l14 14 27-30" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="flex min-w-0 flex-col items-start gap-3">
-        <span className={small}>Evidence pack, sealed</span>
         <p className="num font-mono text-[13px]">Issued 08 Dec 2026. SHA-256 9f2c41d7 … 0be3e41a</p>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px]">
           {PACK_FILES.map((f) => <li key={f}>{f}</li>)}

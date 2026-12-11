@@ -47,19 +47,20 @@ Example prices in this file are illustrative only.
 ## Flow C: Field Buying Agent & Agronomist
 
 **User:** Field agent visiting collection centers and farms
-**Goal:** Buy, map plots, advise on crop health
+**Goal:** Buy, map plots, and answer farmers' coffee questions with the Assistant
 
-Home screen has three actions: **Buy**, **Register farmer**, **Check a plant**. (C3)
+Home screen has three actions: **Buy**, **Register farmer**, **Ask the Assistant**. (C3; v1.4: the Assistant replaces "Check a plant")
 
 ### At the buying post
 1. **Buy** → as Flow B
 2. **Flag quality** → high moisture or defects: advise re-drying. The receipt records the deduction reason.
 
-### On farm visits
-3. **Check a plant** (P1) → photograph leaves, berries or twigs
-4. Online: an answer in seconds. Offline: the photo queues and the answer arrives after sync.
-5. The answer names the likely condition (Coffee Leaf Rust, Coffee Berry Disease, Black Coffee Twig Borer), a severity and a confidence. Low confidence says "show this to your agronomist". Chemical products appear only if they are on the partner's approved list. (T8)
-6. The session is logged against the plot for the organization.
+### On farm visits: the Coffee Assistant (v1.4)
+3. **Ask the Assistant** (P1) → a written question on anything about coffee (growing, plant health, harvest and drying, quality, prices, selling), or a photo of leaves, berries or twigs. Quick topics: Prices, Drying, Sick plant, Selling, Quality.
+4. Online: an answer in seconds. Offline: the question or photo queues and the answer arrives after sync. The conversation stays on the phone.
+5. Answers use what the app knows about this farmer (receipts and deductions, posted prices, the forecast, and in future farm sensor readings) and say which records they used.
+6. For a photo, the answer names the likely condition (Coffee Leaf Rust, Coffee Berry Disease, Black Coffee Twig Borer), a severity and a confidence. Low confidence says "show this to your agronomist". Chemical products appear only if they are on the partner's approved list. (T8)
+7. The session is logged against the plot for the organization.
 
 ### Registering and mapping
 7. **Register farmer** → read the consent text aloud in the farmer's language and record the answer. No consent, no record. (R1)
@@ -83,7 +84,7 @@ No login is needed in the pilot. (C3)
 2. **Gets an SMS receipt** when the agent's phone syncs, in English or Luganda (Lumasaba once reviewed).
 3. **Checks the price board** → a public web page with national indicative farmgate ranges, source and date. It shows no buyer names. (C5)
 4. **Asks the agent to raise a "Sell Ready" ping** (P1) → "about 100 kg kiboko". It goes only to the organization the farmer is registered with.
-5. **Gets crop advice** through the agent's Check a plant.
+5. **Gets coffee advice** through the agent's Assistant: plant health, drying, quality, prices and selling. Later, directly, and with readings from sensors on their own farm.
 6. **Can ask for a copy** of their own profile and plot data from their organization. (C4)
 
 Sell Ready by SMS and WhatsApp advice come after the pilot. (T3)

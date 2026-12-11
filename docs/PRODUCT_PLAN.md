@@ -81,7 +81,7 @@ Buyers come first because they feel the pain every day and they pay. Farmer feat
 | **1. Buyer utility** | Moisture and payable weight, out-turn by species, itemized receipts, purchasing ledger, agent price limits and cash float, export-parity calculator | Daily use at the hullery and buying post. This is where segregation fails today, so recording it here is what makes traceability real. |
 | **2. Farmer alerts and data** | Weather and dry-season alerts by SMS to farmers already in buyers' records. Agents' plant photos collected and labelled. | Cheap, real-time, no hardware. Builds the Ugandan dataset the crop doctor needs. |
 | **3. Farmer AI and buyer map** | Crop doctor trained on Ugandan photos. Opt-in map of buyers and collection centers. Sell Ready by SMS. | Needs the data from Phase 2 and enough buyers on the platform to be worth showing. |
-| **Hardware** | Bluetooth scales and moisture meters, field sensors | Only when a paying customer asks for it. |
+| **Hardware** | Bluetooth scales and moisture meters (buyer side). Farm sensors such as soil sensors and weather stations that feed the Coffee Assistant (farmer side). | Only when a paying customer asks for it. |
 
 ## Hard problems we have not solved (v1.3)
 
@@ -100,7 +100,7 @@ These came out of the December 8 strategy discussion. Each needs an answer befor
 - **A receipt they keep.** An SMS receipt for every delivery in English or Luganda, with Lumasaba added for the Mbale partner after native review. Sent when the agent's phone syncs. The agent's screen shows a receipt code at the scale.
 - **A fair-price explanation.** A public price board with indicative farmgate ranges, source and date shown, and a receipt that itemizes moisture and conversion deductions instead of hiding them.
 - **A verified center map (Phase 3).** Locations, buying days, accepted forms and posted prices for collection centers whose organization has opted in.
-- **An AI agronomy assistant.** Weather, dry-season and drying alerts by SMS (Phase 2), then leaf and berry diagnosis and harvest timing through their field agent (Phase 3). Farmers do not sign in to the app in the pilot. (D8)
+- **The Coffee Assistant (v1.4).** An all-round coffee helper, not only a photo checker: growing, plant health, harvest and drying, quality, prices and selling, asked through their field agent in the pilot. Weather, dry-season and drying alerts by SMS (Phase 2). Leaf and berry diagnosis retrained on Ugandan photos and harvest timing (Phase 3). Later, readings from third-party farm sensors such as soil sensors give the Assistant each farm's own conditions, so its advice is accurate to that plot. Farmers do not sign in to the app in the pilot. (D8)
 - **A quality coach (Phase 3).** Advice tied to the farmer's own receipts: "your last three deliveries lost weight to moisture; dry two more days". No standalone farmer app has these records, which is why this is the farmer feature we can do better than others.
 
 ### Exporters, cooperative unions, mill managers and hulleries (paid)
@@ -219,11 +219,12 @@ Registration counts are uncertain: sources give between about 500,000 and 1.25 m
 1. Apply to become an approved traceability provider, or partner with one?
 2. Should the buyer map be opt-in only, as proposed?
 3. Move moisture and payable weight and the itemized receipt into the pilot? They reuse the intake form and are the daily-use features. (D7)
-4. Pause the planting hub beyond the photo queue until a buyer is paying?
+4. ~~Pause the planting hub beyond the photo queue until a buyer is paying?~~ Decided December 11, 2026 (Noah): no. The Assistant is all-round and its written questions are in the pilot as P1. Buyers and exporters stay the first side, farmers the second.
 5. Which pilot partners? Pick from Central and Eastern Robusta and Bugisu Arabica, which are harvesting in December and January. Masaka and Western Robusta's main season is May to August. (F10)
 
 ## Changelog
 
+- **v1.4 — December 11, 2026:** The farmer-side assistant is the Coffee Assistant, an all-round coffee helper; written questions in the pilot (P1). Farm sensors added as future context for its advice. Open decision 4 closed. Order of the two sides restated: buyers and exporters first, farmers second.
 - **v1.3 — December 8, 2026:** Added the one-paragraph summary, the phased build, the hard problems and the open decisions. Rewrote the national registry section (approved providers, UCDA in MAAIF). Added standard-risk benchmarking and Regulation 2025/2650. Marked the soluble-coffee date as unverified. Made the center map opt-in and post-pilot. Added the approval question and PDPO documents to the regulatory checklist. Sources are in [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md).
 - **v1.2 — December 8, 2026:** Repositioned around buyer utility and pricing; added the pricing and buyer ledger direction; set the go-to-market boundary (B2B customers, standalone agent/hullery utility, public verified center map, restricted EUDR sourcing); expanded Phase 2 farmer scope.
 - **v1.1 — November 30, 2026:** Loophole review amendments.

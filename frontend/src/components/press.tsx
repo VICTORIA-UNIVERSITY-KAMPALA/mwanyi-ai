@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import "./press.css";
 
 // What counts as something a person can press.
-const PRESSABLE = "a[href], button, summary, label, [role='button'], input[type='checkbox'], input[type='radio']";
+const PRESSABLE = "a[href], button, summary, label, [role='button'], [role='option'], input[type='checkbox'], input[type='radio']";
 
 /**
  * Every press is answered. Where the finger or pointer lands on something that can be pressed,

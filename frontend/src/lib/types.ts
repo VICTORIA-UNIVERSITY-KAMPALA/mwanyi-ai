@@ -64,8 +64,11 @@ export interface PlantingSession {
   id: string;
   farmerId: string | null;
   plotId: string | null;
-  featureType: "disease_pest_scan";
+  // A photo check, or a written question to the all-round Assistant (the server's "agronomy_copilot").
+  featureType: "disease_pest_scan" | "agronomy_copilot";
   photoBlobId: string | null;
+  // The words asked. With a photo they go with it; without one they are the whole question.
+  userPrompt?: string | null;
   language: Lang;
   recordedOfflineAt: string;
   // filled after sync
@@ -119,6 +122,8 @@ export interface Session {
   orgName: string;
   orgPrefix: string;
   fullName: string;
+  /** The number the person signs in with. Missing on a session stored before Settings existed, until the server is read. */
+  phone?: string;
   role: Role;
   lang: Lang;
   expiresAt: string;

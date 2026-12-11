@@ -16,6 +16,18 @@
 .lp-page {
   --lp-pad: 20px;
   --lp-bar: 76px; /* the room the floating bar takes at the top of every screen */
+  /* This page stays light on a phone set to dark (owner, 10 Dec 2026): its sections have fixed colours and
+     its cut-outs were made for paper. The class "light" beside "lp-page" (app/page.tsx) gives it the light
+     colours. It also needs a ground and an ink of its own, because the body behind it is espresso then. */
+  background-color: var(--background);
+  color: var(--foreground);
+}
+/* The strip a phone shows when the page is pulled past its end is the colour of <html>, and so is the
+   scroll bar. Paper here too, written out, because <html> itself holds the dark colours on a dark phone.
+   The splash a signed-in person sees on this address covers the whole window, so it is not touched. */
+html:has(.lp-page) {
+  background-color: #f2ece0;
+  color-scheme: light;
 }
 @media (min-width: 960px) {
   .lp-page {
@@ -65,13 +77,6 @@ html:has(.lp-page) {
   border: 1px solid var(--foreground);
   background-color: var(--card);
   color: var(--foreground);
-}
-
-/* Small capital label. */
-.lp-kicker {
-  font: 500 12px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* The heading of a screen: stencil, centred, sized against the window's width and height together. */
@@ -138,6 +143,13 @@ html:has(.lp-page) {
 .lp-btn-filled:hover {
   background-color: var(--primary-hover);
 }
+/* In outline: the second way on. The floating bar uses it for "Sign in". */
+.lp-btn-line {
+  color: var(--foreground);
+}
+.lp-btn-line:hover {
+  background-color: var(--accent);
+}
 .lp-btn-cream {
   border-color: #f6ecd9;
   background-color: #f6ecd9;
@@ -178,27 +190,90 @@ html:has(.lp-page) {
   padding: 0;
 }
 
-/* ---- First screen: the branch across the top, the headline on the ground, a band of words at the foot. ---- */
+/* ---- First screen: the branch across the top, the headline on the ground, a band of words at the foot. ----
+   Since the audit of 9 Dec 2026 (U5): the headline, the words under it and the two ways on are one group. Nothing
+   stands in the top left corner any more, so the headline is the first thing read. */
 
 .lp-hero {
-  justify-content: flex-end;
   padding-bottom: 0;
 }
-/* The branch keeps to the top of the window; its height is capped so it can never reach the headline. */
+/* Phones and upright tablets: the branch takes all the room that is left above the words, so no empty ground
+   opens between the branch and the headline. The box is as wide as the window and as tall as the room left. */
 .lp-hero-branch {
-  position: absolute;
-  top: calc(var(--lp-bar) - 10px);
-  right: -6%;
-  width: min(118%, 62vh);
-  rotate: -6deg;
+  position: relative;
+  min-height: 0;
+  flex: 1 1 0;
+  margin: 0 calc(var(--lp-pad) * -1);
+  /* the box is measured (cqw, cqh below), so the drawing can be fitted to it */
+  container-type: size;
   pointer-events: none;
 }
-@media (min-width: 960px) {
-  .lp-hero-branch {
-    top: -2vh;
-    right: -5%;
-    width: min(60%, 86vh);
+/* The drawing is 8 wide to 5 tall. It is the largest that fits the box, a little wider than the window as
+   before, and it stands on the foot of the box, right above the headline. The lowest leaf is 15 % of the
+   drawing's height above its foot, so no leaf touches a letter. */
+.lp-hero-branch-fit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(118cqw, 160cqh);
+  aspect-ratio: 8 / 5;
+  translate: 5% 0;
+  rotate: -6deg;
+}
+/* A window so short that the branch would be a scrap: it is left out, never squeezed in. */
+@container (max-height: 72px) {
+  .lp-hero-branch-fit {
+    display: none;
   }
+}
+@media (min-width: 960px) {
+  /* As in the app: the branch sweeps level across the top right, a long reach, not a corner sprig.
+     It stops short of the middle of the window, so it never reaches the headline at the left. */
+  .lp-hero-branch {
+    position: absolute;
+    top: -5vh;
+    right: -2%;
+    width: min(48vw, 88vh);
+    height: calc(min(48vw, 88vh) * 0.625);
+    margin: 0;
+  }
+  .lp-hero-branch-fit {
+    width: 100%;
+    translate: none;
+    rotate: none;
+  }
+}
+/* The heap of cherry: on a wide window it lies at the lower right, under the branch, as if it had dropped from it.
+   Both pictures keep to the right half, so they no longer pull the eye to the two top corners.
+   It is a real photograph with its ground removed (photos/exports.json, "heap"), so it has no frame. */
+.lp-hero-burst {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 640px) {
+  .lp-hero-burst {
+    position: absolute;
+    right: 7vw;
+    /* just above the band of words, which is 44 px tall at most */
+    bottom: calc(44px + 3vh);
+    display: block;
+    /* small enough to stay clear of the branch above it and of the words at the left */
+    width: min(20vw, 34vh);
+    pointer-events: none;
+  }
+  .lp-hero-burst img {
+    width: 100%;
+    height: auto;
+  }
+  /* It arrives once and then lies still. */
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-hero-burst img {
+      animation: lp-burst-in 280ms var(--ease) 200ms both;
+    }
+  }
+}
+/* It drops a short way and lands. No spin: a heap does not turn. */
+@keyframes lp-burst-in {
+  from { opacity: 0; translate: 0 -18px; }
 }
 /* A slow sway, as if in a light wind. Transform only. */
 .lp-sway {
@@ -210,29 +285,48 @@ html:has(.lp-page) {
   from { transform: rotate(-1.2deg); }
   to { transform: rotate(1.4deg); }
 }
+/* The one group: headline, two lines about the product, the two ways on. It reads down from the headline. */
 .lp-hero-ground {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2.4vh, 28px);
+  align-items: flex-start;
+  gap: clamp(12px, 2.2vh, 24px);
 }
 @media (min-width: 960px) {
+  /* Wide windows: the group stands at the left, in the middle of the height between the bar and the band of words. */
   .lp-hero-ground {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 48px;
+    flex: 1;
+    justify-content: center;
   }
 }
+/* Three short lines, broken by hand in the page. The size follows the window's width and height together,
+   so the group always fits: at 375 by 812 the headline is 60 px, at 1280 by 720 it is 112 px. */
 .lp-hero-title {
-  max-width: 9ch;
-  font-size: clamp(44px, min(15vw, 9.5vh), 96px);
+  font-size: clamp(40px, min(16vw, 8.2vh), 96px);
   line-height: 0.9;
 }
 @media (min-width: 960px) {
   .lp-hero-title {
-    font-size: clamp(64px, min(10.5vw, 19vh), 190px);
+    font-size: clamp(56px, min(9.2vw, 15.5vh), 170px);
   }
+}
+/* The group arrives once, by CSS alone, so it starts with the first paint and never waits for the page's script.
+   The headline rises out of its own clipping box; the two lines and the two ways on rise after it, one after the
+   other (--i, set in the page). With less motion asked for, nothing moves and everything is there at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-hero-rise {
+    animation: lp-hero-rise 500ms var(--ease) both;
+  }
+  .lp-arrive {
+    animation: lp-arrive 280ms var(--ease) calc(var(--i, 0) * 70ms) both;
+  }
+}
+@keyframes lp-hero-rise {
+  from { opacity: 0; translate: 0 45%; }
+}
+@keyframes lp-arrive {
+  from { opacity: 0; translate: 0 14px; }
 }
 .lp-ticker {
   margin: 0 calc(var(--lp-pad) * -1);
@@ -253,103 +347,22 @@ html:has(.lp-page) {
   display: flex;
   flex: none;
 }
+/* Open space parts the phrases: no dot, no mark between them. */
 .lp-ticker-word {
-  display: flex;
-  align-items: center;
+  padding: 0 1.15em;
   white-space: nowrap;
-}
-/* A cherry between the phrases. */
-.lp-ticker-dot {
-  display: block;
-  width: 0.42em;
-  height: 0.42em;
-  margin: 0 0.9em;
-  border-radius: 50%;
-  background-color: #c8442b;
 }
 @keyframes lp-run {
   to { transform: translateX(-50%); }
 }
 
-/* ---- The record flip: the screen holds still while four records pass through it. ---- */
 
-.lp-flip {
-  position: relative;
-}
-.lp-flip-stage {
-  position: sticky;
-  top: 0;
-  display: grid;
-  height: 100dvh;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow: clip;
-  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
-  transition: background-color var(--t-move) var(--ease), color var(--t-move) var(--ease);
-}
-.lp-flip-stage[data-tone="cream"] { background-color: var(--background); color: var(--foreground); }
-.lp-flip-stage[data-tone="sand"] { background-color: var(--stone); color: var(--foreground); }
-.lp-flip-stage[data-tone="green"] { background-color: var(--proven); color: #f6ecd9; }
-.lp-flip-stage[data-tone="ink"] { background-color: #241b15; color: #f6ecd9; }
-.lp-flip-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.lp-flip-stem {
-  display: flex;
-  align-items: center;
-}
-.lp-flip-stem i {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  transition: background-color var(--t-press) var(--ease);
-}
-.lp-flip-stem i + i {
-  margin-left: 26px;
-}
 /* The stem between two cherries. */
-.lp-flip-stem i + i::before {
-  content: "";
-  display: block;
-  width: 26px;
-  height: 1.5px;
-  margin: 4px 0 0 -27.5px;
-  background-color: currentColor;
-}
-.lp-flip-stem i[data-ripe] {
-  background-color: currentColor;
-}
-.lp-flip-top h2 {
-  font-family: var(--font-mono);
-  font-weight: 500;
-}
-/* Word and record share the middle cell: the word behind, the record in front, both centred. */
-.lp-flip-word,
-.lp-flip-record {
-  grid-area: 2 / 1;
-  place-self: center;
-}
-.lp-flip-word {
-  font-size: min(31vw, 46vh);
-  line-height: 0.8;
-  white-space: nowrap;
-}
-.lp-flip-record {
-  z-index: 1;
-  width: min(88vw, 460px);
-}
-.lp-flip-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 40px;
-  min-height: 7.5em;
-}
+/* The heading of the screen: stencil like every heading, small, because the giant word is the picture here. */
+/* Narrow windows: the word stands above its record, each whole. The word used to sit behind the record,
+   where only its two ends showed, as black stubs either side of the slip. */
+/* Where each record is made, in a circle behind the slip. Phones have no room for it, so it is left out. */
+
 
 /* ---- Four things hanging from one twig, each under a cherry and a leaf. ---- */
 
@@ -367,8 +380,9 @@ html:has(.lp-page) {
   }
 }
 .lp-hang {
+  --twig: var(--foreground);
   position: relative;
-  border-top: 1.5px solid var(--foreground);
+  border-top: 1.5px solid transparent; /* the wavy twig is drawn inside (Twig, components/hub.tsx) */
   padding: 22px 12px 0;
 }
 @media (min-width: 960px) {
@@ -423,37 +437,187 @@ html:has(.lp-page) {
   color: var(--primary-foreground);
   padding: clamp(14px, 2.4vh, 26px) clamp(14px, 1.6vw, 24px);
 }
-
-/* ---- The band of figures. ---- */
-
-.lp-figures {
-  display: grid;
-  min-height: 0;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-@media (min-width: 960px) {
-  .lp-figures {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+/* A short phone, such as 375 by 667: "Four hands" was about 32 px taller than the window. The room under each
+   twig, the gap between the two rows and the padding of the filled leaf are drawn tighter, which gives back
+   about 40 px. The cherry and the leaf still clear the words under them. */
+@media (max-width: 959px) and (max-height: 700px) {
+  #hands .lp-hang {
+    padding-top: 15px;
+  }
+  #hands .lp-twig {
+    row-gap: 14px;
+  }
+  .lp-hang-ripe .lp-hang-body {
+    padding: 10px 10px;
   }
 }
-.lp-figure {
+
+/* ---- Photographs. Each one sits in room the screen already had, and is left out where there is none.
+   No card, frame or shadow: a photo is cut by its shape (a strip, a circle) or set on the ground as a cut-out. ---- */
+
+
+/* Only two things on this page move without end: the band of words and the sway of the branch, both on the
+   first screen. The leaves on the twigs, the record, the falling beans and the cherry branch beside the
+   questions used to sway or float for ever; they stand still now (audit of 9 Dec 2026, U6). The drift below
+   is not a loop: it follows the scroll and stops when the page stops. */
+
+@keyframes lp-drift {
+  from { translate: 0 calc(24px + var(--i) * 6px); }
+  to { translate: 0 calc(-24px - var(--i) * 6px); }
+}
+
+/* Questions: a branch of Ugandan cherry hangs from the top of the screen at the right edge, beside the list, on a
+   wide window. A real photograph with its ground removed (photos/exports.json, "branch"). The photo's own frame cut
+   the branch straight across its top, so that cut lies on the top edge of the screen; the window's right edge cuts
+   the lower right corner, where the cut-out is weakest. */
+.lp-faq-branch {
+  display: none;
+}
+@media (min-width: 1280px) and (min-height: 700px) {
+  .lp-faq-branch {
+    position: absolute;
+    top: 0;
+    right: -5vw;
+    display: block;
+    /* the room beside the list, less 24 px, so no cherry touches the plus and minus marks; never above 420 px,
+       well inside the file's own 960 px */
+    width: min(calc((100vw - 860px) / 2 + 5vw - 24px), 420px);
+    pointer-events: none;
+  }
+  .lp-faq-branch img {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* Questions: a coffee seedling stands on the foot of the screen at the left, opposite the branch. Cut out
+   (photos/exports.json, "seedling"), so it stands on the ground with no frame. Kept small: the photo is soft. */
+.lp-faq-seedling {
+  display: none;
+}
+@media (min-width: 1280px) and (min-height: 700px) {
+  .lp-faq-seedling {
+    position: absolute;
+    bottom: 0;
+    left: clamp(16px, 2.5vw, 56px);
+    display: block;
+    /* the room beside the list, less its own margin and 24 px, so no leaf touches the first letter of a question */
+    width: min(calc((100vw - 860px) / 2 - 2.5vw - 24px), 240px);
+    pointer-events: none;
+  }
+  #questions .lp-head,
+  #questions .lp-faq {
+    position: relative;
+    z-index: 1;
+  }
+  .lp-faq-seedling img {
+    width: 100%;
+    height: auto;
+    max-height: 62vh;
+    object-fit: contain;
+    object-position: left bottom;
+  }
+}
+
+/* The foot: ripe cherry in a farmer's cupped hands, in a circle beside "Get access". */
+.lp-foot-photo {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 700px) {
+  .lp-foot-photo {
+    display: block;
+    width: min(30vw, 36vh);
+    flex: none;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+  .lp-foot-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* ---- The band of figures. No cards: each figure hangs from a twig (.lp-hang above) with its sentence beside it. ----
+   Phones hang the four rules one under another. A wide window hangs two to a row, so the figures can be very large.
+   --fig is the size of a figure. It follows the window's width and height together, so four rules always fit:
+   at 375 by 812 it is 97 px and the list is about 500 px of the 656 px left under the heading;
+   at 1280 by 720 it is 192 px and the two rows are about 420 px of the 506 px left. */
+
+/* The rules: first light cut as an arch, and four rules in a ruled list. One screen. */
+.lp-rules-scene {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(20px, 4vh, 40px);
+  align-content: center;
+}
+.lp-rules-sun {
+  height: 30vh;
+  overflow: hidden;
+  /* The top is a half circle, the sun's own shape. The foot is straight, like the horizon. */
+  border-radius: 999px 999px 0 0;
+}
+.lp-rules-sun img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 66%;
+}
+.lp-rules-title {
+  font-size: min(11vw, 7vh);
+  line-height: 0.92;
+}
+.lp-rules {
+  --fig: min(16vw, 9vh);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  border-radius: var(--radius-panel);
-  background-color: rgb(246 236 217 / 0.14);
-  padding: clamp(14px, 2.4vh, 28px) clamp(14px, 1.6vw, 24px);
+  margin-top: clamp(12px, 3vh, 32px);
 }
-.lp-figure dt {
-  font-size: min(24vw, 17vh);
+.lp-rule {
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  padding: clamp(8px, 1.6vh, 16px) 0;
+}
+.lp-rule:last-child {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+/* The figure and its sentence stand on one line: the foot of the sentence is level with the foot of the figure. */
+.lp-rule-line {
+  display: grid;
+  grid-template-columns: calc(var(--fig) * 1.7) minmax(0, 1fr);
+  align-items: end;
+  column-gap: clamp(12px, 1.6vw, 24px);
+}
+.lp-rule-figure {
+  font-size: var(--fig);
+  line-height: 0.8;
+  white-space: nowrap;
+  color: #f2b25c;
+}
+.lp-rule-means {
+  max-width: 40ch;
+  font-size: clamp(15px, 2.2vw, 18px);
+  line-height: 1.35;
 }
 @media (min-width: 960px) {
-  .lp-figure dt {
-    font-size: min(13vw, 30vh);
+  .lp-rules-scene {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: none;
+    align-items: center;
+    column-gap: 5vw;
+  }
+  .lp-rules-sun {
+    height: min(74vh, 640px);
+  }
+  .lp-rules-title {
+    font-size: min(5.6vw, 10vh);
+  }
+  .lp-rules {
+    --fig: min(6.4vw, 11vh);
+  }
+  .lp-rule-means {
+    font-size: clamp(16px, 1.35vw, 20px);
+    line-height: 1.4;
   }
 }
 
@@ -480,6 +644,13 @@ html:has(.lp-page) {
 .lp-faq summary::-webkit-details-marker {
   display: none;
 }
+/* A short phone, such as 375 by 667: with an answer open the list ran about 9 px past the foot of the window.
+   Each question keeps the 44 px a thumb needs and no more, which gives back about 25 px. */
+@media (max-width: 959px) and (max-height: 700px) {
+  .lp-faq summary {
+    min-height: 44px;
+  }
+}
 /* The mark is a filled square that turns from plus to minus. */
 .lp-faq summary::after {
   content: "+";
@@ -500,12 +671,12 @@ html:has(.lp-page) {
 
 /* ---- The foot: the name as wide as the window. ---- */
 
-.lp-foot-name {
-  font-size: min(19.5vw, 34vh);
-  font-weight: 900;
-  line-height: 0.8;
-  text-align: center;
-  white-space: nowrap;
+/* The lockup, as wide as the page. Its heart takes the dark theme's verdigris on this espresso band. */
+.lp-foot-name svg {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  height: auto;
 }
 .lp-foot a:focus-visible,
 .lp-green a:focus-visible {
@@ -514,16 +685,6 @@ html:has(.lp-page) {
 
 /* ---- Short windows: the records shrink before anything is cut. ---- */
 
-@media (max-height: 700px) {
-  .lp-flip-record {
-    zoom: 0.8;
-  }
-}
-@media (max-height: 560px) {
-  .lp-flip-record {
-    zoom: 0.64;
-  }
-}
 
 /* ---- Less motion: the words stand still, and nothing changes place. ---- */
 
@@ -538,7 +699,531 @@ html:has(.lp-page) {
   .lp-btn {
     transition: none;
   }
-  .lp-flip-stage {
+}
+
+/* ---- The harvest ring: the photo of the moment in a large circle, the others on a ring that turns. ---- */
+
+/* The screen holds while the page scrolls past it, and the ring turns.
+   The section is one window plus 15 % of a window for each photo: 1.75 windows for five. */
+.lp-wheel {
+  position: relative;
+  height: calc(100dvh + var(--wheel-steps) * 15dvh);
+}
+.lp-wheel-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: clamp(12px, 2.4vh, 24px);
+  overflow: clip;
+  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
+  /* the ring's size: as large as the room allows, square */
+  --ring: min(84vw, 58vh);
+}
+.lp-wheel-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.6vh, 16px);
+  text-align: center;
+}
+.lp-wheel-title {
+  font-size: min(11vw, 8vh);
+  line-height: 0.92;
+}
+.lp-wheel-say {
+  min-height: 2.9em;
+}
+.lp-wheel-caption {
+  max-width: 40ch;
+  font-size: clamp(15px, 2.2vw, 18px);
+  line-height: 1.4;
+}
+.lp-wheel-credit {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.65;
+}
+.lp-wheel-ring {
+  position: relative;
+  width: var(--ring);
+  aspect-ratio: 1;
+}
+/* the ring itself: a hairline circle the small photos sit on */
+.lp-wheel-rim {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.45;
+}
+/* the cherry at the top of the ring, where each next photo arrives */
+.lp-wheel-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background-color: var(--cherry, #a8361f);
+  z-index: 2;
+}
+/* the photo of the moment, a circle inside the ring */
+.lp-wheel-hub {
+  position: absolute;
+  inset: 17%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.lp-wheel-hub img,
+.lp-wheel-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* each small photo turns about the centre; its circle sits on the rim and stays upright */
+.lp-wheel-spoke {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.lp-wheel-dot {
+  position: absolute;
+  top: calc(var(--ring) / -2);
+  left: 0;
+  display: block;
+  width: calc(var(--ring) * 0.2);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  overflow: hidden;
+  border: 3px solid var(--background);
+  border-radius: 50%;
+}
+
+/* Wide windows: the words on the left, the ring on the right. */
+@media (min-width: 960px) {
+  .lp-wheel-stage {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: none;
+    column-gap: 5vw;
+    --ring: min(42vw, 72vh);
+  }
+  .lp-wheel-text {
+    align-items: flex-start;
+    justify-self: start;
+    text-align: left;
+  }
+  .lp-wheel-title {
+    font-size: min(6.4vw, 12vh);
+  }
+  .lp-wheel-caption {
+    font-size: clamp(17px, 1.5vw, 22px);
+  }
+}
+
+/* ---- Four hands: one record tag, stamped by each pair of hands in turn. See components/landing/hands.tsx. ---- */
+
+.lp-tag-track {
+  position: relative;
+}
+.lp-tag-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(10px, 2vh, 20px);
+  overflow: clip;
+  padding: var(--lp-bar) var(--lp-pad) clamp(16px, 3vh, 36px);
+}
+.lp-tag-words {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6vh, 16px);
+}
+.lp-tag-title {
+  font-size: min(10vw, 6.4vh);
+  line-height: 0.92;
+}
+/* Phones: the four hands as one row of short names under the title; the sentence of the moment below them. */
+.lp-tag-hands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.lp-tag-hands li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.45;
+  transition: opacity var(--t-press, 120ms) var(--ease);
+}
+.lp-tag-hands li[data-now],
+.lp-tag-hands li[data-done] {
+  opacity: 1;
+}
+.lp-tag-cherry {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.lp-tag-hands li[data-done] .lp-tag-cherry {
+  background-color: currentColor;
+}
+.lp-tag-hands li[data-now] .lp-tag-cherry {
+  border-color: var(--cherry, #a8361f);
+  background-color: var(--cherry, #a8361f);
+}
+.lp-tag-where {
+  font-size: 14px;
+  line-height: 1;
+}
+.lp-tag-who {
+  display: none;
+}
+.lp-tag-what {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lp-tag-say {
+  min-height: 4.2em;
+  max-width: 44ch;
+  font-size: clamp(15px, 2.2vw, 18px);
+  line-height: 1.4;
+}
+/* The tag hangs from the twig on a string. */
+.lp-tag-hang {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.lp-tag-string {
+  width: 1.5px;
+  height: clamp(14px, 4vh, 48px);
+  background-color: currentColor;
+  opacity: 0.6;
+}
+.lp-tag {
+  --tag-w: min(86vw, 46vh);
+  position: relative;
+  display: flex;
+  width: var(--tag-w);
+  flex-direction: column;
+  gap: 12px;
+  /* a shipping tag: the top corners clipped off, where the string goes through */
+  clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 100%, 0 100%, 0 9%);
+  background-color: var(--card);
+  border: 1px solid var(--foreground);
+  padding: 34px 20px 16px;
+  rotate: -2deg;
+}
+.lp-tag-hole {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background-color: var(--background);
+}
+.lp-tag-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+  padding-bottom: 10px;
+}
+.lp-tag-marks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  aspect-ratio: 1 / 0.92;
+}
+.lp-tag-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.lp-tag-mark {
+  display: grid;
+  width: 100%;
+  place-items: center;
+}
+.lp-tag-foot {
+  opacity: 0.6;
+}
+
+/* The marks. Inked, so each is one colour on the tag, a little see-through like ink on card. */
+.lp-stamp {
+  display: grid;
+  place-items: center;
+  color: var(--stamp);
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+.lp-stamp[data-tone="proven"] { --stamp: var(--proven); }
+.lp-stamp[data-tone="waiting"] { --stamp: #9a6b0c; }
+.lp-stamp[data-tone="ink"] { --stamp: #241b15; }
+.lp-stamp-small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lp-stamp-big {
+  font-family: var(--font-display);
+  font-size: calc(var(--tag-w) * 0.075);
+  line-height: 1;
+}
+.lp-stamp-round {
+  position: relative;
+  width: 82%;
+  aspect-ratio: 1;
+}
+.lp-stamp-ring {
+  position: absolute;
+  inset: 0;
+}
+.lp-stamp-middle {
+  width: 34%;
+  aspect-ratio: 1;
+}
+.lp-stamp-box {
+  gap: 2px;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+  padding: 8px 12px;
+}
+.lp-stamp-oval {
+  width: 90%;
+  aspect-ratio: 1.35;
+  padding: 0 10%;
+  text-align: center;
+  gap: 2px;
+  border: 2.5px double currentColor;
+  border-width: 4px;
+  border-radius: 50%;
+}
+.lp-stamp-oval .lp-stamp-small {
+  font-size: 9px;
+  white-space: nowrap;
+}
+/* The office's mark is wax, not ink: solid, raised, cherry red, with the lot code pressed into it. */
+.lp-seal {
+  position: relative;
+  display: grid;
+  width: 78%;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--cherry, #a8361f);
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.25));
+}
+.lp-seal-wax {
+  position: absolute;
+  inset: 0;
+}
+.lp-seal-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #f6ecd9;
+}
+.lp-seal-code {
+  font-family: var(--font-mono);
+  font-size: calc(var(--tag-w) * 0.032);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Wide windows: the words on the left with the four hands as a list, the tag on the right. */
+@media (min-width: 960px) {
+  .lp-tag-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    align-items: center;
+    column-gap: 6vw;
+  }
+  .lp-tag-title {
+    font-size: min(5.6vw, 10vh);
+  }
+  .lp-tag-hands {
+    grid-template-columns: none;
+    gap: 0;
+    margin-top: clamp(8px, 2vh, 20px);
+  }
+  .lp-tag-hands li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    padding: clamp(8px, 1.5vh, 14px) 0;
+  }
+  .lp-tag-hands li:last-child {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  }
+  .lp-tag-where {
+    font-size: clamp(22px, 2.2vw, 32px);
+  }
+  .lp-tag-who {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .lp-tag-say {
+    font-size: clamp(16px, 1.4vw, 20px);
+  }
+  .lp-tag {
+    --tag-w: min(34vw, 58vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-tag-hands li {
     transition: none;
+  }
+}
+
+/* ---- Story: each record holds the one before it; the view pulls back from the plot to the pack.
+   See landing/flip.tsx. ---- */
+
+.lp-nest {
+  position: relative;
+  background-color: var(--stone);
+}
+.lp-nest-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(10px, 2vh, 24px);
+  overflow: clip;
+  padding: calc(var(--lp-bar) + 8px) var(--lp-pad) clamp(18px, 3.5vh, 40px);
+}
+.lp-nest-title {
+  font-size: min(8.4vw, 5vh);
+  line-height: 0.92;
+}
+.lp-nest-room {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+}
+/* The window onto the cards: always one card in size, so the card in view fills it. */
+.lp-nest-frame {
+  position: relative;
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0 0 1px var(--foreground), 0 18px 40px -24px rgb(36 27 21 / 0.45);
+}
+.lp-nest-scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.lp-nest-card {
+  position: relative;
+  background-color: var(--card);
+  color: var(--foreground);
+}
+/* every card inside another has the hairline edge the frame gives the outer one */
+.lp-nest-slot > .lp-nest-card {
+  box-shadow: 0 0 0 2.5px var(--foreground);
+  border-radius: 12px;
+}
+.lp-nest-head {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lp-nest-record {
+  position: absolute;
+  top: 52px;
+  left: 20px;
+  width: 420px;
+  zoom: 0.7;
+}
+/* the innermost record has the card to itself */
+.lp-nest-record[data-alone] {
+  top: 76px;
+  left: 50%;
+  width: 440px;
+  translate: -50% 0;
+  zoom: 1;
+}
+.lp-nest-record > .rounded-\(--radius-panel\) {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.lp-nest-holds {
+  position: absolute;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cherry, #a8361f);
+}
+.lp-nest-slot {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.lp-nest-say {
+  min-height: 6.6em;
+}
+
+/* Wide windows: the title and the words on the left, the cards on the right. */
+@media (min-width: 960px) {
+  .lp-nest-stage {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 4vw;
+    align-items: center;
+  }
+  .lp-nest-title {
+    grid-area: 1 / 1;
+    align-self: end;
+    font-size: min(4.6vw, 8.4vh);
+  }
+  .lp-nest-say {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+  .lp-nest-room {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 100%;
   }
 }

@@ -11,7 +11,7 @@
 Mwanyi Ai is a phone app for the people who buy coffee in Uganda. It does their daily coffee math (moisture, out-turn, price, receipts, cash) and records which farm every kilo came from. That record keeps EU-bound coffee separate and becomes a buyer-ready EUDR evidence pack. It is sold to exporters, cooperatives, washing stations and dry mills. Farmers pay nothing.
 
 - **Buyer side, first:** offline intake and receipts, then moisture, out-turn and ledger tools, segregated lot tracking with weight reconciliation, and EUDR evidence packs.
-- **Farmer side, second:** weather and dry-season alerts by SMS, then crop diagnosis and quality advice trained on Ugandan field photos.
+- **Farmer side, second:** the Coffee Assistant, an all-round coffee helper (growing, plant health, drying, quality, prices, selling) asked through the field agent, plus weather and dry-season alerts by SMS. Later, readings from farm sensors such as soil sensors make its advice fit each farm.
 - **Bridge:** a public indicative price board, and later an opt-in map of collection centers and "Sell Ready" pings.
 
 Uganda's government is mapping farms for a national registry and has approved five traceability providers. Mwanyi Ai builds on the registry rather than competing with it. See [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md) for the phases and the open decisions.

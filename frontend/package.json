@@ -12,9 +12,13 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "photos": "node scripts/photos/export.mjs",
+    "photos:check": "node scripts/photos/export.mjs --check",
+    "check:overlaps": "node scripts/check-overlaps.mjs"
   },
   "dependencies": {
+    "@formkit/auto-animate": "^0.11.0",
     "@opennextjs/cloudflare": "^1.20.20",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
@@ -32,6 +36,8 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "playwright-core": "^1.65.2",
+    "sharp": "0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2",

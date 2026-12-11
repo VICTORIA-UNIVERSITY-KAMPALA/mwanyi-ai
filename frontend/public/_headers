@@ -1,0 +1,11 @@
+# Read by Cloudflare's asset layer, which serves these files before the Worker runs.
+# The headers in next.config.ts never reach them.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+
+# Build files: Next puts a hash of the content in every name.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Photographs written by scripts/photos/export.mjs: the name carries a hash of the file's own bytes.
+/images/p/*
+  Cache-Control: public, max-age=31536000, immutable

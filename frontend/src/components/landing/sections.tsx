@@ -1,8 +1,10 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CoffeeBranch } from "@/components/illustrations";
 import { Logo } from "@/components/logo";
+import { Photo } from "@/components/photo";
 import { Flip, type Stage } from "./flip";
-import { Arrive, InView, Settle, Word } from "./motion";
+import { InView, Land, Word } from "./motion";
 import { Lot, Pack, Plot, Receipt } from "./story";
 
 /*
@@ -12,11 +14,21 @@ import { Lot, Pack, Plot, Receipt } from "./story";
  * feel of the Framer template "Fizz" on top of that, not its layout: a floating bar, a band of moving words,
  * a record that swaps as the page scrolls, one band of flat colour with big figures, and the name set huge at the foot.
  * Every screen is one window tall and holds all of its own content.
+ *
+ * After the audit of 9 Dec 2026 (docs/AUDIT_2026-12-08.md, U5 and U6) the page also keeps these rules:
+ * only two things move without end, the band of words and the sway of the branch; nothing on the page is numbered;
+ * headings have no small label above them; and nothing sits in a card.
  */
 
 const plain = "inline-flex min-h-11 items-center font-medium no-underline underline-offset-8 hover:underline";
 
-/** The floating bar: logo, the parts of the page, and the one way in. It is solid, so nothing shows through it. */
+// The sample evidence pack: a fixed, labelled sample that /share shows with no server (components/shared-pack.tsx).
+const SAMPLE_PACK = "/share/sample";
+
+/**
+ * The floating bar: logo, the parts of the page, and the one way in. It is solid, so nothing shows through it.
+ * "Sign in" is drawn in outline here, so the one filled button on the first screen is the sample pack.
+ */
 export function Bar() {
   return (
     <header className="lp-bar">
@@ -30,18 +42,21 @@ export function Bar() {
         <a href="#questions" className={plain}>Questions</a>
         <Link href="/market-board" className={plain}>Prices</Link>
       </nav>
-      <Link href="/login" className="lp-btn lp-btn-filled lp-btn-small">Sign in</Link>
+      <Link href="/login" className="lp-btn lp-btn-line lp-btn-small">Sign in</Link>
     </header>
   );
 }
 
 const TICKER = ["Robusta", "Arabica", "Grown in Uganda", "Traced to the plot", "Sealed for the EUDR", "Works with no network"];
 
-/** A thin band of moving words along the foot of the first screen. Written twice so it loops with no gap. */
+/**
+ * A thin band of moving words along the foot of the first screen. Written twice so it loops with no gap.
+ * Open space parts the phrases. There is no dot between them.
+ */
 function Ticker() {
   const run = (hidden: boolean) => (
     <span className="lp-ticker-run" aria-hidden={hidden || undefined}>
-      {TICKER.map((w) => <span key={w} className="lp-ticker-word">{w}<i className="lp-ticker-dot" /></span>)}
+      {TICKER.map((w) => <span key={w} className="lp-ticker-word">{w}</span>)}
     </span>
   );
   return (
@@ -55,26 +70,45 @@ function Ticker() {
  * The first screen, the same open scene as sign-in: the branch crosses the top of the window and sways a
  * little, the headline stands on the ground, and the way in is beside it. The branch has a space of its own,
  * so no leaf touches a letter.
+ *
+ * Changed after the audit of 9 Dec 2026 (U5). The headline, the two lines about the product and the two ways on
+ * are one group, and the headline is the largest thing on the screen. On a wide window the group stands at the
+ * left and both pictures keep to the right: the branch above, the beans under it. On a phone the branch fills
+ * the room above the group and sits right on top of it. The first button opens a sample evidence pack, because
+ * a visitor has nothing to sign in to; "Sign in" comes second.
+ *
+ * The group arrives by CSS alone (.lp-hero-rise and .lp-arrive in landing.css), not by Motion. Motion only starts
+ * once the page's script has run, which on a slow phone connection can take seconds, and until then a Motion
+ * arrival is held invisible. A CSS arrival starts with the first paint, and the markup is the same on the server
+ * and in the browser, so there is nothing for React to correct.
  */
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="lp-scene lp-hero">
       <div className="lp-hero-branch" aria-hidden="true">
-        <CoffeeBranch className="lp-sway block w-full text-foreground" />
+        {/* The branch is drawn as large as its room allows. See .lp-hero-branch-fit in landing.css. */}
+        <div className="lp-hero-branch-fit">
+          <CoffeeBranch className="lp-sway block h-full w-full text-foreground" />
+        </div>
+      </div>
+      {/* A heap of picked cherry, as if dropped from the branch above it: a cut-out, so it lies on the ground. Wide windows only. */}
+      <div className="lp-hero-burst" aria-hidden="true">
+        <Photo id="heap" sizes="(min-width: 960px) 20vw, 1px" />
       </div>
       <div className="lp-hero-ground">
-        <h1 id="hero-title" className="lp-hero-title"><Word>Every bag, back to its plot.</Word></h1>
-        <div className="flex max-w-[30rem] flex-col items-start gap-4">
-          <Arrive i={2}>
-            <p className="text-[16px] leading-[1.45] lg:text-[18px]">
-              Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
-              then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
-            </p>
-          </Arrive>
-          <Arrive i={3} className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/login" className="lp-btn lp-btn-filled">Sign in</Link>
-            <a href="#story" className="lp-link">Follow one bag</a>
-          </Arrive>
+        {/* The three lines are set by hand, so the headline breaks the same way at every size. */}
+        <h1 id="hero-title" className="lp-hero-title">
+          <span className="block overflow-clip pt-[0.08em]">
+            <span className="lp-hero-rise block">Every bag,<br />back to<br />its plot.</span>
+          </span>
+        </h1>
+        <p className="lp-arrive max-w-[30rem] text-[16px] leading-[1.45] lg:text-[18px]" style={{ "--i": 2 } as CSSProperties}>
+          Mwanyi Ai records the plot, the delivery and the lot for Robusta and Arabica grown in Uganda,
+          then seals the evidence an EU buyer needs under the deforestation regulation, the EUDR.
+        </p>
+        <div className="lp-arrive flex flex-wrap items-center gap-x-6 gap-y-1" style={{ "--i": 3 } as CSSProperties}>
+          <Link href={SAMPLE_PACK} className="lp-btn lp-btn-filled">See a sample evidence pack</Link>
+          <Link href="/login" className="lp-link">Sign in</Link>
         </div>
       </div>
       <Ticker />
@@ -84,19 +118,19 @@ export function Hero() {
 
 const STAGES: Stage[] = [
   {
-    word: "Plot", tone: "cream", title: "The plot boundary", record: <Plot />,
+    word: "Plot", title: "The plot boundary", record: <Plot />,
     caption: "A field agent walks the edge of the garden with a phone. The app keeps the true outline and its coordinates, and refuses a GPS reading weaker than 20 m.",
   },
   {
-    word: "Receipt", tone: "sand", title: "The receipt", record: <Receipt />,
+    word: "Receipt", title: "The receipt", record: <Receipt />,
     caption: "Each delivery is weighed, graded and tied to the plot it grew on. The receipt saves with no network and sends itself later. A farmer with a phone number gets it by SMS.",
   },
   {
-    word: "Lot", tone: "green", title: "The lot", record: <Lot />,
+    word: "Lot", title: "The lot", record: <Lot />,
     caption: "Receipts are grouped into batches, mill lots and an export lot. Coffee from mapped, screened plots stays in its own stream, and the app refuses to mix other coffee into it.",
   },
   {
-    word: "Pack", tone: "ink", title: "The sealed evidence pack", record: <Pack />,
+    word: "Pack", title: "The sealed evidence pack", record: <Pack />,
     caption: "The exporter issues one pack for the lot: plot coordinates ready for the EU Information System, the chain of custody, the screening report and a checksum for every file.",
   },
 ];
@@ -104,48 +138,6 @@ const STAGES: Stage[] = [
 /** One delivery followed through the four records. The records are examples, and the last line says so. */
 export function Story() {
   return <Flip stages={STAGES} />;
-}
-
-const WORK: { where: string; who: string; what: string; ripe: boolean }[] = [
-  {
-    where: "In the garden", who: "Field agent", ripe: false,
-    what: "Registers the farmer, records the farmer's consent, and walks the plot boundary. All of it works with no network.",
-  },
-  {
-    where: "At the buying post", who: "Clerk", ripe: false,
-    what: "Weighs and grades each delivery and gives a receipt. A photo of the sample can be sent for an AI defect estimate, but the clerk's grade stays the record.",
-  },
-  {
-    where: "At the office", who: "Exporter or cooperative", ripe: true,
-    what: "Reviews the plots that screening flagged, groups receipts into lots, keeps the EU stream apart, and issues the evidence pack.",
-  },
-  {
-    where: "In Europe", who: "Importer", ripe: false,
-    what: "Opens the pack from a link the exporter sends. No account is needed. The link expires and the exporter can withdraw it.",
-  },
-];
-
-/**
- * Who does what. The four pairs of hands hang from one twig, each under its own cherry and leaf, the way the
- * app hangs things on its branch. The office, where the pack is issued, is the one filled leaf.
- */
-export function Hands() {
-  return (
-    <section id="hands" aria-labelledby="hands-title" className="lp-scene">
-      <h2 id="hands-title" className="lp-head"><Word>Four hands, one record</Word></h2>
-      <ol className="lp-twig">
-        {WORK.map((w, i) => (
-          <li key={w.where} className={w.ripe ? "lp-hang lp-hang-ripe" : "lp-hang"}>
-            <Settle i={i} className="lp-hang-body">
-              <p className="lp-kicker">{w.who}</p>
-              <h3 className="font-display text-[clamp(24px,3vw,42px)] leading-[0.95]">{w.where}</h3>
-              <p className="text-[14px] leading-[1.4] lg:text-[16px]">{w.what}</p>
-            </Settle>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
 }
 
 // Each figure is a rule the product enforces or a format it writes. None is a measured result.
@@ -156,21 +148,40 @@ const FIGURES: { figure: string; unit?: string; means: string }[] = [
   { figure: "0", means: "bars of signal needed to weigh coffee and give a receipt. It sends later." },
 ];
 
-/** The rules the app keeps, as four big figures on a band of verdigris. */
+/**
+ * The rules the app keeps. Redone on 10 Dec 2026: the owner asked for a redo of the four figures on a verdigris
+ * band, which ran past one screen and read as a statistics strip.
+ *
+ * Now one screen on espresso: first light over the hills, cut as an arch (the sun's own shape), on the left,
+ * and the four rules as a short ruled list on the right, each a big figure with its sentence beside it.
+ * The sentence carries on from the figure, so each rule reads as one line: "6 decimal places in every plot
+ * coordinate". Phones put the arch above the list, shorter.
+ */
 export function Rules() {
   return (
-    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-green">
-      <h2 id="rules-title" className="lp-head"><Word>The rules it keeps</Word></h2>
-      <dl className="lp-figures">
-        {FIGURES.map((f, i) => (
-          <Settle key={f.means} i={i} className="lp-figure">
-            <dt className="num font-display leading-[0.8]">
-              {f.figure}{f.unit && <span className="ml-[0.08em] text-[0.36em]">{f.unit}</span>}
-            </dt>
-            <dd className="text-[14px] leading-[1.4] lg:text-[16px]">{f.means}</dd>
-          </Settle>
-        ))}
-      </dl>
+    <section id="rules" aria-labelledby="rules-title" className="lp-scene lp-ink lp-rules-scene">
+      <InView className="lp-rules-sun" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a plain file: the Worker has no image optimiser */}
+        <img src="/images/sunrise-ridges.webp" alt="" width={1600} height={1000} loading="lazy" decoding="async" />
+      </InView>
+      <div className="lp-rules-body">
+        <h2 id="rules-title" className="lp-rules-title font-display"><Word>The rules it keeps</Word></h2>
+        <ol className="lp-rules">
+          {FIGURES.map((f, i) => (
+            <li key={f.means} className="lp-rule">
+              <Land i={i}>
+                <p className="lp-rule-line">
+                  <span className="lp-rule-figure num font-display">
+                    {f.figure}{f.unit && <span className="ml-[0.06em] text-[0.4em]">{f.unit}</span>}
+                  </span>
+                  {" "}
+                  <span className="lp-rule-means">{f.means}</span>
+                </p>
+              </Land>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
@@ -207,14 +218,23 @@ export function Questions() {
   return (
     <section id="questions" aria-labelledby="questions-title" className="lp-scene">
       <h2 id="questions-title" className="lp-head"><Word>Questions</Word></h2>
-      <InView className="lp-faq">
+      {/* A coffee seedling stands at the left, on the foot of the screen, where a wide window leaves room beside the list. */}
+      <InView className="lp-faq-seedling" aria-hidden="true">
+        <Photo id="seedling" sizes="(min-width: 1280px) 15vw, 1px" />
+      </InView>
+      {/* A branch of Ugandan cherry hangs from the top at the right edge, opposite the seedling. */}
+      <InView className="lp-faq-branch" aria-hidden="true">
+        <Photo id="branch" sizes="(min-width: 1280px) 24vw, 1px" />
+      </InView>
+      {/* The list only moves into place and is never see-through, so it can be read before the page's script has run. */}
+      <Land className="lp-faq">
         {QUESTIONS.map((item, i) => (
           <details key={item.q} name="lp-faq" open={i === 0}>
             <summary><h3 className="font-sans text-[16px] font-semibold normal-case leading-snug tracking-normal lg:text-[18px]">{item.q}</h3></summary>
             <p className="max-w-[44rem] pb-4 text-[14px] leading-[1.45] text-muted-foreground lg:text-[16px]">{item.a}</p>
           </details>
         ))}
-      </InView>
+      </Land>
     </section>
   );
 }
@@ -223,24 +243,32 @@ export function Questions() {
 export function Foot() {
   return (
     <footer id="contact" className="lp-scene lp-ink lp-foot">
-      <div className="flex flex-1 flex-col justify-center gap-5">
-        <InView className="flex max-w-[36rem] flex-col items-start gap-4">
+      <div className="flex flex-1 items-center justify-between gap-10">
+        {/* Words only move into place, never fade, so they can be read before the page's script has run. */}
+        <Land className="flex max-w-[36rem] flex-col items-start gap-4">
           <h2 className="font-display text-[clamp(30px,4.4vw,56px)] leading-[0.95]">Get access</h2>
           <p className="text-[16px] leading-[1.45] lg:text-[18px]">
             There is no form to fill. If your exporter or cooperative already uses Mwanyi Ai, ask their
             office to add your mobile number, then sign in with it. Buying coffee from Uganda? Ask your
             supplier for the evidence pack link for your lot.
           </p>
-          <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <Link href="/login" className="lp-btn lp-btn-cream">Sign in</Link>
+            <Link href={SAMPLE_PACK} className="lp-link">See a sample evidence pack</Link>
+          </div>
+        </Land>
+        <InView i={1} className="lp-foot-photo">
+          <Photo id="hands" sizes="(min-width: 960px) 30vw, 1px" />
         </InView>
       </div>
-      <p aria-hidden="true" className="lp-foot-name font-display"><Word>Mwanyi Ai</Word></p>
+      <div aria-hidden="true" className="lp-foot-name"><Word><Logo heart="#5fc2ae" /></Word></div>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
         <p className="text-[14px]">Mwanyi is the Luganda word for coffee. The records shown on this page are examples.</p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
           <a href="#story" className={plain}>Records</a>
           <a href="#questions" className={plain}>Questions</a>
           <Link href="/market-board" className={plain}>Prices</Link>
+          <Link href="/credits" className={plain}>Photo credits</Link>
         </nav>
       </div>
     </footer>

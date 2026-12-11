@@ -1,14 +1,14 @@
 # Mwanyi Ai — Feature Specifications
 
-**Version 1.3.** Amended December 8, 2026 after the Uganda research and documentation audit: conversion ratios by species with sources, moisture targets by form, grades by form, pilot tiers made consistent, and the AI data and weather plan. References like (F1) point to [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md). v1.2 (same day) added the form/grade split and the pricing and ledger engine. Version 1.1 was the loophole review; references like (T1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
+**Version 1.4.** Amended December 11, 2026: the AI Planting Hub is now the Coffee Assistant, an all-round coffee helper, and its written questions move into the pilot (see section B). Farm sensors are named as future context for the Assistant. v1.3 was amended December 8, 2026 after the Uganda research and documentation audit: conversion ratios by species with sources, moisture targets by form, grades by form, pilot tiers made consistent, and the AI data and weather plan. References like (F1) point to [AUDIT_2026-12-08.md](AUDIT_2026-12-08.md). v1.2 (same day) added the form/grade split and the pricing and ledger engine. Version 1.1 was the loophole review; references like (T1) point to [LOOPHOLE_ANALYSIS.md](LOOPHOLE_ANALYSIS.md).
 
 ## Scope tiers for the 30-day pilot (P1)
 
 | Tier | Meaning | Features |
 |------|---------|----------|
 | **P0** | Must be in the field. The paid engine. | 1, 2, 3, 9 |
-| **P1** | Ships only if P0 is in the field by day 18. | 4, 7, 8 (PWA only) |
-| **P2** | Deferred until after the pilot. | 5, 6, weather alerts, CWD/nutrient classes, WhatsApp, inbound SMS, pest heatmap, AI ledger ingestion |
+| **P1** | Ships only if P0 is in the field by day 18. | 4, 6 (written questions in the PWA), 7, 8 (PWA only) |
+| **P2** | Deferred until after the pilot. | 5, the supply-shed health map in 6, weather alerts, CWD/nutrient classes, WhatsApp, inbound SMS, pest heatmap, AI ledger ingestion |
 
 The v1.2 pricing and buyer ledger engine is the first build after the locked 30-day pilot; it does not change the P0/P1/P2 set above. Moving features 10 and 13 into the pilot is an open founder decision (see [PRODUCT_PLAN.md](PRODUCT_PLAN.md#open-decisions-for-the-founders-v13)). Everything marked "post-pilot" below is outside the P0/P1/P2 set. (D1, D2, D7)
 
@@ -151,11 +151,24 @@ This is the primary buyer utility. It runs on the same offline records as intake
 
 ---
 
-## B. Secondary Module: AI Planting Hub (`/planting`)
+## B. Secondary Module: Coffee Assistant (`/planting`)
 
-All AI output is labelled advisory. Diagnoses carry a confidence value, and below the threshold the answer is "show this to your agronomist". Chemical products are named only from an approved list kept by the partner's agronomist. Until that list exists the hub gives cultural and organic measures only. (T8)
+The two sides of Mwanyi Ai, in order: **buyers and exporters first, farmers second.** The buyer tools above are the product that is paid for. The Coffee Assistant is how the farmer side gets its value, through the field agent in the pilot and directly later.
 
-### 4. AI Plant & Cherry Doctor — P1
+The Assistant is an **all-round coffee helper**, not only a photo checker. An agent, and later a farmer, can ask it anything about coffee (v1.4):
+
+- **Growing:** planting, pruning, shade, fertiliser, the season calendar.
+- **Plant health:** sick leaves, berries, twigs and pests. A photo is one way to ask (feature 4), not the only way.
+- **Harvest and drying:** when to pick, how to dry, moisture targets, rain while kiboko is drying.
+- **Quality and selling:** why a delivery lost money, how grading works, today's indicative prices, where and when to sell.
+
+It answers in the user's language and uses what the app already knows: that farmer's receipts and deductions, the posted and indicative prices, and the forecast for the plot. In future it also uses readings from farm sensors (see Hardware below). It says which records it used.
+
+Safety rules for every answer:
+
+- All AI output is labelled advisory. Diagnoses carry a confidence value, and below the threshold the answer is "show this to your agronomist". Chemical products are named only from an approved list kept by the partner's agronomist. Until that list exists the hub gives cultural and organic measures only. (T8)
+
+### 4. Photo plant check (Plant & Cherry Doctor), part of the Assistant — P1
 - Photo of leaves, stems, or berries, taken offline and analysed on sync or at once when online
 - Screens for Coffee Leaf Rust, Coffee Berry Disease, Black Coffee Twig Borer
 - Action steps in English or Luganda
@@ -164,9 +177,12 @@ All AI output is labelled advisory. Diagnoses carry a confidence value, and belo
 ### 5. Plot Harvest Readiness Estimator — P2
 - Branch photo estimating share of ripe cherry, with a harvest window
 
-### 6. Multilingual Agronomy Copilot & Supply-Shed Health Log — P2
-- Text Q&A in the PWA. Voice and WhatsApp follow later.
-- Disease reports plotted on the organization's map
+### 6. Written questions (all-round copilot) — P1; supply-shed health map — P2
+- Written questions in the PWA on every topic listed at the top of this section, in English first. Luganda only once a native speaker has reviewed it. Voice and WhatsApp follow later. (v1.4: moved from P2)
+- The conversation is kept on the phone; questions asked offline are sent when the phone syncs.
+- No farmer name or phone number is sent to the AI provider.
+- Logged to `planting_ai_sessions` like feature 4.
+- P2: disease reports plotted on the organization's map.
 
 ### Phase 2 additions (v1.2, ordered in v1.3)
 
@@ -184,9 +200,11 @@ Generic photo-to-diagnosis apps already exist in Uganda (KawaScan, a Busitema Un
 - **Our own data:** every photo an agent takes is stored with plot, date and the agronomist's confirmed label (with consent, and with no farmer name or phone sent to an AI provider). The model is retrained on this set before it gives farmers any diagnosis.
 - **Release test:** accuracy is measured on Ugandan field photos the model has not seen, per disease, before a class is switched on.
 
-### Hardware (v1.3)
+### Hardware (v1.3, amended v1.4)
 
-Bluetooth scales and moisture meters, weather stations and soil sensors are post-pilot and built only when a paying customer asks. Most moisture meters used in Uganda have no data connection, so the clerk types the reading. Hardware adds cost, breakage and support.
+**Farm sensors for the Assistant (future, farmer side).** Third-party hardware on the farm, such as soil moisture and nutrient sensors and small weather stations, will feed readings to the Assistant so its advice fits that farmer's own plot rather than the district average. Readings are linked to the plot, come in through a provider interface (no vendor chosen), and stay limited to the organizations the farmer is registered with. Not in the pilot.
+
+Bluetooth scales and moisture meters on the buyer side, and the farm sensors above, are post-pilot and built only when a paying customer asks. Most moisture meters used in Uganda have no data connection, so the clerk types the reading. Hardware adds cost, breakage and support.
 
 ---
 
@@ -262,6 +280,7 @@ Home screens:
 
 ## Changelog
 
+- **v1.4 — December 11, 2026:** AI Planting Hub renamed Coffee Assistant and described as an all-round coffee helper. Written questions (feature 6) moved from P2 to P1. Buyers and exporters first, farmers second, stated at the top of section B. Farm sensors added as future context for the Assistant.
 - **v1.3 — December 8, 2026:** Yield ratios by species with sources, and Arabica parchment stages added; kiboko → FAQ raised to 55–60%. Moisture targets by form. Grades split into farm-gate and export grades. Harvest date and the center map marked post-pilot; the map made opt-in. Price board source named as the Coffee Directorate, Drugar added. Weather alerts ordered first among farmer features; quality coach, training-data plan and hardware policy added.
 - **v1.2 — December 8, 2026:** Split `coffee_form` from `grade`; added the two-stage yield model; added the Phase 1 pricing and buyer ledger engine; added the public verified center map; added weather alerts, harvest date at intake, and CWD/nutrient/ripeness roadmap classes.
 - **v1.1 — November 30, 2026:** Loophole review amendments.

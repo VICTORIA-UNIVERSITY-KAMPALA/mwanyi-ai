@@ -1,0 +1,34 @@
+/*
+ * How a button answers. See DESIGN.md, sections 4 and 7, and the audit of 9 December, U3.
+ * Each motion here is 240 ms and eases out. For people who ask for less motion nothing moves:
+ * the check is simply there, and a refused field simply shows its dashed line.
+ */
+
+/* Done: the check draws itself, once. The path is given a length of 1, so one dash covers all of it. */
+@keyframes fb-check {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.fb-check {
+  stroke-dasharray: 1 2;
+  animation: fb-check 240ms var(--ease) both;
+}
+
+/* A refused PIN shakes its field once, sideways. The password field in components/ui.tsx carries this class.
+   It runs when the field turns invalid, and again only after the field has been valid in between. */
+@keyframes fb-shake {
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.fb-refuse[aria-invalid="true"] {
+  animation: fb-shake 240ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-check,
+  .fb-refuse[aria-invalid="true"] {
+    animation: none;
+  }
+}

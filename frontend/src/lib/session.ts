@@ -35,6 +35,25 @@ export function setSession(s: Session): void {
   window.dispatchEvent(new Event("mwanyi:session"));
 }
 
+/**
+ * Changes facts about the person in the stored session: a name the server now gives, the phone number.
+ * It does not touch the lock clock, so reading the profile never puts off the next PIN question,
+ * and it cannot change who is signed in or for how long. Nothing happens when nobody is signed in,
+ * or when someone else has signed in since the answer was asked for.
+ */
+export function patchSession(
+  userId: string, patch: Partial<Omit<Session, "token" | "userId" | "orgId" | "expiresAt">>,
+): Session | null {
+  const s = getStoredSession();
+  if (!s || s.userId !== userId) return null;
+  const next: Session = { ...s, ...patch, token: s.token, userId: s.userId, orgId: s.orgId, expiresAt: s.expiresAt };
+  const raw = JSON.stringify(next);
+  if (raw === JSON.stringify(s)) return s;
+  localStorage.setItem(KEY, raw);
+  window.dispatchEvent(new Event("mwanyi:session"));
+  return next;
+}
+
 export function clearSession(): void {
   localStorage.removeItem(KEY);
   localStorage.removeItem(LOCK_KEY);
@@ -104,8 +123,22 @@ export function shellNavFor(role: Role): { left: NavItem[]; right: NavItem[]; mo
   return { left: four.slice(0, 2), right: four.slice(2, 4), more: all.filter((n) => !four.includes(n)) };
 }
 
+/**
+ * The session of the person who can use the app on this phone: stored, and either still valid or
+ * guarded by a PIN, so an agent working offline past the token's end keeps going behind the PIN.
+ * The shell sends anyone else to sign in, so the sign-in page and "/" use this same test.
+ */
+export function usableSession(): Session | null {
+  const s = getStoredSession();
+  return s && (!isExpired(s) || hasPin()) ? s : null;
+}
+
+/**
+ * Where a signed-in person lands: after signing in, on opening the app from its icon, and on "/".
+ * It is the home screen for the role, never a form: a field agent opens on field home, not on Buy.
+ */
 export function homeFor(role: Role): string {
-  return role === "buying_agent" || role === "agronomist" ? "/intake" : "/dashboard";
+  return hubFor(role);
 }
 
 /** Where the name at the top centre leads: the hub screen for the role. */

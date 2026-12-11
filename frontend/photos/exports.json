@@ -1,0 +1,162 @@
+{
+  "note": "One row per shipped photograph. Read by scripts/photos/export.mjs (npm run photos). crop and focus are in pixels of the source file: the master, or the cut-out when from is cut-out. Every crop here was chosen by eye and the shipped files were looked at. Change a row, run the export, look at the new files, then commit.",
+  "exports": [
+    {
+      "id": "garden",
+      "photo": "coffee-banana-garden.jpg",
+      "from": "master",
+      "crop": {
+        "left": 600,
+        "top": 180,
+        "width": 900,
+        "height": 900
+      },
+      "widths": [
+        240,
+        416,
+        800
+      ],
+      "alt": "",
+      "changes": "cropped to a square",
+      "usedOn": [
+        "/"
+      ],
+      "quality": 62
+    },
+    {
+      "id": "hands",
+      "photo": "hands-cherry.jpg",
+      "from": "master",
+      "crop": {
+        "left": 720,
+        "top": 80,
+        "width": 2400,
+        "height": 2400
+      },
+      "widths": [
+        240,
+        420,
+        800
+      ],
+      "precache": 240,
+      "alt": "Ripe red coffee cherry held in a farmer's two cupped hands.",
+      "changes": "cropped to a square",
+      "usedOn": [
+        "/",
+        "/farmers"
+      ]
+    },
+    {
+      "id": "heap",
+      "photo": "cherry-twig-heap.jpg",
+      "from": "cut-out",
+      "widths": [
+        256,
+        512,
+        768
+      ],
+      "alt": "",
+      "changes": "background removed, cropped",
+      "usedOn": [
+        "/"
+      ]
+    },
+    {
+      "id": "branch",
+      "photo": "ripe-ugandan-3.jpg",
+      "from": "cut-out",
+      "widths": [
+        320,
+        640,
+        960
+      ],
+      "alt": "",
+      "changes": "background removed, cropped",
+      "usedOn": [
+        "/"
+      ]
+    },
+    {
+      "id": "seedling",
+      "photo": "seedling-02.jpg",
+      "from": "cut-out",
+      "widths": [
+        200,
+        400,
+        640
+      ],
+      "alt": "",
+      "changes": "background removed, cropped",
+      "usedOn": [
+        "/"
+      ]
+    },
+    {
+      "id": "hills",
+      "photo": "sipi-landscape.jpg",
+      "from": "master",
+      "crop": {
+        "left": 1000,
+        "top": 0,
+        "width": 864,
+        "height": 1080
+      },
+      "widths": [
+        240,
+        480,
+        640,
+        864
+      ],
+      "precache": 240,
+      "alt": "",
+      "changes": "cropped to an upright shape",
+      "usedOn": [
+        "/market-board"
+      ],
+      "quality": 62
+    },
+    {
+      "id": "basket",
+      "photo": "basket-dry-coffee.jpg",
+      "from": "master",
+      "crop": {
+        "left": 260,
+        "top": 33,
+        "width": 1400,
+        "height": 1400
+      },
+      "widths": [
+        240,
+        420
+      ],
+      "precache": 240,
+      "alt": "",
+      "changes": "cropped to a square",
+      "usedOn": [
+        "PIN lock"
+      ],
+      "quality": 68
+    },
+    {
+      "id": "cluster",
+      "photo": "ripe-ugandan-4.jpg",
+      "from": "master",
+      "crop": {
+        "left": 700,
+        "top": 700,
+        "width": 1400,
+        "height": 1400
+      },
+      "widths": [
+        240,
+        420
+      ],
+      "precache": 240,
+      "alt": "",
+      "changes": "cropped to a square",
+      "usedOn": [
+        "/dashboard"
+      ]
+    }
+  ]
+}

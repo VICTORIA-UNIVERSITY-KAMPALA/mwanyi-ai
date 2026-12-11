@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { HomeGate } from "@/components/landing/home-gate";
 import { LandingMotion } from "@/components/landing/motion";
-import { Bar, Foot, Hands, Hero, Questions, Rules, Story } from "@/components/landing/sections";
+import { Hands } from "@/components/landing/hands";
+import { Bar, Foot, Hero, Questions, Rules, Story } from "@/components/landing/sections";
+import { Harvest } from "@/components/landing/wheel";
 import "./landing.css";
 
 const TITLE = "Mwanyi Ai: Ugandan coffee traced to its plot, for the EUDR";
@@ -32,7 +34,8 @@ export default function LandingPage() {
       <HomeGate />
       <LandingMotion>
         {/* The scroller. It is one window tall and moves one screen at a time. See landing.css. */}
-        <div className="lp-page">
+        {/* "light": this page is paper whatever the phone is set to. See tokens.css and ".lp-page" in landing.css. */}
+        <div className="lp-page light">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-30 focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">
             Skip to the page
           </a>
@@ -41,6 +44,7 @@ export default function LandingPage() {
             <Hero />
             <Story />
             <Hands />
+            <Harvest />
             <Rules />
             <Questions />
           </main>

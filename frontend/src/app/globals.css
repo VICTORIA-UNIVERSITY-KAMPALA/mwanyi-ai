@@ -69,6 +69,23 @@ body {
 }
 
 @layer base {
+  /* Dropdowns (11 Dec 2026). Every select gets the app's chevron instead of the browser's own, on the field's
+     milk ground, with room so long names end in an ellipsis and never run under the chevron. On a phone the
+     list that opens stays the phone's own picker: it is large, familiar and works with one thumb. */
+  select {
+    appearance: none;
+    background-image: var(--chevron);
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 18px 18px;
+    padding-right: 40px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  select:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
   /* The display face is a stencil and is always set in capitals. The capitals come from here, so the words in
      the source stay in sentence case for screen readers and for copying. */
   h1, h2, .font-display {
@@ -92,6 +109,11 @@ p {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+/* A heading that only takes focus by script (Settings, when a section opens) is not a control, so it gets
+   no ring. The screen reader still lands on it. */
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,16 +166,27 @@ p {
     --waiting: #e0b550;
     --refused: #f08a6e;
     --ring: #5fc2ae;
+    /* A field or a button from components/ui.tsx can stand on this fill: the line of a field, and cherry
+       as the word of an error, as the dashed line of a refused field and as the fill of a button. */
+    --input: #c4b29c;
+    --destructive: #f08a6e;
+    --destructive-foreground: #241b15;
     border-color: var(--primary);
     background-color: var(--primary);
     color: var(--primary-foreground);
   }
-  .dark .panel-priority {
+  /* On a dark page the fill is cream, so the same names take their light values again. The hover is named
+     too: without it the rule above, which is the more exact one, put the dark-ground colours on cream. */
+  .dark .panel-priority,
+  .dark a.panel-priority:hover {
     --muted-foreground: #6b5a4b;
     --proven: #17695c;
     --waiting: #7a5a0e;
     --refused: #a8361f;
     --ring: #17695c;
+    --input: #6b5a4b;
+    --destructive: #a8361f;
+    --destructive-foreground: #ffffff;
   }
   a.panel-priority:hover {
     background-color: var(--primary-hover);
@@ -188,7 +221,10 @@ p {
     flex: 1;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: minmax(0, 1fr) auto auto;
-    padding: 0 6px 4px;
+    /* room for the leaf over each twig, so it never touches the words hanging on the twig above */
+    row-gap: 14px;
+    /* the room for the floating dock is inside the hub, so its stone grain runs to the foot of the window */
+    padding: var(--top-space, 0px) 6px calc(4px + var(--dock-space, 0px));
   }
   .hub > .panel {
     border: 0;
@@ -212,7 +248,8 @@ p {
     align-items: flex-start !important;
     justify-content: flex-start;
     gap: 4px;
-    border-top: 1.5px solid var(--twig);
+    /* the branch itself is the wavy .twig drawn inside; the border only keeps its room */
+    border-top: 1.5px solid transparent;
     border-radius: 0 0 var(--radius-panel) var(--radius-panel);
     padding: 26px 14px 12px;
     text-align: left !important;
@@ -286,12 +323,118 @@ p {
   .hub > button.panel:not(.panel-priority):hover {
     background-color: var(--accent);
   }
+  /* The branch a thing hangs from: a wavy line across the top of the panel (components/hub.tsx, Twig).
+     It is not straight on purpose: a branch never is. */
+  .twig {
+    position: absolute;
+    inset: -6px 0 auto;
+    z-index: 2;
+    height: 12px;
+    color: var(--twig);
+    pointer-events: none;
+  }
+  .twig-run {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  /* The ends of the row under the centre panel curl up and run in under its corners. */
+  .twig-curl {
+    position: absolute;
+    bottom: 0;
+    display: none;
+    width: 20px;
+    height: 44px;
+    overflow: visible;
+  }
+  .twig-curl-start { left: -20px; }
+  .twig-curl-end { right: -20px; }
+  .hub > .hub-c + .panel .twig-curl-start,
+  .hub > .hub-c + .panel + .panel .twig-curl-end {
+    display: block;
+  }
+  .hub > .hub-c + .panel .twig {
+    z-index: 0;
+  }
+  .hub > .panel-priority:not(.hub-c) .twig {
+    display: none;
+  }
+
+  /* The leaf on each hanging panel stirs once as the screen arrives, one after another,
+     then stands still. The app never loops: it is opened many times a day. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hub > .panel:not(.hub-c)::after {
+      transform-origin: 0 100%;
+      animation: leaf-stir 900ms var(--ease) 300ms both;
+    }
+    .hub > .panel:nth-child(2n):not(.hub-c)::after { animation-delay: 380ms; }
+    .hub > .panel:nth-child(3n):not(.hub-c)::after { animation-delay: 460ms; }
+  }
+
+  /* Photos in the app (DESIGN.md, Images): one per screen, cut by a shape, only in room already there. */
+  .panel-photo {
+    width: 76px;
+    height: 76px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  /* A tablet's centre panel is short and the frame is scaled up: the slant lay over the label and the note at
+     640 px, and the circle pushed the note out of the panel. No room, so no photo there. */
+  @media (min-width: 640px) and (max-width: 959px) {
+    .panel-photo {
+      display: none;
+    }
+  }
+  /* A short phone: at 375 by 667 the circle stood 2 px out of the top of the panel. */
+  @media (max-width: 639px) and (max-height: 739px) {
+    .panel-photo {
+      display: none;
+    }
+  }
+  /* The slant starts where the wide layout does. */
+  @media (min-width: 960px) {
+    .hub > .hub-c:has(> .panel-photo) {
+      overflow: hidden;
+    }
+    .panel-photo {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: min(30%, 380px);
+      height: 100%;
+      border-radius: 0;
+      /* a slanted cut, the photo leaning into the panel from its right edge */
+      clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+  /* A small photograph for a screen with nothing on it yet, and for the PIN lock: cut to a circle, no ring,
+     no frame. It is only there in room the screen already has: a short window or a tablet's short centre
+     panel leaves it out, never squeezes it in. See components/photo.tsx. */
+  .empty-photo {
+    width: 112px;
+    height: 112px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  @media (max-height: 739px) {
+    .empty-photo {
+      display: none;
+    }
+  }
+  /* The lock screen is open ground on a tablet too; a hub's centre panel there is not. */
+  @media (min-width: 640px) and (max-width: 959px) {
+    .empty-photo:not(.lock-photo) {
+      display: none;
+    }
+  }
   /* The leaf and cherry mark what can be pressed; the old arrow is not drawn. */
   .panel-arrow {
     display: none;
   }
 
-  /* Stone grain. Hub screens only, never on Buy. */
+  /* Stone grain on hub screens. Full screens get their own grain under the content (.shell-main > .full::after). */
   .hub::after {
     position: absolute;
     inset: 0;
@@ -302,7 +445,10 @@ p {
     opacity: 0.4;
     pointer-events: none;
   }
+  /* On espresso the grain is cream specks, not ink ones: the ink tile above, laid on with screen, added
+     nothing a person could see. Kept quiet: about a third of the strength the grain has on paper. */
   .dark .hub::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .93 0 0 0 0 .85 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     mix-blend-mode: screen;
     opacity: 0.12;
   }
@@ -329,7 +475,7 @@ p {
     .hub {
       grid-template-columns: repeat(4, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;
-      padding: 0 28px 6px;
+      padding: var(--top-space, 0px) 28px calc(6px + var(--dock-space, 0px));
     }
     .hub > .hub-c {
       padding: 20px 20px 24px;
@@ -341,6 +487,8 @@ p {
     .hub > .panel:not(.hub-c)::before {
       left: 20px;
     }
+    .hub > .hub-c + .panel + .panel .twig-curl-end { display: none; }
+    .hub > .panel:last-child .twig-curl-end { display: block; }
     .hub > .panel:not(.hub-c)::after {
       left: 37px;
     }
@@ -352,10 +500,14 @@ p {
   }
 
   /* A pop-up is not a floating box: it takes the centre and the rest dims. */
+  /* It is drawn inside the scaled frame (.fit), and zoom scales vw and dvh as well as px. So every length
+     here is divided by the scale, as .fit does for its own height: 92vw is then 92 % of the window on the
+     glass, and 640px is never wider than that. Without it a tablet at 1.46 drew the pop-up wider and
+     taller than its window. */
   .pop {
     margin: auto;
-    width: min(92vw, 640px);
-    max-height: 86dvh;
+    width: min(calc(92vw / var(--fit, 1)), 640px);
+    max-height: calc(86dvh / var(--fit, 1));
     overflow: auto;
     border: 0;
     border-radius: 14px;
@@ -364,27 +516,52 @@ p {
     color: var(--primary-foreground);
     --muted-foreground: #c4b29c;
     --ring: #5fc2ae;
+    /* The pop-up is espresso in light mode, so its state words take the dark-mode colours. */
+    --proven: #5fc2ae;
+    --waiting: #e0b550;
+    --refused: #f08a6e;
+    /* As on the priority panel: a field or a button from components/ui.tsx can stand on this fill. */
+    --input: #c4b29c;
+    --destructive: #f08a6e;
+    --destructive-foreground: #241b15;
   }
   .dark .pop {
     --muted-foreground: #6b5a4b;
     --ring: #17695c;
+    --proven: #17695c;
+    --waiting: #7a5a0e;
+    --refused: #a8361f;
+    --input: #6b5a4b;
+    --destructive: #a8361f;
+    --destructive-foreground: #ffffff;
   }
   .pop::backdrop {
     background: color-mix(in srgb, var(--background) 70%, transparent);
   }
+  /* The menu keeps its padding on a wrapper of its own. A press on the padding then lands on the wrapper,
+     and only a press on the dimmed ground lands on the dialog and closes it (Menu in app-shell.tsx). */
+  .pop:has(> .pop-in) {
+    padding: 0;
+  }
+  .pop-in {
+    padding: 28px 24px;
+  }
   @media (min-width: 960px) {
     .pop {
+      padding: 40px 48px;
+    }
+    .pop-in {
       padding: 40px 48px;
     }
   }
 
   /* Screens not yet rebuilt as hubs keep a readable column inside the shell. */
   .shell-main:not(:has(> .hub, > .full)) {
-    padding: 24px max(16px, calc((100% - 64rem) / 2));
+    padding: calc(16px + var(--top-space, 0px)) max(16px, calc((100% - 64rem) / 2)) calc(24px + var(--dock-space, 0px));
   }
 }
 
-/* ---- Splash: the mark grows. Once, never looping. ---- */
+/* ---- Splash: the logo is stamped, then lifts off. Once, never looping. ---- */
 
 @keyframes splash-draw {
   /* A little past the start, so the round line end is hidden too until the line begins. */
@@ -395,53 +572,67 @@ p {
   from { transform: scale(0); }
   to { transform: none; }
 }
-@keyframes splash-grow {
-  from { clip-path: inset(100% 0 0 0); transform: scale(0.55); }
-  to { clip-path: inset(0); transform: none; }
+/* Each part's resting state is the finished lockup; the keyframes only say where it starts.
+   So with less motion, where the animations are removed, the lockup simply stands there. */
+@keyframes splash-rise {
+  from { scale: 1 0; }
 }
-@keyframes splash-sway {
-  0%, 100% { rotate: 0deg; }
-  35% { rotate: -5deg; }
-  70% { rotate: 3deg; }
+@keyframes splash-stamp {
+  0% { opacity: 0; scale: 1.5; }
+  60% { opacity: 1; scale: 0.97; }
+}
+@keyframes splash-step {
+  from { translate: var(--m-start) 0; }
+}
+@keyframes splash-uncover {
+  /* Both ends given: an inset cannot blend into "none", it would jump. */
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 /* --splash-at is zero or negative: a splash that takes over from another starts that far along. */
-.splash-ground {
-  /* One dash, then a gap longer than the line, so no second dash can show at the far end. */
-  stroke-dasharray: 1 2;
-  animation: splash-draw var(--t-press) var(--ease) calc(150ms + var(--splash-at, 0ms)) both;
+/* The legs of the M rise from the baseline. */
+.splash-legs {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: splash-rise var(--t-move) var(--ease) calc(150ms + var(--splash-at, 0ms)) both;
 }
-/* The plant rises out of the ground line, from the foot of its stem, then sways once and stands still. */
-.splash-plant {
-  transform-box: view-box;
-  transform-origin: 128px 232px;
-  animation:
-    splash-grow var(--t-reveal) var(--ease) calc(350ms + var(--splash-at, 0ms)) both,
-    splash-sway var(--t-move) ease-in-out calc(1250ms + var(--splash-at, 0ms)) both;
+/* The heart comes down like the SAVED stamp on a receipt. */
+.splash-heart {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: splash-stamp var(--t-move) var(--ease) calc(560ms + var(--splash-at, 0ms)) both;
 }
-/* The wave: a ring that starts at the plant and flows outwards past the edges of the screen, fading as it goes. */
-@keyframes splash-wave {
-  from { opacity: 0.55; scale: 0.2; }
-  to { opacity: 0; scale: 9; }
+/* The M stands in the centre on its own, then steps left as the rest of the name is uncovered beside it. */
+.splash-slide {
+  animation: splash-step var(--t-move) var(--ease) calc(1000ms + var(--splash-at, 0ms)) both;
 }
-.splash-wave {
+.splash-rest {
+  animation: splash-uncover var(--t-move) var(--ease) calc(1000ms + var(--splash-at, 0ms)) both;
+}
+/* The wait inside a screen: one hairline of verdigris runs along the top of the page, again and again,
+   until the screen arrives. Transform only. With less motion it stands still at half width. */
+@keyframes wait-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+.wait-line {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 30vmin;
-  height: 30vmin;
-  margin: -15vmin 0 0 -15vmin;
-  border: 2px solid var(--proven);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  animation: splash-wave 900ms cubic-bezier(0.2, 0.6, 0.3, 1) calc(1700ms + var(--splash-at, 0ms)) both;
+  inset: 0 0 auto;
+  height: 2px;
+  overflow: hidden;
 }
-.splash-wave-2 {
-  animation-delay: calc(1900ms + var(--splash-at, 0ms));
+.wait-line::before {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--proven);
+  content: "";
+  animation: wait-run 1.1s var(--ease) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-wave { display: none; }
+  .wait-line::before { animation: none; transform: translateX(75%); }
 }
+
 /* A wait that goes on must say so: one line, hidden from everyone for six seconds. */
 @keyframes splash-late {
   from { opacity: 0; visibility: hidden; }
@@ -450,17 +641,62 @@ p {
 .splash-late {
   animation: splash-late var(--t-press) linear calc(6s + var(--splash-at, 0ms)) both;
 }
-/* The app is ready under the splash: the splash fades away over it. */
-@keyframes splash-leave {
+/* The app is ready under the splash: the entry runs back. The name is covered again right to left and the M
+   returns to the centre (380 ms), its legs sink (260 ms), the green heart alone shrinks to a point (300 ms),
+   and the app opens out from that point in a growing circle (520 ms). About 1.3 seconds. */
+@property --splash-r {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes splash-cover {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 100% 0 0); }
+}
+@keyframes splash-back {
+  to { translate: var(--m-start) 0; }
+}
+@keyframes splash-sink {
+  to { scale: 1 0; }
+}
+@keyframes splash-point {
+  to { scale: 0.08; }
+}
+@keyframes splash-open {
+  /* Past 100%: the stop is measured to the farthest corner, so the corners clear too. */
+  to { --splash-r: 101%; }
+}
+@keyframes splash-fade {
   to { opacity: 0; }
 }
 .splash-leave {
   pointer-events: none;
-  animation: splash-leave var(--t-quick) linear both;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--splash-r), #000 calc(var(--splash-r) + 1px));
+  mask: radial-gradient(circle at 50% 50%, transparent var(--splash-r), #000 calc(var(--splash-r) + 1px));
+  animation: splash-open 520ms cubic-bezier(0.5, 0, 0.2, 1) 780ms both;
+}
+.splash-leave .splash-rest {
+  animation: splash-cover 380ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.splash-leave .splash-slide {
+  animation: splash-back 380ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.splash-leave .splash-legs {
+  animation: splash-sink 260ms cubic-bezier(0.4, 0, 1, 1) 380ms both;
+}
+.splash-leave .splash-heart {
+  transform-origin: 50% 60%;
+  animation: splash-point 300ms cubic-bezier(0.4, 0, 1, 1) 520ms both;
 }
 @media (prefers-reduced-motion: reduce) {
+  /* No entry and no fold: the lockup stands still, and the splash only fades. */
   .splash *:not(.splash-late) {
-    animation-delay: 0s !important;
+    animation: none !important;
+  }
+  .splash-leave {
+    -webkit-mask: none;
+    mask: none;
+    animation: splash-fade var(--t-press) linear both;
   }
 }
 
@@ -471,6 +707,72 @@ p {
 }
 .arrive {
   animation: arrive var(--t-quick) linear both;
+}
+
+/* ---- Moving between screens: a view transition (app-shell.tsx). ----
+   The old page leaves quickly so it never competes; the new one arrives more gently, so the eye has time
+   to take it in. From the dock, the page comes in from the side its place stands on in the dial and the old
+   one goes out the other way, so the screen moves the way the dock turns. Any other link: the new page rises
+   a little into place over the old one. The chip and the dock are named apart and do not move.
+   Browsers without view transitions simply show the new page. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(shell-chip),
+::view-transition-group(shell-dock) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(shell-chip),
+::view-transition-old(shell-dock) {
+  display: none;
+}
+::view-transition-new(shell-chip),
+::view-transition-new(shell-dock) {
+  animation: none;
+}
+.shell-chip { view-transition-name: shell-chip; }
+.shell-dock { view-transition-name: shell-dock; }
+
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@keyframes vt-move { from { translate: var(--vt-from, 0 0); } to { translate: var(--vt-to, 0 0); } }
+
+::view-transition-old(.page-out) {
+  --vt-to: 0 -6px;
+  animation: vt-out 140ms cubic-bezier(0.4, 0, 1, 1) both, vt-move 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.page-in) {
+  --vt-from: 0 14px;
+  animation: vt-in 260ms var(--ease) 90ms both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-old(.page-to-left) {
+  --vt-to: -48px 0;
+  animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-old(.page-to-right) {
+  --vt-to: 48px 0;
+  animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-new(.page-from-right) {
+  --vt-from: 56px 0;
+  animation: vt-in 260ms var(--ease) 100ms both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-new(.page-from-left) {
+  --vt-from: -56px 0;
+  animation: vt-in 260ms var(--ease) 100ms both, vt-move var(--t-move) var(--ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No movement: the pages only cross-fade. */
+  ::view-transition-old(*) { animation: vt-out var(--t-quick) linear both !important; }
+  ::view-transition-new(*) { animation: vt-in var(--t-press) linear both !important; }
+  ::view-transition-group(*) { animation: none !important; }
+  ::view-transition-new(shell-chip),
+  ::view-transition-new(shell-dock) { animation: none !important; }
 }
 
 /* A home screen arrives: the centre card grows in, the side cards settle after it. */
@@ -490,11 +792,6 @@ p {
 .hub-in > :nth-child(3) { animation-delay: 140ms; }
 .hub-in > :nth-child(4) { animation-delay: 200ms; }
 .hub-in > :nth-child(5) { animation-delay: 260ms; }
-.hub-in .wm-leaves {
-  transform-box: view-box;
-  transform-origin: 24px 12px;
-  animation: splash-leaf var(--t-press) var(--ease) 520ms both;
-}
 
 /* A boundary draws itself closed. A day's receipts rise like marks in a margin. */
 .plot-draw {
@@ -528,9 +825,49 @@ p {
 
 /* ---- The frame scales to the window. See useFitScale in components/app-shell.tsx. ---- */
 .fit {
+  /* Room kept clear at the foot of the page for the floating dock: its height plus the gap under it. */
+  --dock-space: 76px;
+  --top-space: 64px;
   zoom: var(--fit, 1);
   /* Zoom also scales the height, so ask for the window height before scaling. */
   height: calc(100dvh / var(--fit, 1));
+}
+
+@media (min-width: 640px) {
+  .fit {
+    --dock-space: 88px;
+  }
+}
+
+/* A full screen keeps the floating dock's room inside itself, so its own ground runs to the foot of the
+   window. Outside any layer on purpose: it must win over each screen's own padding utilities. */
+.shell-main > .full {
+  padding-top: var(--top-space, 0px);
+  padding-bottom: calc(16px + var(--dock-space, 0px));
+}
+/* A passing note drops from under the top chip, stays four seconds and goes. See components/notes.tsx. */
+.passing-note {
+  top: calc(var(--top-space) - 4px);
+}
+.passing-note-card {
+  animation: note-drop var(--t-arrive, 240ms) var(--ease) both;
+}
+@keyframes note-drop {
+  from { opacity: 0; translate: 0 -8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passing-note-card { animation: none; }
+}
+/* The chip at the top: small, solid, in the top-right corner. The ground runs to the top of the window under them. */
+.top-chip {
+  display: inline-flex;
+  /* 48 so it stays above 44 after the frame is scaled down to fit a small phone. */
+  min-height: 48px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--card);
+  padding: 0 14px;
 }
 
 /* A long list still scrolls inside its panel. Its bar is a hairline, never the grey system bar. */
@@ -541,9 +878,40 @@ p {
 
 /* ---- Every press is answered. See components/press.tsx. ---- */
 
-/* The thing pressed sinks one pixel, at once. */
-:where(a[href], button, summary, [role="button"]):active {
+/* A link in a line of text sinks one pixel, at once. */
+:where(a[href]):active {
   translate: 0 1px;
+}
+/* A control squeezes a little under the finger and springs back when let go (owner, 10 Dec 2026):
+   in at once, out with a small overshoot, so it feels like a real button. */
+:where(button, summary, [role="button"], [role="option"], .dock a) {
+  transition: scale var(--t-spring) var(--ease-spring);
+}
+:where(button, summary, [role="button"], [role="option"], .dock a):active {
+  scale: 0.97;
+  transition-duration: 60ms;
+}
+
+/* ---- A control that stays 44 px under the finger. ---- */
+
+/* Drawn 48 px tall. The frame is scaled to fit the window (.fit), down to 0.85 on a small phone, where
+   48 px would be under 41. So the control grows just enough to stay 44 px on the glass. */
+.min-tap {
+  min-height: max(48px, calc(44px / var(--fit, 1)));
+}
+/* The same for a chip, which is drawn 44 px tall. Only the chips of a setting use it so far. */
+.min-tap-chip {
+  min-height: max(44px, calc(44px / var(--fit, 1)));
+}
+
+/* ---- The marked row of a list under a search field. See the farmer field in app/(app)/intake/page.tsx. ---- */
+
+/* The arrow keys mark a row while the focus stays in the field, so the row takes the focus outline
+   (drawn inside, because the panel cuts off what lies outside it) and a fill, never colour alone. */
+[role="option"][aria-selected="true"] {
+  background-color: var(--accent);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 /* A ring opens where the press landed, then it is gone. */
@@ -560,8 +928,673 @@ p {
   border: 1.5px solid #fff;
   border-radius: 50%;
   pointer-events: none;
-  /* Difference makes the one mark read on limestone and on ink alike. */
+  /* Difference makes the one mark read on paper and on ink alike. */
   mix-blend-mode: difference;
   animation: press-mark var(--t-move) var(--ease) both;
 }
 
+@keyframes leaf-stir {
+  0%, 100% { rotate: 0deg; }
+  40% { rotate: -7deg; }
+  75% { rotate: 4deg; }
+}
+@keyframes leaf-sway {
+  from { rotate: -7deg; }
+  to { rotate: 5deg; }
+}
+@keyframes lp-float {
+  from { translate: 0 0; }
+  to { translate: 0 -10px; }
+}
+
+/* ---- The Assistant (/planting). One conversation in one column; see app/(app)/planting/page.tsx. ---- */
+.as-page {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+/* The page uses the whole width: the title stands at the top left, the conversation and the ask bar run wide,
+   and the side room grows with the window (owner, 10 Dec 2026: "not smashed in the center"). */
+.as-col {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+  /* everything stops above the floating bar: the page already keeps its room, this adds a clear gap */
+  padding: 8px clamp(16px, 4vw, 64px) 8px;
+}
+.as-head {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+/* The answer language. Phones: beside the title. Wider: top centre, level with the top chip. */
+.as-lang,
+.lang-pick {
+  display: inline-flex;
+  flex: none;
+  margin-bottom: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--card);
+  padding: 3px;
+}
+.as-lang button,
+.lang-pick button {
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.as-lang button[aria-checked="true"],
+.lang-pick button[aria-checked="true"] {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+.as-talk-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.as-talk {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  overflow-y: auto;
+  padding: 22px 2px 30px;
+  outline-offset: -2px;
+  /* no scroll bar: the arrow takes the reader to the newest message */
+  scrollbar-width: none;
+  /* the conversation fades at its edges instead of being cut by the title or the ask bar */
+  mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 30px), transparent);
+}
+.as-talk::-webkit-scrollbar {
+  display: none;
+}
+/* the stem the answers hang from */
+.as-talk::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  width: 1.5px;
+  background-color: var(--border);
+}
+.as-talk > li {
+  position: relative;
+  list-style: none;
+}
+.as-day {
+  align-self: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.as-ai {
+  display: flex;
+  /* answers keep a readable line on a wide screen */
+  max-width: min(92%, 820px);
+  align-items: flex-start;
+  gap: 10px;
+}
+.as-mark {
+  margin-left: 1px;
+  background-color: var(--background);
+  outline: 6px solid var(--background);
+}
+/* an AI answer: milk, a dotted ink edge, the corner by the mark left square */
+.as-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px dotted var(--foreground);
+  border-radius: 4px 18px 18px 18px;
+  background-color: var(--card);
+  padding: 12px 15px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.as-card-quiet {
+  border-color: var(--muted-foreground);
+}
+.as-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.as-tag {
+  display: inline-flex;
+  border: 1.5px dotted currentColor;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.as-note {
+  border-top: 1px dotted var(--border);
+  padding-top: 7px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.as-you {
+  display: flex;
+  max-width: min(80%, 620px);
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-end;
+  gap: 5px;
+}
+.as-bubble {
+  border-radius: 16px 16px 4px 16px;
+  background-color: var(--foreground);
+  color: var(--background);
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.as-pic {
+  display: block;
+  width: 160px;
+  height: 112px;
+  overflow: hidden;
+  border-radius: 14px 14px 4px 14px;
+}
+.as-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.as-state {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.as-state[data-state="proven"] { color: var(--proven); }
+.as-state[data-state="waiting"] { color: var(--waiting); border-style: dashed; }
+/* back to the newest message */
+/* In the left gutter, on the stem, where no message reaches: in the middle it sat on a message's time. */
+.as-latest {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--foreground);
+  border-radius: 50%;
+  background-color: var(--card);
+  animation: note-drop var(--t-arrive, 240ms) var(--ease) both;
+}
+/* where you ask: quick starts, the chosen photo, then the field, all in one milk bar above the navigation */
+.as-ask {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  border: 1px solid var(--foreground);
+  border-radius: 20px;
+  background-color: var(--card);
+  padding: 10px;
+}
+.as-starts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px dotted var(--border);
+  padding-bottom: 8px;
+}
+.as-starts::-webkit-scrollbar {
+  display: none;
+}
+/* Topic chips: 8 px corners like every chip, and a full tap height (UX audit, 11 Dec 2026). */
+.as-starts button {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 500;
+}
+/* Who the question is about: a label and one or two native pickers on a line. */
+.as-about {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.as-about select {
+  min-width: 0;
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: transparent;
+  padding: 0 36px 0 10px;
+  background-position: right 10px center;
+  font-size: 14px;
+  color: inherit;
+}
+.as-chosen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.as-chosen img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.as-quiet {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  text-decoration: underline;
+}
+.as-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.as-icon,
+.as-send {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+}
+.as-icon {
+  border: 1px solid var(--border);
+}
+.as-send {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+.as-field {
+  min-width: 0;
+  min-height: 48px;
+  flex: 1;
+  background: transparent;
+  padding: 0 6px;
+  font-size: 15px;
+  outline: none;
+}
+.as-ask:has(.as-field:focus-visible) {
+  outline: 2px solid var(--proven);
+  outline-offset: 3px;
+}
+@media (min-width: 640px) {
+  .as-col {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+/* Top centre only where the title leaves room for it. */
+@media (min-width: 1024px) {
+  .as-lang {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 21;
+    margin: 0;
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .as-latest {
+    animation: none;
+  }
+}
+/* Computers: the Assistant's title stands in the top left corner, level with the top chip. Narrower, it starts
+   under the chip's room like every other page, so the two never touch. */
+@media (min-width: 1024px) {
+  .shell-main > .full.as-page {
+    padding-top: 0;
+  }
+}
+.as-page .as-col {
+  padding-top: 10px;
+}
+@media (min-width: 640px) {
+  .as-page .as-col {
+    padding-top: 12px;
+  }
+}
+/* Narrower than that, the title holds the corner and the switch sits at the right, below the top chip,
+   so the two never touch. */
+@media (max-width: 1023.98px) {
+  .as-page .as-head {
+    align-items: flex-start;
+  }
+  .as-page .as-lang {
+    align-self: flex-end;
+    margin-top: 0;
+    margin-bottom: 4px;
+  }
+}
+
+/* ---- Opening out of what was pressed. See lib/grow.ts. ---- */
+::view-transition-group(grow) {
+  animation-duration: var(--t-move);
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(grow),
+::view-transition-new(grow) {
+  /* both sides keep their own shape while the box grows, so text is never stretched */
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--t-press);
+}
+
+/* ---- The saved receipt: printed out of a slot, then stamped. See app/(app)/intake/page.tsx and lib/stamp.ts. ---- */
+.rc-print {
+  width: 100%;
+  animation: rc-print var(--t-move) var(--ease) both;
+}
+@keyframes rc-print {
+  from { clip-path: inset(0 0 100% 0); translate: 0 -18px; }
+  to { clip-path: inset(0 0 0 0); translate: 0 0; }
+}
+.rc-stamp {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  border: 2px solid var(--proven);
+  border-radius: 50%;
+  outline: 1px solid var(--proven);
+  outline-offset: 3px;
+  color: var(--proven);
+  rotate: -12deg;
+  /* lands after the slip is out: drops from above, squashes on impact, settles; it stays */
+  animation: rc-stamp 420ms var(--ease-spring) 520ms both;
+}
+@keyframes rc-stamp {
+  0% { opacity: 0; scale: 1.6; rotate: -22deg; }
+  55% { opacity: 1; scale: 0.92; rotate: -10deg; }
+  100% { opacity: 1; scale: 1; rotate: -12deg; }
+}
+@media (min-width: 640px) {
+  .rc-stamp { top: 28px; right: 28px; width: 92px; height: 92px; }
+}
+/* With less motion every change is at once: the stamp is there with the slip, it does not wait for it. */
+@media (prefers-reduced-motion: reduce) {
+  .rc-stamp { animation-delay: 0s; }
+}
+
+/* ---- Paper grain on every screen of the app, not only hubs: the ground reads as paper, not as a flat colour.
+   The same faint noise as the hub's stone grain (".hub::after"). It never moves. ---- */
+.shell-main > .full {
+  position: relative;
+  isolation: isolate;
+}
+.shell-main > .full::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .08 0 0 0 0 .07 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: "";
+  mix-blend-mode: multiply;
+  opacity: 0.4;
+  pointer-events: none;
+}
+/* Cream specks on espresso, as for the hub (".dark .hub::after"). */
+.dark .shell-main > .full::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .93 0 0 0 0 .85 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+  opacity: 0.12;
+}
+
+/* Phones: the top chip is small, the avatar, one short word for sync and the time, so it never covers a title. */
+@media (max-width: 639.98px) {
+  .top-chip {
+    min-height: 40px;
+  }
+}
+
+/* ---- The dock: a dial of icons that open into their names. ----
+   See Dock in components/app-shell.tsx and lib/dial.ts.
+   Every page is an icon (owner, 10 Dec 2026). Pointing at one, or reaching it with the keyboard, opens its
+   name beside it, so the person reads where it goes before pressing. The dock is also a dial: the page you
+   are on sits in the middle as the filled pill, with its name open, which is how a touch screen (no
+   pointing) shows where you are. Home is a house; it is filled only when it is the middle. */
+.dock {
+  /* What a finger needs is 44 px on the glass. The frame is scaled to fit the window (.fit), so on a small
+     window that is more than 44 of the frame's own px. */
+  --dock-tap: max(44px, calc(44px / var(--fit, 1)));
+}
+/* On a dark page the dock and the ground are the same espresso, and the dock had no edge at all. There it
+   takes the roast fill and a hairline, like the top chip. The line is an outline drawn inside the edge, not
+   a border: a border would make the dock 2 px larger and move every place the dial has measured. */
+html.dark .dock {
+  background-color: var(--card);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+/* The four places round the middle share the room equally, so the middle pill sits in the true centre of
+   the dock and stays there from page to page. Each place starts a finger wide. A name longer than its place
+   keeps its own width and the shorter ones give way a little, so no name is cut off ("Assistant" at 1024 px). */
+.dock-item {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  flex: 1 1 var(--dock-tap);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.dock-label {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 220ms var(--ease-out, ease-out), opacity 160ms ease-out, margin 220ms ease-out;
+}
+.dock-label > span {
+  min-width: 0;
+  overflow: hidden;
+}
+.dock-item[data-on] .dock-label,
+.dock-item:focus-visible .dock-label {
+  grid-template-columns: 1fr;
+  margin-left: 6px;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .dock-item:hover .dock-label {
+    grid-template-columns: 1fr;
+    margin-left: 6px;
+    opacity: 1;
+  }
+}
+/* The pill in the middle keeps its own width. It is cream on espresso. */
+.dock-item[data-on] {
+  flex: none;
+  background-color: var(--foreground);
+  color: var(--background);
+  padding: 0 14px;
+}
+@media (min-width: 640px) {
+  .dock-item[data-on] {
+    min-height: 48px;
+  }
+}
+/* While the dial turns, a name is open or shut at once: the places are measured one time, at the start of
+   the turn, and a name still opening would move them under the turn. See Dock. */
+.dock[data-turning] .dock-label {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-label {
+    transition: none;
+  }
+}
+@media (max-width: 639.98px) {
+  .dock-item {
+    padding: 0 6px;
+  }
+  .dock-item[data-on] {
+    padding: 0 12px;
+  }
+}
+/* The part of the target that lies outside the box: above and below it when the frame is scaled down,
+   and out to the dock's edge at the two ends (6 px, the px-1.5 of the dock on a phone). */
+.dock-item::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--dock-tap)) / 2)) 0;
+}
+.dock-item[data-end="start"]::after {
+  left: -6px;
+}
+.dock-item[data-end="end"]::after {
+  right: -6px;
+}
+
+/* Computers (1024 px and up): words only. No icons, every name shown, the page you are on in the middle
+   pill. Icons stay for phones and tablets. */
+@media (min-width: 1024px) {
+  .dock-item svg {
+    display: none;
+  }
+  .dock-item .dock-label {
+    /* a plain block, not the opening grid: the name then counts as the least width of its place */
+    display: block;
+    margin-left: 0;
+    opacity: 1;
+    transition: none;
+  }
+  /* The names are in the stencil face (owner, 10 Dec 2026). A place keeps little padding of its own, so the
+     longest name ("Assistant") fits its equal share and the middle pill stays in the true centre. */
+  .dock-item:not([data-on]) {
+    padding: 0 4px;
+  }
+  .dock-item:not([data-on]):hover {
+    text-decoration: underline;
+    text-underline-offset: 8px;
+  }
+  .dock-item[data-on] {
+    padding: 0 20px;
+  }
+}
+
+/* The language switch in the menu. The menu is drawn in --primary with --primary-foreground text, so the
+   switch takes the menu's own colours: an outline and the unchosen word in the menu's text colour, the
+   chosen word as a pill in that colour with the menu's ground as its text. Readable in both themes. */
+.lang-pick {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  background-color: transparent;
+}
+.lang-pick button {
+  color: inherit;
+}
+.lang-pick button[aria-checked="true"] {
+  background-color: var(--primary-foreground);
+  color: var(--primary);
+}
+
+/* Dropdowns on a computer: where the browser lets a select be styled (Chromium "base-select"), the open list is
+   drawn in the app's own look: a milk sheet with an ink edge, rows of a full tap height, the chosen row marked.
+   Only with a mouse: on a touch screen the phone's own picker is easier to use. Elsewhere the browser's list. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-image: none;
+      padding-right: 12px;
+    }
+    /* The same chevron as on a phone: the token drawing used as a mask, painted in the text colour. */
+    select::picker-icon {
+      content: "";
+      width: 18px;
+      height: 18px;
+      background-color: currentColor;
+      mask: var(--chevron) center / contain no-repeat;
+      transition: rotate var(--t-quick) var(--ease);
+    }
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+    ::picker(select) {
+      margin-block: 4px;
+      border: 1px solid var(--foreground);
+      border-radius: 10px;
+      background-color: var(--card);
+      color: var(--foreground);
+      padding: 4px;
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      border-radius: 6px;
+      padding: 0 12px;
+    }
+    select option:hover,
+    select option:focus-visible {
+      background-color: var(--muted);
+      outline: none;
+    }
+    select option:checked {
+      font-weight: 600;
+    }
+    /* A prompt such as "Choose" is shown but cannot be picked again. */
+    select option:disabled {
+      color: var(--muted-foreground);
+      cursor: default;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      select::picker-icon {
+        transition: none;
+      }
+    }
+  }
+}

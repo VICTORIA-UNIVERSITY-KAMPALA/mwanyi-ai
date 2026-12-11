@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, MouseEvent, ReactNode, SelectHTMLAttributes } from "react";
+import "./feedback.css";
 
 /*
  * shadcn-style primitives on the app tokens. Controls are 48 px tall for thumbs and sunlight.
@@ -16,19 +17,46 @@ const BUTTON: Record<Variant, string> = {
   destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
 };
 
+// A button that cannot be pressed: a dashed line in the colour of the words around it, no fill, and its label says why.
+const BLOCKED = "cursor-not-allowed border border-dashed border-current bg-transparent px-4 py-1.5";
+
+/** A press on a button that is switched off does nothing. This also stops it from sending its form. */
+const ignore = (e: MouseEvent) => e.preventDefault();
+
+/**
+ * A button never uses the `disabled` attribute, because that takes it out of reach of a keyboard and a screen reader.
+ * It is marked aria-disabled, keeps its place and its focus, and a press on it does nothing.
+ *   - `why`: the button cannot be pressed now. Give the reason in words a clerk would say ("Enter all 6 digits").
+ *     The reason takes the place of the label, and the button is drawn dashed (DESIGN.md, section 4).
+ *   - `busy`: the press is being worked on. The button keeps its look. Pass the busy word as its label ("Sending").
+ * An old `disabled` is treated as switched off with no reason given. Always prefer `why`.
+ */
 export function Button({
-  variant = "outline", className, ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  variant = "outline", className, why, busy = false, disabled, onClick, children, ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  /** Why the button cannot be pressed now. Shown as its label. Leave it empty when the button can be pressed. */
+  why?: string | null | false;
+  /** True while the press is being worked on. */
+  busy?: boolean;
+}) {
+  const blocked = !!why || !!disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true";
+  const off = blocked || busy;
   return (
     <button
       {...props}
+      aria-disabled={off || undefined}
+      aria-busy={busy || undefined}
+      onClick={off ? ignore : onClick}
       className={clsx(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-base font-medium",
-        "transition-colors duration-150 active:translate-y-px",
-        "disabled:pointer-events-none disabled:opacity-50",
-        BUTTON[variant], className,
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-md text-base font-medium",
+        "transition-colors duration-150",
+        blocked ? BLOCKED : ["px-5", BUTTON[variant], busy ? "cursor-wait" : "active:translate-y-px"],
+        className,
       )}
-    />
+    >
+      {why || children}
+    </button>
   );
 }
 
@@ -38,29 +66,54 @@ const CONTROL =
   "disabled:bg-muted aria-[invalid=true]:border-2 aria-[invalid=true]:border-dashed aria-[invalid=true]:border-destructive";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={clsx(CONTROL, className)} />;
+  // A PIN that is refused shakes its field once (feedback.css). Only a password field does this,
+  // so no field on the Buy form ever moves.
+  return <input {...props} className={clsx(CONTROL, props.type === "password" && "fb-refuse", className)} />;
 }
 
 /** A native select: it opens the phone's own picker, which is the fastest control on a small screen. */
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...props} className={clsx(CONTROL, "pr-8", className)}>
+    <select {...props} className={clsx(CONTROL, "pr-10", className)}>
       {children}
     </select>
   );
 }
 
-/** Four choices or fewer are chips, not a dropdown. The chosen one is filled with ink. */
+/**
+ * Four choices or fewer are chips, not a dropdown. The chosen one is filled with ink.
+ * `radio`: the chips are one setting with exactly one value, such as the look of the app. They are then
+ * read out as a radio group: Tab reaches the chosen chip, and the arrow keys move the choice.
+ */
 export function Chips<T extends string>({
-  label, value, options, onChange,
-}: { label: string; value: T; options: Record<T, string>; onChange: (v: T) => void }) {
+  label, value, options, onChange, radio = false,
+}: { label: string; value: T; options: Record<T, string>; onChange: (v: T) => void; radio?: boolean }) {
+  const keys = Object.keys(options) as T[];
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div
+      role={radio ? "radiogroup" : "group"} aria-label={label} className="flex flex-wrap gap-2"
+      onKeyDown={radio ? (e) => {
+        // A held key means something else to the browser: Alt and an arrow is Back. It is left alone.
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = keys[(keys.indexOf(value) + step + keys.length) % keys.length];
+        onChange(next);
+        e.currentTarget.querySelector<HTMLElement>(`[data-chip="${next}"]`)?.focus();
+      } : undefined}
+    >
       {(Object.entries(options) as [T, string][]).map(([k, v]) => (
         <button
-          key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
+          key={k} type="button" onClick={() => onChange(k)}
+          {...(radio
+            ? { role: "radio", "aria-checked": value === k, tabIndex: value === k ? 0 : -1, "data-chip": k }
+            : { "aria-pressed": value === k })}
           className={clsx(
-            "min-h-11 rounded-md border px-4 text-[15px]",
+            "rounded-md border px-4 text-[15px]",
+            // Drawn 44 px tall. A chip that is a setting also stays 44 px on the glass when the frame is
+            // scaled down (.min-tap-chip in globals.css).
+            radio ? "min-tap-chip" : "min-h-11",
             // The chosen chip is ink. The others keep a line dark enough to see in sunlight.
             value === k
               ? "border-foreground bg-foreground font-semibold text-background"
@@ -68,6 +121,30 @@ export function Chips<T extends string>({
           )}
         >
           {v}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A row of filters, each with its count (DESIGN.md, "Lists"): the count says how many rows the filter keeps,
+ * so a reader sees the shape of the list before pressing anything. The chosen filter is ink, as in Chips.
+ */
+export function CountChips<T extends string>({
+  label, value, options, onChange,
+}: { label: string; value: T; options: { key: T; label: string; count: number }[]; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex w-full gap-1.5 overflow-x-auto [scrollbar-width:none]">
+      {options.map((o) => (
+        <button
+          key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)}
+          className={clsx(
+            "inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-3.5 text-[14px]",
+            value === o.key ? "border-foreground bg-foreground font-semibold text-background" : "border-input hover:border-foreground hover:bg-card",
+          )}
+        >
+          {o.label} <span className="num font-mono text-[13px] opacity-75">{o.count}</span>
         </button>
       ))}
     </div>

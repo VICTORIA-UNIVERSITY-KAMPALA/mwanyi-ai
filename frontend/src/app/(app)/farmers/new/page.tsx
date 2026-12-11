@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PlotShape, fmtCoord, plotAnchor } from "@/components/evidence";
 import { Label, StateTag } from "@/components/hub";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { AccuracyBar, PlotCapture, type CapturedPlot } from "@/components/plot-capture";
 import { Button, Chips, ErrorList, Field, Input, Select } from "@/components/ui";
 import { saveManyAndQueue } from "@/lib/db";
@@ -53,6 +54,23 @@ export default function NewFarmerPage() {
   const [declaredHa, setDeclaredHa] = useState("");
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [plotErrors, setPlotErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  // The phone could not store the record. Said beside the save action, and it stays until the next try.
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // A boundary is being walked, or a point is being read. Saving or leaving now would throw it away.
+  const [capturing, setCapturing] = useState(false);
+  // A ref, not state: a second press in the same frame must see the lock before React re-renders.
+  const saving = useRef(false);
+
+  // Anything the agent typed, chose or walked is work that leaving would lose. The chips that start with a
+  // choice (language, how consent was given, coffee) do not count on their own. While it saves, and after
+  // a save that worked, nothing is asked: the screen is leaving by itself. Nothing is asked either when the
+  // farmer said no: without consent there is nothing here that could be saved.
+  const dirty = !busy && answer !== "no" && (
+    capturing || !!captured || answer !== null || tenure !== "" || labour
+    || [name, phone, maaif, plotName, declaredHa].some((v) => v.trim() !== "")
+  );
+  useLeaveGuard(dirty, t("leave.farmer.title"), t("leave.farmer.body"));
 
   const refused = answer === "no";
   // A single point carries no area, so the agent types it. This only decides which field to mark and focus.
@@ -80,15 +98,20 @@ export default function NewFarmerPage() {
   }
 
   async function save(withPlot: boolean) {
+    // A second press while the first is still being written would register the same farmer twice.
+    if (saving.current) return;
     const now = new Date().toISOString();
     const detailErrors = checkDetails();
     const check = withPlot && captured
       ? checkPlot(captured.geom, captured.method === "single_point" ? Number(declaredHa) || null : null, captured.accuracyM)
       : null;
     const first = FIELD_ORDER.find((k) => detailErrors[k]);
-    if (first || (check && !check.ok)) {
+    setSaveError(null);
+    // Enter in any field sends the form. In the middle of a walk that would save the farmer with no plot
+    // and leave the screen, and the walked boundary would be gone. So the save waits for the capture.
+    if (first || capturing || (check && !check.ok)) {
       setErrors(detailErrors);
-      setPlotErrors(check && !check.ok ? check.errors : []);
+      setPlotErrors(check && !check.ok ? check.errors : capturing ? [t("register.capturing")] : []);
       // Put the agent on the first thing that needs fixing, not back at the top.
       focusField(first ?? (areaWrong ? "ha" : "plot-errors"));
       return;
@@ -113,7 +136,20 @@ export default function NewFarmerPage() {
       };
       items.push({ type: "plot", record: plot });
     }
-    await saveManyAndQueue(items);
+    // The lock stays on after a save that worked: the screen is leaving, and nothing more may be sent from it.
+    saving.current = true;
+    setBusy(true);
+    try {
+      await saveManyAndQueue(items);
+    } catch {
+      // Nothing was stored. Everything typed is still on the screen, so the agent can try again.
+      saving.current = false;
+      setBusy(false);
+      setSaveError(t("register.saveFailed"));
+      // Enter in a field near the top sends the form too, and the message is at the foot. Bring it into view.
+      requestAnimationFrame(() => document.getElementById("save-error")?.scrollIntoView({ block: "nearest" }));
+      return;
+    }
     void syncNow();
     router.replace("/farmers");
   }
@@ -202,7 +238,7 @@ export default function NewFarmerPage() {
         {/* Five ways to hold land is one more than chips allow, so this stays a native picker. */}
         <Field label="How does the farmer hold this land?" htmlFor="tenure" error={errors.tenure}>
           <Select id="tenure" value={tenure} onChange={(e) => setTenure(e.target.value as LandTenure)} {...bad("tenure")}>
-            <option value="">Choose</option>
+            <option value="" disabled>Choose</option>
             <option value="owned">Owns it, with title</option>
             <option value="customary">Customary ownership</option>
             <option value="family">Family land</option>
@@ -245,7 +281,11 @@ export default function NewFarmerPage() {
 
           <div className="flex min-w-0 flex-col gap-3">
             {!captured ? (
-              <PlotCapture onCaptured={(p) => { setCaptured(p); setPlotErrors([]); }} />
+              <PlotCapture
+                onCaptured={(p) => { setCaptured(p); setCapturing(false); setPlotErrors([]); }}
+                // The only plot message shown beside a capture is "finish it first". It goes when the capture starts or stops.
+                onActive={(on) => { setCapturing(on); setPlotErrors([]); }}
+              />
             ) : (
               <>
                 <div className="flex w-full items-center gap-4">
@@ -291,8 +331,11 @@ export default function NewFarmerPage() {
             {errorCount === 1 ? "Not saved. 1 thing needs fixing. It is marked." : `Not saved. ${errorCount} things need fixing. They are marked.`}
           </p>
         )}
+        {saveError && !refused && (
+          <p id="save-error" role="alert" className="panel panel-refused m-4 mb-0 !flex-none !p-3 font-medium sm:m-7 sm:mb-0">{saveError}</p>
+        )}
         {captured && !refused && (
-          <Button variant="ghost" type="button" className="mx-4 mt-4 underline underline-offset-4 sm:mx-7 sm:mt-7" onClick={() => void save(false)}>
+          <Button variant="ghost" type="button" busy={busy} className="mx-4 mt-4 underline underline-offset-4 sm:mx-7 sm:mt-7" onClick={() => void save(false)}>
             Save farmer only, map later
           </Button>
         )}
@@ -305,8 +348,12 @@ export default function NewFarmerPage() {
             Cannot save. The farmer does not agree.
           </button>
         ) : (
-          <button type="submit" className="panel panel-priority min-h-24 flex-1 items-center justify-center !gap-2 border-0 text-center">
-            <span className="font-display text-[34px] leading-none sm:text-[44px]">{captured ? "Save farmer and plot" : "Save farmer"}</span>
+          // While it saves the button keeps its look and its focus, says so, and a second press does nothing.
+          <button
+            type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}
+            className="panel panel-priority min-h-24 flex-1 items-center justify-center !gap-2 border-0 text-center aria-disabled:cursor-wait"
+          >
+            <span className="font-display text-[34px] leading-none sm:text-[44px]">{busy ? "Saving" : captured ? "Save farmer and plot" : "Save farmer"}</span>
             {!captured && <Label>No plot yet. Map it later.</Label>}
           </button>
         )}
