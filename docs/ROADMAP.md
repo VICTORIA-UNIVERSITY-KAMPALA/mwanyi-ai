@@ -345,3 +345,47 @@ a mobile number.
   first person's cursor, and sends the first person's waiting records under their own sign-in.
 - `src/lib/api.ts` has no general handling of a 401.
 - The full list is `frontend/DESIGN.md`, section 12, gaps 34 to 52.
+
+---
+
+## Team todo list (approved by Noah, 11 Dec 2026)
+
+Comes from the 11 Dec audit of the app against these docs. The two sides, in order: **buyers and exporters
+first, farmers second.** The Coffee Assistant (`/planting`) is an all-round coffee helper, not only a photo
+checker; its written questions are now P1 in the pilot (`FEATURES.md` v1.4, section B). Tick items here as they
+land and add the commit.
+
+### Noah (frontend)
+- [ ] Assistant: switch on written questions in the chat. Quick topics (Prices, Drying, Sick plant, Selling,
+      Quality). The photo stays as one way to ask. Conversation kept on the phone; offline questions go on sync.
+- [ ] Assistant: show which of the farmer's records an answer used ("From your last 3 deliveries...").
+- [ ] Language switch in the menu: hide Luganda until a native speaker has reviewed it (`i18n.ts`, `reviewed`).
+- [ ] Admin: add and edit collection centres (needs Eden's endpoints).
+- [ ] "Sell Ready" screen: the agent marks a farmer's coffee ready, with form and kg.
+- [ ] Spreadsheet (CSV) import screen for existing farmer lists.
+- [ ] Walk every flow on a real Android phone against the real API, with Eden.
+
+### Saidi (AI and messages)
+- [ ] Assistant brain: answer written questions on every topic in `FEATURES.md` section B, English first.
+      Advisory only, confidence check, approved chemicals list, no farmer name or phone sent to the provider.
+- [ ] Context for answers: the farmer's receipts and deductions, posted and indicative prices, the plot forecast.
+- [ ] Confirm the Gemini and Africa's Talking calls with real keys (both marked `UNVERIFIED`).
+- [ ] Luganda receipt and Assistant text, ready for native-speaker review.
+
+### Eden (API and database)
+- [ ] Run the migration on real PostGIS and fix what breaks. The largest unknown.
+- [ ] Assistant API: send a question, get an answer, store the conversation in `planting_ai_sessions`. Agree the
+      shape with Saidi and Noah before building.
+- [ ] Endpoints to add and edit collection centres.
+- [ ] `PATCH /v1/auth/me` (`docs/BACKEND_REQUEST_PROFILE.md`) and enrolling a new organisation.
+- [ ] Point the live site at the real API instead of demo mode.
+
+### JohnPaul (founder)
+- [ ] The partner agronomist writes the approved chemicals list and reviews the Assistant's advice.
+- [ ] Find a Luganda reviewer, and Lumasaba for the Mbale partner.
+- [ ] Collect 30 to 50 real questions from agents and farmers at the pilot partners, to test the Assistant.
+- [ ] Day-1 items still open: SMS sender ID, data-protection registration, lawyer review of the consent text.
+
+### Later (not in the pilot)
+- [ ] Farm sensors (soil moisture and nutrients, small weather stations) feeding the Assistant, so advice fits
+      each farm. Provider interface, no vendor chosen. Built only when a paying customer asks.
