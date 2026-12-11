@@ -336,11 +336,17 @@ def test_csv_tolerates_a_byte_order_mark_and_header_case():
     assert len(parse_farmer_csv(text).rows) == 1
 
 
-def test_csv_handles_extra_columns_nul_bytes_and_bad_labour():
-    # Extra trailing cells produce a None key in csv.DictReader and must not crash.
-    extra = parse("A,,,,,,yes,v1,paper,2026-11-01,,,,,,extra_cell")
-    assert len(extra.rows) == 1 and extra.errors == []
+def test_csv_rejects_extra_cells_and_keeps_valid_rows():
+    result = parse(
+        "A,,,,,,yes,v1,paper,2026-11-01,,,,,,extra_cell",
+        "B,,,,,,yes,v1,paper,2026-11-01,,,,,",
+    )
+    assert [row.full_name for row in result.rows] == ["B"]
+    assert len(result.errors) == 1 and result.errors[0]["line"] == 2
+    assert "more columns than the header" in result.errors[0]["error"]
 
+
+def test_csv_rejects_nul_bytes_bad_labour_and_overlong_names():
     # NUL byte in upload is rejected cleanly rather than crashing csv.reader.
     nul = parse_farmer_csv(HEADER + "A\x00B,,,,,,yes,v1,paper,2026-11-01,,,,,\n")
     assert nul.rows == [] and nul.errors

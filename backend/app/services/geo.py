@@ -83,8 +83,8 @@ def _check_bounds(positions: list[tuple[float, float]], errors: list[str]) -> No
 
 
 def _round_polygon(poly: Polygon) -> Polygon:
-    shell = _ring(poly.exterior.coords)
-    holes = [_ring(r.coords) for r in poly.interiors]
+    shell = _ring(list(poly.exterior.coords))
+    holes = [_ring(list(ring.coords)) for ring in poly.interiors]
     return Polygon(shell, [h for h in holes if len(h) >= 4])
 
 
@@ -110,7 +110,11 @@ def _repair(poly: Polygon) -> Polygon | None:
     shell_area = sum(p.area for p in shell_parts)
     if shell_area > 0 and main.area > shell_area * 1.01:
         return None
-    main = _round_polygon(main)
+    try:
+        main = _round_polygon(main)
+    except ValueError:
+        # Repair can add intersection vertices beyond the ring limit.
+        return None
     return main if main.is_valid and not main.is_empty else None
 
 
