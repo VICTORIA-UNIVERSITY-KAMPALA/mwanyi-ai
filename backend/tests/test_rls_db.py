@@ -121,6 +121,21 @@ def test_tenant_isolation(conn):
     assert count(cur, "message_templates") >= 6
     count(cur, "price_board")
 
+    # Background jobs: tenant isolation + cross-tenant worker claim policy (migration 0002).
+    set_org(cur, org_a)
+    cur.execute(
+        "INSERT INTO background_jobs (org_id, job_type, entity_id) VALUES (%s, 'run_screening', %s)",
+        (org_a, uuid.uuid4()),
+    )
+    assert count(cur, "background_jobs") == 1
+    set_org(cur, org_b)
+    assert count(cur, "background_jobs") == 0
+    cur.execute("SELECT set_config('app.org_id', '', true)")
+    assert count(cur, "background_jobs") == 0
+    cur.execute("SELECT set_config('app.job_worker', '1', true)")
+    assert count(cur, "background_jobs") == 1
+    cur.execute("SELECT set_config('app.job_worker', '', true)")
+
     # Even the superuser cannot rewrite the audit log: the trigger stops it.
     cur.execute("RESET ROLE")
     with pytest.raises(psycopg.errors.RaiseException), conn.transaction():

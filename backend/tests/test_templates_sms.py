@@ -10,9 +10,11 @@ from app.services.sms import (
     LogSmsProvider,
     ReceiptFacts,
     get_sms_provider,
+    is_gsm7,
     mask_phone,
     parse_africastalking_response,
     plan_receipt_sms,
+    sms_segment_count,
 )
 from app.services.templates import (
     Catalogue,
@@ -221,3 +223,38 @@ def test_africastalking_request_and_failure_handling():
     down = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     failed = AfricasTalkingProvider("secret", "live-user", client=down).send("+256700000001", "hi")
     assert failed.status == "failed" and failed.error == "HTTPStatusError"
+
+
+def test_sms_prefix_guard_bounded_log_and_segment_counting():
+    bounded = LogSmsProvider(max_history=4)
+    for i in range(6):
+        bounded.send(f"+25670000000{i}", "hello")
+    assert len(bounded.sent) <= 4
+
+    with pytest.raises(RuntimeError):
+        get_sms_provider("log", strict=True)
+
+    called = False
+
+    def should_not_send(request: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(201, json={})
+
+    provider = AfricasTalkingProvider(
+        "secret",
+        "live-user",
+        client=httpx.Client(transport=httpx.MockTransport(should_not_send)),
+        allowed_prefixes=("+256",),
+    )
+    blocked = provider.send("+447700900001", "hi")
+    assert blocked.status == "failed" and blocked.error == "destination_not_allowed" and not called
+
+    empty = parse_africastalking_response({"SMSMessageData": {"Message": "InvalidSenderId", "Recipients": []}})
+    assert empty.status == "failed" and empty.error == "InvalidSenderId"
+
+    assert is_gsm7("Mwanyi Ai: 48.0 kg red cherry.")
+    assert sms_segment_count("A" * 160) == 1
+    assert sms_segment_count("A" * 161) == 2
+    assert not is_gsm7("Omuŋaŋi")  # Luganda eng forces UCS-2 (70 chars/segment)
+    assert sms_segment_count("ŋ" * 71) == 2

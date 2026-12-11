@@ -84,6 +84,18 @@ def test_invalid_diagnosis_is_discarded(raw):
     assert finalize_diagnosis(raw, "m") is None
 
 
+def test_contradictory_diagnosis_is_discarded_and_per_condition_products_scoped():
+    assert finalize_diagnosis({"condition": "healthy", "severity": "high", "confidence": 0.9}, "m") is None
+    assert (
+        finalize_diagnosis({"condition": "coffee_leaf_rust", "severity": "none", "confidence": 0.9}, "m")
+        is None
+    )
+    catalog = {"coffee_leaf_rust": ["Copper A"], "black_coffee_twig_borer": ["Neem Oil"]}
+    res = finalize_diagnosis({**RUST, "suggested_products": ["Copper A", "Neem Oil"]}, "m", catalog)
+    assert res is not None and res.products == ["Copper A"]
+    assert "PPE" in res.recommendation_text
+
+
 # --- AI: confidence threshold and products ----------------------------------
 
 
@@ -225,6 +237,52 @@ def test_gemini_failures_and_bad_output_give_no_result(handler):
     assert engine.scan_defects(PHOTO, "kiboko") is None
 
 
+def test_gemini_skips_thinking_parts_and_supports_copilot():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "text-model" in str(request.url):
+            return httpx.Response(
+                200,
+                json={
+                    "candidates": [
+                        {
+                            "content": {
+                                "parts": [
+                                    {"thought": True, "text": "internal reasoning"},
+                                    {"text": "Dry kiboko on raised beds to 14% moisture."},
+                                ]
+                            }
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"thought": True, "text": "thinking..."},
+                                {"text": json.dumps(RUST)},
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    engine = GeminiAI(
+        "k", "vision-model", "text-model", client=httpx.Client(transport=httpx.MockTransport(handler))
+    )
+    diag = engine.diagnose_plant(PHOTO)
+    assert diag is not None and diag.condition == "coffee_leaf_rust"
+    ans = engine.answer_question("How dry should kiboko be?", {"coffee_variety": "robusta"})
+    assert ans is not None and "14%" in ans.answer and ans.model == "text-model"
+    assert "Advisory" in ans.recommendation_text
+    assert StubAI().answer_question("How do I dry kiboko?").model == "stub"
+    assert StubAI().answer_question("   ") is None
+
+
 # --- AI: advisory disagreement flag -----------------------------------------
 
 
@@ -328,6 +386,10 @@ def test_screener_selection():
     assert isinstance(get_screener("whisp", "key"), WhispScreener)
     with pytest.raises(RuntimeError):
         get_screener("whisp", "")
+    with pytest.raises(RuntimeError):
+        get_screener("stub", strict=True)
+    with pytest.raises(RuntimeError):
+        get_screener("mystery", strict=True)
 
 
 @pytest.mark.parametrize("current", ["not_screened", "low_risk", "needs_review", "high_risk"])
@@ -346,6 +408,8 @@ def test_screening_does_not_overrule_a_human_decision():
     assert next_plot_status("high_risk", "low_risk", human_reviewed=True) == "high_risk"
     assert next_plot_status("low_risk", "needs_review", human_reviewed=True) == "low_risk"
     assert next_plot_status("not_screened", "low_risk", human_reviewed=True) == "low_risk"
+    # Fresh high_risk alert against a previously cleared plot escalates to human review.
+    assert next_plot_status("low_risk", "high_risk", human_reviewed=True) == "needs_review"
 
 
 def test_risk_review_rules():
@@ -370,12 +434,18 @@ def test_audit_detail_is_scrubbed():
     detail = {
         "fields": ["full_name"],
         "national_id": "CM123",
+        "access_token": "tok",
+        "phone_e164": "+256700000001",
         "nested": [{"token": "abc", "ok": 1}],
         "Code": "999",
+        "tags": {"a"},
     }
     assert scrub_detail(detail) == {
         "fields": ["full_name"],
         "national_id": "[redacted]",
+        "access_token": "[redacted]",
+        "phone_e164": "[redacted]",
         "nested": [{"token": "[redacted]", "ok": 1}],
         "Code": "[redacted]",
+        "tags": ["a"],
     }

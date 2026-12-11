@@ -28,6 +28,8 @@ ACCURACY_REJECT_M = 20.0
 COORD_DECIMALS = 6
 MIN_AREA_HA = 0.0001  # NUMERIC(8,4) and CHECK (area_hectares > 0)
 MAX_AREA_HA = 9999.9999
+MAX_RINGS = 20
+MAX_VERTICES = 2000
 # A repair may drop slivers (GPS jitter where the walk closes) only if the main
 # part keeps at least this share of the repaired area.
 SAFE_REPAIR_MIN_SHARE = 0.99
@@ -48,6 +50,8 @@ class PlotValidation:
 
 
 def _position(raw: Any) -> tuple[float, float]:
+    if not isinstance(raw, (list, tuple)) or len(raw) < 2:
+        raise ValueError("position must be a [lon, lat] pair")
     lon, lat = float(raw[0]), float(raw[1])  # any Z value is dropped
     if not (math.isfinite(lon) and math.isfinite(lat)):
         raise ValueError("non-finite coordinate")
@@ -55,6 +59,10 @@ def _position(raw: Any) -> tuple[float, float]:
 
 
 def _ring(raw: Any) -> list[tuple[float, float]]:
+    if not isinstance(raw, (list, tuple)):
+        raise ValueError("ring must be a list of positions")
+    if len(raw) > MAX_VERTICES:
+        raise ValueError("too many vertices")
     out: list[tuple[float, float]] = []
     for pos in raw:
         p = _position(pos)
@@ -88,12 +96,19 @@ def _polygon_parts(geom: Any) -> list[Polygon]:
 
 def _repair(poly: Polygon) -> Polygon | None:
     """Return a valid polygon if the repair is safe, else None."""
-    parts = _polygon_parts(shapely.make_valid(poly))
+    valid = shapely.make_valid(poly)
+    parts = _polygon_parts(valid)
     if not parts:
         return None
     total = sum(p.area for p in parts)
     main = max(parts, key=lambda p: p.area)
     if total <= 0 or main.area / total < SAFE_REPAIR_MIN_SHARE:
+        return None
+    # Reject repairs where an exterior ring collapsed and an unrelated hole became the main part.
+    shell_only = Polygon(poly.exterior)
+    shell_parts = _polygon_parts(shapely.make_valid(shell_only))
+    shell_area = sum(p.area for p in shell_parts)
+    if shell_area > 0 and main.area > shell_area * 1.01:
         return None
     main = _round_polygon(main)
     return main if main.is_valid and not main.is_empty else None
@@ -163,10 +178,13 @@ def validate_plot(
             positions = [point]
             rings: list[list[tuple[float, float]]] = []
         else:
+            if not isinstance(coords, (list, tuple)) or not coords or len(coords) > MAX_RINGS:
+                raise ValueError("bad rings")
             rings = [_ring(r) for r in coords]
-            if not rings:
-                raise ValueError("no rings")
             positions = [p for r in rings for p in r]
+            if len(positions) > MAX_VERTICES:
+                errors.append(f"Polygon has too many points (limit {MAX_VERTICES}).")
+                return fail()
     except (TypeError, ValueError, KeyError, IndexError):
         errors.append("Plot geometry is malformed.")
         return fail()
@@ -179,12 +197,12 @@ def validate_plot(
         if declared_area_ha is None or not math.isfinite(declared_area_ha) or declared_area_ha <= 0:
             errors.append("A point plot needs a declared area in hectares.")
             return fail()
-        if declared_area_ha >= POLYGON_REQUIRED_HA:
+        area = round(declared_area_ha, 4)
+        if area >= POLYGON_REQUIRED_HA:
             errors.append(
                 "A single point is allowed only below 4 ha. Walk the boundary to capture a polygon."
             )
             return fail()
-        area = round(declared_area_ha, 4)
         if area < MIN_AREA_HA:
             errors.append("Declared area is too small.")
             return fail()
@@ -221,7 +239,7 @@ def validate_plot(
     if area > MAX_AREA_HA:
         errors.append("The plot area is too large.")
         return fail()
-    if declared_area_ha and declared_area_ha > 0:
+    if declared_area_ha is not None and math.isfinite(declared_area_ha) and declared_area_ha > 0:
         if abs(area - declared_area_ha) / declared_area_ha > DECLARED_AREA_TOLERANCE:
             warnings.append(
                 f"Measured area {area:.2f} ha differs from the declared {declared_area_ha:.2f} ha."

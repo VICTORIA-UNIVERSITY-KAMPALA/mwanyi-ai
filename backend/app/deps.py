@@ -33,20 +33,25 @@ def get_storage() -> storage.Storage:
 def get_sms_provider() -> sms.SmsProvider:
     s = get_settings()
     return sms.get_sms_provider(
-        s.sms_provider, s.africastalking_api_key, s.africastalking_username, s.africastalking_sender_id
+        s.sms_provider,
+        s.africastalking_api_key,
+        s.africastalking_username,
+        s.africastalking_sender_id,
+        strict=s.is_production,
+        allowed_prefixes=s.sms_prefixes,
     )
 
 
 @lru_cache
 def get_screener() -> screening.Screener:
     s = get_settings()
-    return screening.get_screener(s.screening_provider, s.whisp_api_key)
+    return screening.get_screener(s.screening_provider, s.whisp_api_key, strict=s.is_production)
 
 
 @lru_cache
 def get_ai_engine() -> ai.AIEngine:
     s = get_settings()
-    return ai.get_ai_engine(s.gemini_api_key, s.gemini_model_vision)
+    return ai.get_ai_engine(s.gemini_api_key, s.gemini_model_vision, s.gemini_model_text)
 
 
 @lru_cache
@@ -70,15 +75,39 @@ def load_catalogue(db: Session) -> templates.Catalogue:
     )
 
 
-def load_approved_products(org_id: uuid.UUID) -> list[str]:
-    """Per-partner approved chemical list: data/approved_products/<org_id>.json, a JSON
-    array of product names. No file means no products: cultural measures only (T8)."""
+def load_approved_products(org_id: uuid.UUID) -> list[str] | dict[str, list[str]]:
+    """Per-partner approved chemical list: data/approved_products/<org_id>.json.
+
+    Supports either a flat JSON array (legacy) or a per-condition object mapping
+    condition names (e.g. `coffee_leaf_rust`) to approved product arrays.
+    No file means no products: cultural measures only (T8).
+    """
     try:
         path = templates.find_templates_file().parents[1] / "approved_products" / f"{org_id}.json"
         data = json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return []
-    return [str(p) for p in data] if isinstance(data, list) else []
+    if isinstance(data, list):
+        return [str(p) for p in data]
+    if isinstance(data, dict):
+        return {
+            str(cond): [str(p) for p in items]
+            for cond, items in data.items()
+            if isinstance(items, list)
+        }
+    return []
+
+
+def close_providers() -> None:
+    """Close pooled HTTP clients on application shutdown."""
+    for cached in (get_sms_provider, get_screener, get_ai_engine):
+        if cached.cache_info().currsize:
+            provider = cached()
+            client = getattr(provider, "_client", None)
+            if client is not None and hasattr(client, "close"):
+                client.close()
+        cached.cache_clear()
+    get_storage.cache_clear()
 
 
 # --- geometry and row converters --------------------------------------------

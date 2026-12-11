@@ -299,3 +299,19 @@ def test_points_overlap_only_at_the_same_position():
     assert plots_overlap(point(), point())
     assert plots_overlap(point(32.5000001, 0.3), point(32.5, 0.3))  # same at six decimals
     assert not plots_overlap(point(), point(LON + 0.0001, LAT))
+
+
+def test_point_rounding_up_to_4ha_is_rejected():
+    result = validate_plot(point(), declared_area_ha=3.99999)
+    assert not result.ok
+    assert "only below 4 ha" in result.errors[0]
+
+
+def test_polygon_vertex_cap_and_non_list_coords_and_nan_declared():
+    huge_ring = [[LON + (i % 50) * 1e-5, LAT + (i // 50) * 1e-5] for i in range(2100)]
+    huge_ring.append(huge_ring[0])
+    assert not validate_plot({"type": "Polygon", "coordinates": [huge_ring]}).ok
+    assert not validate_plot({"type": "Point", "coordinates": "32"}).ok
+    # Non-finite declared_area_ha on a polygon is ignored rather than crashing.
+    poly_nan = validate_plot(square(100), declared_area_ha=float("nan"))
+    assert poly_nan.ok and poly_nan.warnings == []

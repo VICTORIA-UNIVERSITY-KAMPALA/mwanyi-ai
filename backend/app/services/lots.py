@@ -47,11 +47,21 @@ class FarmerFacts:
 
 
 def effective_consent(records: Iterable[ConsentFacts]) -> ConsentFacts | None:
-    """The most recently recorded consent answer is the one that counts."""
+    """The most recently recorded consent answer is the one that counts.
+
+    On identical timestamps, fail closed: withdrawn or ungranted beats granted.
+    """
     dated = [r for r in records if r.recorded_offline_at is not None]
     if not dated:
         return None
-    return max(dated, key=lambda r: r.recorded_offline_at)  # type: ignore[arg-type, return-value]
+    return max(
+        dated,
+        key=lambda r: (
+            r.recorded_offline_at,  # type: ignore[arg-type]
+            r.withdrawn_at is not None,
+            not r.granted,
+        ),
+    )
 
 
 def stream_blockers(plot: PlotFacts | None, consent: ConsentFacts | None, farmer: FarmerFacts) -> list[str]:
@@ -188,7 +198,12 @@ def parse_outturn_ranges(raw: str | None) -> dict[tuple[str, str], tuple[float, 
         src, sep, dst = str(key).partition(">")
         if not sep or src not in COFFEE_FORMS or dst not in COFFEE_FORMS:
             raise ValueError(f"Bad out-turn key '{key}'. Use 'from_form>to_form'.")
-        low, high = float(bounds[0]), float(bounds[1])
+        if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
+            raise ValueError(f"Bad out-turn range for '{key}'. Give [min, max].")
+        try:
+            low, high = float(bounds[0]), float(bounds[1])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Bad out-turn range for '{key}'. Need numeric [min, max].") from exc
         if not 0 < low <= high <= 1:
             raise ValueError(f"Bad out-turn range for '{key}'. Need 0 < min <= max <= 1.")
         ranges[(src, dst)] = (low, high)
@@ -223,6 +238,8 @@ def check_outturn(
     reasons: list[str] = []
     low_kg = high_kg = Decimal(0)
     for form, kg in inputs.items():
+        if Decimal(str(kg)) < 0:
+            return OutturnCheck(flagged=True, reasons=["Input weights cannot be negative."])
         bounds = ranges.get((form, output_form))
         if bounds is None:
             reasons.append(f"No expected out-turn is configured for {form} to {output_form}.")

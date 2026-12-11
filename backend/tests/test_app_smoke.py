@@ -56,31 +56,42 @@ def client() -> Iterator[TestClient]:
 def test_healthz(client):
     response = client.get("/healthz")
     assert response.status_code == 200 and response.json() == {"status": "ok"}
+    assert response.headers.get("x-content-type-options") == "nosniff"
+    assert response.headers.get("x-frame-options") == "DENY"
+    assert response.headers.get("referrer-policy") == "no-referrer"
+
+
+def test_readyz_without_db_is_503(client):
+    response = client.get("/readyz")
+    assert response.status_code == 503
 
 
 def test_openapi_schema_generates(client):
     schema = client.get("/openapi.json").json()
     paths = schema["paths"]
     for path in (
-        "/v1/auth/otp/request", "/v1/auth/otp/verify", "/v1/auth/me",
+        "/v1/auth/otp/request", "/v1/auth/otp/verify", "/v1/auth/me", "/v1/auth/logout",
         "/v1/sync/push", "/v1/sync/pull",
         "/v1/farmers", "/v1/farmers/{farmer_id}", "/v1/farmers/{farmer_id}/plots",
         "/v1/farmers/{farmer_id}/consent", "/v1/farmers/import", "/v1/farmers/plots/{plot_id}/risk-review",
         "/v1/intake", "/v1/intake/{receipt_id}",
-        "/v1/lots", "/v1/lots/{lot_id}/allocations", "/v1/lots/{lot_id}/close", "/v1/lots/{lot_id}/lineage",
-        "/v1/lots/{lot_id}/evidence-pack", "/v1/lots/packs/{pack_id}/share", "/v1/share/{token}",
+        "/v1/lots", "/v1/lots/{lot_id}/allocations", "/v1/lots/{lot_id}/close", "/v1/lots/{lot_id}/ship",
+        "/v1/lots/{lot_id}/lineage", "/v1/lots/{lot_id}/evidence-pack", "/v1/lots/packs/{pack_id}/share",
+        "/v1/share/{token}",
         "/v1/planting/sessions", "/v1/planting/sessions/{session_id}/analyse",
         "/v1/market/prices", "/v1/market/centers", "/v1/market/pings",
         "/v1/admin/users", "/v1/admin/centers", "/v1/admin/centers/{center_id}/prices", "/v1/admin/price-board",
+        "/v1/internal/jobs/drain", "/v1/webhooks/sms/delivery",
     ):  # fmt: skip
         assert path in paths, path
-    assert all(p == "/healthz" or p.startswith("/v1/") for p in paths)
+    assert "patch" in paths["/v1/auth/me"]
+    assert all(p in {"/healthz", "/readyz"} or p.startswith("/v1/") for p in paths)
     assert "ReceiptOut" in schema["components"]["schemas"]
 
 
 def test_public_and_protected_routes_in_openapi(client):
     paths = client.get("/openapi.json").json()["paths"]
-    public = {"/healthz", "/v1/auth/otp/request", "/v1/auth/otp/verify", "/v1/market/prices",
+    public = {"/healthz", "/readyz", "/v1/auth/otp/request", "/v1/auth/otp/verify", "/v1/market/prices",
               "/v1/share/{token}", "/v1/share/{token}/download"}  # fmt: skip
     for path, methods in paths.items():
         for method, operation in methods.items():
@@ -183,3 +194,35 @@ def test_cors_allows_only_configured_origins():
         "/healthz", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"}
     )
     assert "access-control-allow-origin" not in denied.headers
+
+
+def test_wildcard_cors_origin_is_refused():
+    from app.config import Settings
+
+    with pytest.raises(RuntimeError, match="never '\\*'"):
+        _ = Settings(allowed_origins="*").cors_origins
+
+
+def test_internal_endpoints_fail_closed_when_tokens_unset(client):
+    assert client.post("/v1/internal/jobs/drain").status_code == 503
+    assert (
+        client.post(
+            "/v1/webhooks/sms/delivery", data={"id": "ATX1", "status": "Success"}
+        ).status_code
+        == 503
+    )
+
+
+def test_price_board_write_fails_closed_when_platform_org_unset(client):
+    app.dependency_overrides[get_current_user] = as_role("org_admin")
+    response = client.post(
+        "/v1/admin/price-board",
+        json={
+            "district": "Mbale",
+            "coffee_type": "drugar",
+            "price_min_ugx_per_kg": 4000,
+            "price_max_ugx_per_kg": 4500,
+            "source": "MAAIF",
+        },
+    )
+    assert response.status_code == 403

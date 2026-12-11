@@ -11,6 +11,7 @@ policies do nothing. See migrations/versions/0001_schema_v2.py.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -22,9 +23,17 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
 
+log = logging.getLogger(__name__)
+
 _GUCS_KEY = "tenant_gucs"
 # Settings the RLS policies read. Nothing else may be set through this module.
-ALLOWED_GUCS = ("app.org_id", "app.auth_phone", "app.share_token_hash")
+ALLOWED_GUCS = (
+    "app.org_id",
+    "app.auth_phone",
+    "app.share_token_hash",
+    "app.job_worker",
+    "app.sms_provider_id",
+)
 
 
 class TenantSession(Session):
@@ -61,10 +70,55 @@ def set_share_token_hash(session: Session, token_hash: str) -> None:
     _set_guc(session, "app.share_token_hash", token_hash)
 
 
+def set_job_worker(session: Session) -> None:
+    """Let the background worker claim due rows from background_jobs across organizations."""
+    _set_guc(session, "app.job_worker", "1")
+
+
+def set_sms_provider_id(session: Session, provider_message_id: str) -> None:
+    """Let the delivery webhook update the single sms_messages row matching this provider id."""
+    _set_guc(session, "app.sms_provider_id", provider_message_id)
+
+
 @lru_cache
 def get_engine() -> Engine:
     settings = get_settings()
-    return create_engine(settings.require("database_url") and settings.sqlalchemy_url, pool_pre_ping=True)
+    return create_engine(
+        settings.require("database_url") and settings.sqlalchemy_url,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=5,
+        pool_recycle=300,
+    )
+
+
+def dispose_engine() -> None:
+    if get_engine.cache_info().currsize:
+        get_engine().dispose()
+    get_engine.cache_clear()
+    _session_factory.cache_clear()
+
+
+def verify_rls_enforced(*, strict: bool = False) -> tuple[str, bool, bool]:
+    """Check whether the connected DB role is subject to Postgres RLS.
+
+    Returns (rolname, rolsuper, rolbypassrls). Raises RuntimeError in strict
+    mode when the role bypasses RLS (superuser or BYPASSRLS).
+    """
+    with get_engine().connect() as conn:
+        row = conn.execute(
+            text("SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+        ).one()
+    role, is_super, bypass_rls = str(row[0]), bool(row[1]), bool(row[2])
+    if is_super or bypass_rls:
+        msg = (
+            f"Database role '{role}' bypasses Row-Level Security "
+            f"(rolsuper={is_super}, rolbypassrls={bypass_rls}). Connect as mwanyi_app."
+        )
+        if strict:
+            raise RuntimeError(msg)
+        log.warning(msg)
+    return role, is_super, bypass_rls
 
 
 @lru_cache
@@ -89,6 +143,22 @@ def session_scope(org_id: uuid.UUID | str) -> Iterator[Session]:
     """A tenant-scoped session for background work. Commits on success."""
     session = _session_factory()()
     set_tenant(session, org_id)
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+@contextmanager
+def system_session_scope(*, job_worker: bool = False) -> Iterator[Session]:
+    """Non-tenant session for infrastructure tables (`kv_store`, `background_jobs` claim)."""
+    session = _session_factory()()
+    if job_worker:
+        set_job_worker(session)
     try:
         yield session
         session.commit()

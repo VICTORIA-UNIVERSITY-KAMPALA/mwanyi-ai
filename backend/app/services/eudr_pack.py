@@ -24,7 +24,10 @@ from app.services.lots import SEGREGATED
 
 COORD_DECIMALS = 6
 PRODUCER_COUNTRY = "UG"
+COMMODITY_HS_CODE = "0901"
+DEFORESTATION_CUTOFF_DATE = "2020-12-31"
 STUB_WARNING = "Screening by the 'stub' provider is a development placeholder and is not evidence."
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 class PackRefused(Exception):
@@ -41,6 +44,8 @@ class PackLot:
     input_weight_kg: Decimal
     output_weight_kg: Decimal | None
     org_name: str
+    country_code: str = PRODUCER_COUNTRY
+    maaif_license_no: str | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +63,7 @@ class PackPlot:
     screening_checked_at: str | None = None
     reviewed: bool = False
     review_note: str | None = None
+    overlap_flag: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,16 +113,27 @@ def _json_bytes(obj: Any) -> bytes:
     return (json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False, default=str) + "\n").encode("utf-8")
 
 
+def _safe_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection (CWE-1236) in exported CSV cells."""
+    if value is None:
+        return ""
+    if isinstance(value, str) and value.startswith(_CSV_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
 def _csv_bytes(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(header)
     for row in rows:
-        writer.writerow(["" if v is None else v for v in row])
+        writer.writerow([_safe_csv_cell(v) for v in row])
     return buf.getvalue().encode("utf-8")
 
 
-def build_plots_geojson(plots: Sequence[PackPlot]) -> dict[str, Any]:
+def build_plots_geojson(
+    plots: Sequence[PackPlot], *, country_code: str = PRODUCER_COUNTRY
+) -> dict[str, Any]:
     """FeatureCollection in the shape of the EU Information System file description."""
     features = []
     for plot in sorted(plots, key=lambda p: p.plot_id):
@@ -125,7 +142,7 @@ def build_plots_geojson(plots: Sequence[PackPlot]) -> dict[str, Any]:
             raise PackRefused(f"Plot {plot.plot_id} has an unsupported geometry type.")
         props: dict[str, Any] = {
             "ProducerName": plot.producer_name,
-            "ProducerCountry": PRODUCER_COUNTRY,
+            "ProducerCountry": country_code,
             "ProductionPlace": plot.production_place,
         }
         if gtype == "Point":
@@ -140,7 +157,14 @@ def build_plots_geojson(plots: Sequence[PackPlot]) -> dict[str, Any]:
     return {"type": "FeatureCollection", "features": features}
 
 
-def check_pack_allowed(lot: PackLot, plots: Sequence[PackPlot], custody: Sequence[CustodyRow]) -> None:
+def check_pack_allowed(
+    lot: PackLot,
+    plots: Sequence[PackPlot],
+    custody: Sequence[CustodyRow],
+    farmers: Sequence[PackFarmer] = (),
+    *,
+    allow_stub_screening: bool = True,
+) -> None:
     if lot.eudr_stream != SEGREGATED:
         raise PackRefused(
             f"Lot {lot.lot_code} is in the conventional stream. Evidence packs are issued only for "
@@ -160,9 +184,33 @@ def check_pack_allowed(lot: PackLot, plots: Sequence[PackPlot], custody: Sequenc
     not_low = [p.plot_id for p in plots if p.risk_status != "low_risk"]
     if not_low:
         raise PackRefused(f"These plots are no longer 'low_risk': {', '.join(sorted(not_low))}.")
+    overlapping = [p.plot_id for p in plots if p.overlap_flag]
+    if overlapping:
+        raise PackRefused(
+            f"These plots have unresolved overlaps and need review: {', '.join(sorted(overlapping))}."
+        )
+    if not allow_stub_screening:
+        stubbed = [p.plot_id for p in plots if p.screening_provider in (None, "", "stub")]
+        if stubbed:
+            raise PackRefused(
+                f"These plots lack real deforestation screening evidence: {', '.join(sorted(stubbed))}."
+            )
     unplotted = [row.source_code for row in custody if row.kind == "receipt" and not row.plot_id]
     if unplotted:
         raise PackRefused(f"These receipts have no plot: {', '.join(sorted(unplotted))}.")
+    plot_ids = {p.plot_id for p in plots}
+    missing_plots = [
+        row.source_code for row in custody if row.kind == "receipt" and row.plot_id not in plot_ids
+    ]
+    if missing_plots:
+        raise PackRefused(f"These receipts reference missing plots: {', '.join(sorted(missing_plots))}.")
+    if farmers:
+        without_consent = [f.farmer_id for f in farmers if not f.consent_granted]
+        if without_consent:
+            raise PackRefused(
+                "These farmers have withdrawn or missing consent and cannot be exported: "
+                f"{', '.join(sorted(without_consent))}."
+            )
 
 
 def build_evidence_pack(
@@ -171,15 +219,18 @@ def build_evidence_pack(
     farmers: Sequence[PackFarmer],
     custody: Sequence[CustodyRow],
     issued_at: datetime,
+    *,
+    allow_stub_screening: bool = True,
 ) -> EvidencePack:
-    check_pack_allowed(lot, plots, custody)
+    check_pack_allowed(lot, plots, custody, farmers, allow_stub_screening=allow_stub_screening)
 
     warnings: list[str] = []
-    if any(p.screening_provider == "stub" for p in plots):
+    if any(p.screening_provider in (None, "", "stub") for p in plots):
         warnings.append(STUB_WARNING)
 
     screening = {
         "lot_code": lot.lot_code,
+        "deforestation_cutoff_date": DEFORESTATION_CUTOFF_DATE,
         "note": "Risk screening with stored evidence. It supports a human decision, not a legal finding.",
         "warnings": warnings,
         "plots": [
@@ -208,7 +259,16 @@ def build_evidence_pack(
             r.farmer_id,
             r.plot_id,
         ]
-        for r in sorted(custody, key=lambda r: (r.into_lot_code, r.kind, r.source_code))
+        for r in sorted(
+            custody,
+            key=lambda r: (
+                r.into_lot_code,
+                r.kind,
+                r.source_code,
+                r.recorded_at,
+                f"{Decimal(r.weight_kg):.2f}",
+            ),
+        )
     ]
     legality_rows = [
         [
@@ -225,7 +285,7 @@ def build_evidence_pack(
     ]
 
     files: dict[str, bytes] = {
-        "plots.geojson": _json_bytes(build_plots_geojson(plots)),
+        "plots.geojson": _json_bytes(build_plots_geojson(plots, country_code=lot.country_code)),
         "chain_of_custody.csv": _csv_bytes(
             [
                 "kind",
@@ -260,6 +320,10 @@ def build_evidence_pack(
         "pack_format": 1,
         "issued_at": issued_at.isoformat(),
         "organization": lot.org_name,
+        "country_code": lot.country_code,
+        "maaif_license_no": lot.maaif_license_no,
+        "commodity_hs_code": COMMODITY_HS_CODE,
+        "deforestation_cutoff_date": DEFORESTATION_CUTOFF_DATE,
         "lot": {
             "lot_code": lot.lot_code,
             "stage": lot.stage,

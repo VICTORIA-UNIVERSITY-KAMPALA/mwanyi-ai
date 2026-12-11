@@ -12,7 +12,23 @@ from sqlalchemy.orm import Session
 
 # Values under these keys never go into the log, at any depth.
 SENSITIVE_KEYS = frozenset(
-    {"national_id", "national_id_enc", "otp", "code", "token", "share_token", "password"}
+    {
+        "national_id",
+        "national_id_enc",
+        "otp",
+        "code",
+        "token",
+        "access_token",
+        "share_token",
+        "share_token_hash",
+        "password",
+        "secret",
+        "secret_key",
+        "jwt_secret",
+        "api_key",
+        "authorization",
+        "phone_e164",
+    }
 )
 _REDACTED = "[redacted]"
 
@@ -23,7 +39,7 @@ def scrub_detail(detail: Any) -> Any:
             str(k): (_REDACTED if str(k).lower() in SENSITIVE_KEYS else scrub_detail(v))
             for k, v in detail.items()
         }
-    if isinstance(detail, (list, tuple)):
+    if isinstance(detail, (list, tuple, set, frozenset)):
         return [scrub_detail(v) for v in detail]
     return detail
 
