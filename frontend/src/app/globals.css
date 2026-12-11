@@ -641,25 +641,62 @@ h1[tabindex="-1"]:focus-visible {
 .splash-late {
   animation: splash-late var(--t-press) linear calc(6s + var(--splash-at, 0ms)) both;
 }
-/* The app is ready under the splash: the name lifts off like a stencil plate, a little up and gone,
-   and the paper under it fades to the screen just after, so the name is never seen over the app. */
-@keyframes splash-lift {
-  to { opacity: 0; translate: 0 -16px; scale: 0.96; }
+/* The app is ready under the splash: the entry runs back. The name is covered again right to left and the M
+   returns to the centre (380 ms), its legs sink (260 ms), the green heart alone shrinks to a point (300 ms),
+   and the app opens out from that point in a growing circle (520 ms). About 1.3 seconds. */
+@property --splash-r {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
-@keyframes splash-leave {
+@keyframes splash-cover {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 100% 0 0); }
+}
+@keyframes splash-back {
+  to { translate: var(--m-start) 0; }
+}
+@keyframes splash-sink {
+  to { scale: 1 0; }
+}
+@keyframes splash-point {
+  to { scale: 0.08; }
+}
+@keyframes splash-open {
+  /* Past 100%: the stop is measured to the farthest corner, so the corners clear too. */
+  to { --splash-r: 101%; }
+}
+@keyframes splash-fade {
   to { opacity: 0; }
 }
 .splash-leave {
   pointer-events: none;
-  animation: splash-leave var(--t-press) linear 80ms both;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--splash-r), #000 calc(var(--splash-r) + 1px));
+  mask: radial-gradient(circle at 50% 50%, transparent var(--splash-r), #000 calc(var(--splash-r) + 1px));
+  animation: splash-open 520ms cubic-bezier(0.5, 0, 0.2, 1) 780ms both;
 }
-.splash-leave .splash-name {
-  animation: splash-lift var(--t-press) cubic-bezier(0.4, 0, 1, 1) both;
+.splash-leave .splash-rest {
+  animation: splash-cover 380ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.splash-leave .splash-slide {
+  animation: splash-back 380ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.splash-leave .splash-legs {
+  animation: splash-sink 260ms cubic-bezier(0.4, 0, 1, 1) 380ms both;
+}
+.splash-leave .splash-heart {
+  transform-origin: 50% 60%;
+  animation: splash-point 300ms cubic-bezier(0.4, 0, 1, 1) 520ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-  /* No entry and no lift: the lockup stands still, and the splash only fades. */
+  /* No entry and no fold: the lockup stands still, and the splash only fades. */
   .splash *:not(.splash-late) {
     animation: none !important;
+  }
+  .splash-leave {
+    -webkit-mask: none;
+    mask: none;
+    animation: splash-fade var(--t-press) linear both;
   }
 }
 
@@ -670,6 +707,72 @@ h1[tabindex="-1"]:focus-visible {
 }
 .arrive {
   animation: arrive var(--t-quick) linear both;
+}
+
+/* ---- Moving between screens: a view transition (app-shell.tsx). ----
+   The old page leaves quickly so it never competes; the new one arrives more gently, so the eye has time
+   to take it in. From the dock, the page comes in from the side its place stands on in the dial and the old
+   one goes out the other way, so the screen moves the way the dock turns. Any other link: the new page rises
+   a little into place over the old one. The chip and the dock are named apart and do not move.
+   Browsers without view transitions simply show the new page. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(shell-chip),
+::view-transition-group(shell-dock) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(shell-chip),
+::view-transition-old(shell-dock) {
+  display: none;
+}
+::view-transition-new(shell-chip),
+::view-transition-new(shell-dock) {
+  animation: none;
+}
+.shell-chip { view-transition-name: shell-chip; }
+.shell-dock { view-transition-name: shell-dock; }
+
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@keyframes vt-move { from { translate: var(--vt-from, 0 0); } to { translate: var(--vt-to, 0 0); } }
+
+::view-transition-old(.page-out) {
+  --vt-to: 0 -6px;
+  animation: vt-out 140ms cubic-bezier(0.4, 0, 1, 1) both, vt-move 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.page-in) {
+  --vt-from: 0 14px;
+  animation: vt-in 260ms var(--ease) 90ms both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-old(.page-to-left) {
+  --vt-to: -48px 0;
+  animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-old(.page-to-right) {
+  --vt-to: 48px 0;
+  animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-new(.page-from-right) {
+  --vt-from: 56px 0;
+  animation: vt-in 260ms var(--ease) 100ms both, vt-move var(--t-move) var(--ease) both;
+}
+::view-transition-new(.page-from-left) {
+  --vt-from: -56px 0;
+  animation: vt-in 260ms var(--ease) 100ms both, vt-move var(--t-move) var(--ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No movement: the pages only cross-fade. */
+  ::view-transition-old(*) { animation: vt-out var(--t-quick) linear both !important; }
+  ::view-transition-new(*) { animation: vt-in var(--t-press) linear both !important; }
+  ::view-transition-group(*) { animation: none !important; }
+  ::view-transition-new(shell-chip),
+  ::view-transition-new(shell-dock) { animation: none !important; }
 }
 
 /* A home screen arrives: the centre card grows in, the side cards settle after it. */

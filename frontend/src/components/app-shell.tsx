@@ -5,7 +5,7 @@ import { CalendarCheck, ChartLine, House, MessageCircle, Package, Settings, Shop
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import clsx from "clsx";
 import { db, requestPersistence } from "@/lib/db";
 import { dialSelected, dialSlots, dialTurn, dialWraps } from "@/lib/dial";
@@ -563,10 +563,13 @@ function Dock({ items, selected, current }: { items: DialItem[]; selected: numbe
       {items.map((it, i) => {
         const on = i === selected;
         const Icon = it.icon;
+        // The page comes in from the side its place stands on in the dial, so the screen moves the way the dock turns.
+        const side = slots[i] < slots[selected] ? "nav-left" : "nav-right";
         return (
           // aria-label, because a shut name has no width and the browser then leaves it out of the link's name.
           <Link
             key={it.key} href={it.href} style={{ order: slots[i] }} aria-label={it.label}
+            transitionTypes={on ? undefined : [side]}
             data-dial={it.key} data-on={on ? "" : undefined}
             data-end={slots[i] === 0 ? "start" : slots[i] === items.length - 1 ? "end" : undefined}
             aria-current={on && current ? "page" : undefined}
@@ -643,12 +646,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       {/* No bar across the top: one chip floats in the top-right corner, like the dock below.
           It carries the person and what is still on this phone, and opens the sheet. */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-3 px-3 pt-2.5 sm:px-5 sm:pt-3">
+      <header className="shell-chip pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-3 px-3 pt-2.5 sm:px-5 sm:pt-3">
         <TopChip session={session} facts={facts} notes={notes.notes.length} onOpen={() => setMenu(true)} />
       </header>
       <PassingNote />
 
-      <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto outline-none">{children}</main>
+      {/* A page switch is a view transition (DESIGN.md, section 7, "Moving between screens"). Keyed by the
+          address, so the old page leaves and the new one arrives. The chip and the dock are named apart and stand still. */}
+      <main id="main" tabIndex={-1} className="shell-main flex min-h-0 flex-1 flex-col overflow-auto outline-none">
+        <ViewTransition
+          key={pathname}
+          enter={{ "nav-left": "page-from-left", "nav-right": "page-from-right", default: "page-in" }}
+          exit={{ "nav-left": "page-to-right", "nav-right": "page-to-left", default: "page-out" }}
+          default="none"
+        >
+          {children}
+        </ViewTransition>
+      </main>
 
       {/*
         The dock: navigation sits at the bottom centre, under the thumb. It is a dial of five places: two
@@ -659,7 +673,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         of the window, not 12: home with two long words beside it needs that room for every place to stay a
         finger wide.
       */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:px-3 sm:pb-4">
+      <div className="shell-dock pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-3 sm:px-3 sm:pb-4">
         <Dock items={ring} selected={dial.index} current={dial.current} />
       </div>
 

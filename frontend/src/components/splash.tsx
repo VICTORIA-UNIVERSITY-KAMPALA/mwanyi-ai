@@ -6,7 +6,7 @@ import { M_HEART, M_LEGS, M_WIDTH, NAME_HEIGHT, NAME_REST, NAME_WIDTH } from "./
 // The splash: the logo is stamped. See DESIGN.md, section 7.
 // In: the two legs of the M rise, its green heart stamps down, then the M steps left and the rest of the
 // name is uncovered beside it. It ends on the lockup, and stands still. Once, never looping.
-// Out: when the app is ready, the name lifts off the page like a stencil plate, and the paper under it fades to the screen.
+// Out: when the app is ready, the entry runs back into the green heart, and the app opens out from it in a growing circle.
 // The name is drawn from the font's outlines, so nothing on this screen waits for a font.
 // Inline SVG and CSS only, so it shows from the first HTML, before any script runs, and works with no network.
 // Use it for whole-app waits only: launch, first sign-in, after an update. Never inside a screen.
@@ -23,7 +23,7 @@ export function Splash({
   progress?: { done: number; total: number };
   /** Lie over the whole window instead of taking a place in the page. */
   cover?: boolean;
-  /** The app is ready underneath: the name lifts off and the splash fades away. */
+  /** The app is ready underneath: the logo folds back into its heart and the app opens out from it. */
   leaving?: boolean;
 }) {
   const pct = progress && progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : null;
@@ -79,8 +79,9 @@ function splashAge(): number {
  */
 /** The entry takes about 1.5 seconds; a short hold follows so the whole name is read. The splash stays this long, so it is never a flash. */
 const SPLASH_MIN_MS = 1900;
-/** The exit: the name lifts off over 240 ms and the paper fades from 80 ms to 320 ms. */
-const SPLASH_EXIT_MS = 340;
+/** The exit folds back into the heart and opens the app from it: 1.3 seconds. With less motion it only fades. */
+const SPLASH_EXIT_MS = 1300;
+const SPLASH_FADE_MS = 240;
 
 export function SplashVeil({ leaving, continued = false }: { leaving: boolean; continued?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -101,7 +102,7 @@ export function SplashVeil({ leaving, continued = false }: { leaving: boolean; c
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const wait = still ? 0 : Math.max(0, SPLASH_MIN_MS - (performance.now() - shownAt.current));
     const fade = setTimeout(() => setFading(true), wait);
-    const end = setTimeout(() => setGone(true), wait + SPLASH_EXIT_MS);
+    const end = setTimeout(() => setGone(true), wait + (still ? SPLASH_FADE_MS : SPLASH_EXIT_MS));
     return () => { clearTimeout(fade); clearTimeout(end); };
   }, [leaving]);
 

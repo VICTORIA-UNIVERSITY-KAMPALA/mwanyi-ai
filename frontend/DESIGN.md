@@ -554,14 +554,24 @@ The one moment that is a little louder: a saved receipt ends the buy on a win. S
 The whole-app loading screen is the logo being stamped, large, in the centre of the screen, once. Component: [src/components/splash.tsx](src/components/splash.tsx).
 
 - **In (about 1.5 seconds).** The two legs of the M rise from the baseline. The green heart stamps down between them, the same motion as the SAVED stamp on a receipt. The M stands alone in the centre for a moment, then steps left while the rest of the name is uncovered beside it. It ends on the lockup and stands still.
-- **Out (about 340 ms).** When the app is ready, the name lifts off the page like a stencil plate, a little up and gone (240 ms, speeding up), and the paper under it fades to the app from 80 ms (240 ms). The name is never seen over the app.
-- With reduced motion there is no entry and no lift: the lockup stands still, and the splash only fades.
+- **Out (about 1.3 seconds), chosen by the owner on 11 Dec 2026.** The entry runs back: the name is covered again right to left while the M returns to the centre (380 ms), its legs sink (260 ms), and the green heart alone shrinks to a point (300 ms). Then the app opens out from that point in a growing circle (520 ms). The last thing seen before the app is the heart.
+- With reduced motion there is no entry and no fold: the lockup stands still, and the splash only fades (240 ms).
 - Use it only for whole-app waits: opening the app, first sign-in on a phone, after an update, a first visit to a public page.
 - Never use it inside a screen, between screens, or near Buy. Panels use holding blocks instead.
 - Nothing loops or spins. If the wait goes on, the finished lockup holds still and one plain line says what is happening, with real counts and a thin progress line (`message` and `progress` props).
 - The splash is seen whole. When the app is ready, the splash stays until the entry has finished and the name has been read (1.9 seconds from when it first showed, `SPLASH_MIN_MS`), then leaves over the app (`SplashVeil`). The owner found a splash that left at once "like a flash" and useless (8 Dec 2026). With reduced motion there is no hold.
 - One wait, one splash. A page that takes over from another page's splash carries it on from the same moment; it does not start again. Signing out shows no splash.
 - If six seconds pass with nothing else to say, one line appears: "Still opening. Check the network, then reload."
+
+### Moving between screens
+
+The owner found page switches "snappy" (11 Dec 2026). Inside the signed-in shell, a page switch is a view transition (React `<ViewTransition>` keyed by the address, in `app-shell.tsx`; styles in `globals.css`).
+
+- The old page leaves fast so it never competes (140 to 160 ms fade). The new one arrives more gently: it fades in over 260 ms after a short wait while it moves into place over `--t-move` (480 ms), so the eye has time to take it in.
+- From the dock, the new page comes in from the side its place stands on in the dial (56 px) and the old one goes out the other way (48 px), so the screen moves the way the dock turns. Any other link: the new page rises 14 px into place.
+- The top chip and the dock are named apart and stand still: the one fixed point that says the page moved, not the whole screen.
+- Clicks pass through during a switch (`::view-transition { pointer-events: none }`).
+- With reduced motion the pages only cross-fade. Browsers without view transitions simply show the new page.
 
 ### Fit to the window
 
