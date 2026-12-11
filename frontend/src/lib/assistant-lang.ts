@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { availableLanguages } from "./i18n";
 import type { Lang } from "./types";
 
 /**
@@ -20,7 +21,8 @@ function subscribe(cb: () => void) {
 export function useAssistantLang(): Lang {
   return useSyncExternalStore(
     subscribe,
-    () => (localStorage.getItem(KEY) === "lg" ? "lg" : "en") as Lang,
+    // A language chosen before it was taken off the list (unreviewed) falls back to English.
+    () => (availableLanguages().some((l) => l.code === localStorage.getItem(KEY)) ? localStorage.getItem(KEY) : "en") as Lang,
     () => "en" as Lang,
   );
 }

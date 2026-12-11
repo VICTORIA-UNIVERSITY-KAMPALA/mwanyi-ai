@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import clsx from "clsx";
 import { db, requestPersistence } from "@/lib/db";
 import { dialSelected, dialSlots, dialTurn, dialWraps } from "@/lib/dial";
-import { t, type StringKey } from "@/lib/i18n";
+import { availableLanguages, t, type StringKey } from "@/lib/i18n";
 import { checkPin, clearSession, getStoredSession, hasPin, hubFor, isExpired, isLocked, shellNavFor, type NavItem } from "@/lib/session";
 import { isRejected, retryRejected, sentBack, startAutoSync, syncNow } from "@/lib/sync";
 import { sendResult, syncState, type SyncFacts, type SyncState } from "@/lib/sync-state";
@@ -130,7 +130,10 @@ function TopChip({ session, facts, notes, onOpen }: { session: Session; facts: S
   // The spoken name starts with the words printed on the chip, in their order (sync word, name, centre, time,
   // notes), so someone using voice control can say what they see ("Demo") to open it. Then what it opens and
   // the full sync sentence. Lighthouse "label in name", 10 Dec 2026.
-  const rest = sync.long.startsWith(sync.short) ? sync.long.slice(sync.short.length).replace(/^[.,]?\s*/, "") : sync.long;
+  // The full sentence follows, unless it only repeats the word: "Demo. Nothing is sent." keeps "Nothing is sent.",
+  // but "Checking this phone." stays whole, so no sentence starts mid-way.
+  const after = sync.long.slice(sync.short.length);
+  const rest = sync.long.startsWith(sync.short) && /^[.,]/.test(after) ? after.replace(/^[.,]\s*/, "") : sync.long;
   const label = [
     sync.short, session.fullName, session.orgName, time,
     notes ? `${notes} ${notes === 1 ? "note" : "notes"} to read` : "",
@@ -167,13 +170,17 @@ function TopChip({ session, facts, notes, onOpen }: { session: Session; facts: S
 /** The language the Assistant answers in. It lives in the menu, not on the Assistant page, so the page keeps its room. */
 function AnswerLanguage() {
   const lang = useAssistantLang();
+  // Only languages a native speaker has reviewed are offered (lib/i18n.ts, `reviewed`). With English alone there is
+  // nothing to choose, so the switch is not shown at all. Approved 11 Dec 2026 (docs/ROADMAP.md, Noah's todos).
+  const langs = availableLanguages();
+  if (langs.length < 2) return null;
   return (
     <div className="flex flex-col gap-2 border-t border-current/25 pt-5">
       <Label>Language</Label>
       <div role="radiogroup" aria-label="Language" className="lang-pick self-start">
-        {(["en", "lg"] as const).map((l) => (
-          <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setAssistantLang(l)}>
-            {l === "en" ? "English" : "Luganda"}
+        {langs.map((l) => (
+          <button key={l.code} type="button" role="radio" aria-checked={lang === l.code} onClick={() => setAssistantLang(l.code)}>
+            {l.name}
           </button>
         ))}
       </div>

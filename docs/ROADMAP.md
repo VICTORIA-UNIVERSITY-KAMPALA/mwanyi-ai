@@ -356,13 +356,12 @@ checker; its written questions are now P1 in the pilot (`FEATURES.md` v1.4, sect
 land and add the commit.
 
 ### Noah (frontend)
-- [ ] Assistant: switch on written questions in the chat. Quick topics (Prices, Drying, Sick plant, Selling,
-      Quality). The photo stays as one way to ask. Conversation kept on the phone; offline questions go on sync.
-- [ ] Assistant: show which of the farmer's records an answer used ("From your last 3 deliveries...").
-- [ ] Language switch in the menu: hide Luganda until a native speaker has reviewed it (`i18n.ts`, `reviewed`).
-- [ ] Admin: add and edit collection centres (needs Eden's endpoints).
-- [ ] "Sell Ready" screen: the agent marks a farmer's coffee ready, with form and kg.
-- [ ] Spreadsheet (CSV) import screen for existing farmer lists.
+The full audit of what is built and the plan for the rest is the next section, "Frontend audit and plan".
+Short form, in order:
+- [x] Language switch in the menu: hidden until a language other than English is reviewed (`i18n.ts`, `reviewed`).
+- [ ] Assistant: written questions sent through the outbox, tied to a farmer and plot, with quick topics.
+- [ ] Screens for what the server already does: add a collection centre, CSV import, Sell Ready, revoke a buyer
+      link, put a lot into a lot, the lot chain, a farmer's own page.
 - [ ] Walk every flow on a real Android phone against the real API, with Eden.
 
 ### Saidi (AI and messages)
@@ -375,8 +374,9 @@ land and add the commit.
 ### Eden (API and database)
 - [ ] Run the migration on real PostGIS and fix what breaks. The largest unknown.
 - [ ] Assistant API: send a question, get an answer, store the conversation in `planting_ai_sessions`. Agree the
-      shape with Saidi and Noah before building.
-- [ ] Endpoints to add and edit collection centres.
+      shape with Saidi and Noah before building. Written questions should travel through `/v1/sync/push` like
+      photo checks, so they work offline.
+- [ ] Collection centres: adding one exists (`POST /v1/admin/centers`); editing and switching one off do not.
 - [ ] `PATCH /v1/auth/me` (`docs/BACKEND_REQUEST_PROFILE.md`) and enrolling a new organisation.
 - [ ] Point the live site at the real API instead of demo mode.
 
@@ -389,3 +389,193 @@ land and add the commit.
 ### Later (not in the pilot)
 - [ ] Farm sensors (soil moisture and nutrients, small weather stations) feeding the Assistant, so advice fits
       each farm. Provider interface, no vendor chosen. Built only when a paying customer asks.
+
+---
+
+## Frontend audit and plan (Noah, 11 Dec 2026)
+
+Everything built on the frontend, checked against `FEATURES.md` v1.4 and the backend routes, from the biggest
+finding to the smallest. Then the plan for the rest, in order. Tick lines as they close and add the commit.
+
+### How it was checked
+- `npx tsc --noEmit`, `npx eslint src`: clean. `npx vitest run`: 87 tests pass.
+- `npm run check:overlaps`: no clashes on any page at 360, 375, 414, 768, 1024, 1280 and 1440 wide, for a buying
+  agent and an org admin.
+- Field home, Buy, Register, Assistant and Settings opened in a browser in demo mode: no console errors.
+- Every page and `src/lib` read against the spec. Every backend router read for routes the app does not use.
+- Not checked: a real phone, a real server, dark mode by eye, a screen reader. Those are in the plan.
+
+### What is built and matches the spec
+Sign-in by phone code, PIN lock, role navigation (matches the table in `FEATURES.md`), offline outbox and sync
+with retry and "sent back" records. Register a farmer: consent first, language, MAAIF number, land tenure,
+labour declaration, walk-the-boundary plot with averaged GPS, accuracy warning and refusal, point only under
+4 ha. Buy: farmer search, coffee form, gross and net weight with deduction reason, moisture, clerk grade, price,
+on-screen receipt with code, "conventional" shown at once, sample photo. Lots: create, allocate receipts, close
+with output weight, issue and download evidence packs, make a buyer link. Today (dashboard): lots and the plot
+review queue with a decision and note. Admin: add and switch off people, publish indicative prices. Prices
+(public), the importer's share page, Settings, light and dark, the landing page, photo credits.
+
+### Findings, biggest first
+
+**1. Blocks the pilot**
+1. The app has never talked to the real API. Every server call (sign-in, sync, lots, packs, review, admin) is
+   written from a reading of the backend. Needs Eden's database up first.
+2. Nothing has been tried on a phone: GPS walk, camera, install, offline start, storage kept by the browser,
+   the Android back gesture.
+3. Almost every word on screen is written straight into the page in English. Only about 27 strings go through
+   `t()` in `src/lib/i18n.ts`. Luganda and Lumasaba cannot be switched on until the rest are moved there. This is
+   the largest frontend job left.
+
+**2. The Assistant is not yet the all-round helper**
+4. Written questions are kept on the phone only (`meta.assistantQuestions`). They never enter the outbox, so
+   they can never be answered, even once the server can.
+5. A question or photo is not tied to a farmer or plot (`farmerId: null`, `plotId: null`). Without that the
+   Assistant cannot use the farmer's receipts, deductions or forecast.
+6. Words and a photo sent together become two separate items; the words are not attached to the photo check.
+7. Quick starts are three ("Is my cherry ready?", "Drying in rain", "Why a grade cut?") plus "Check a plant".
+   They should be the five topics: Prices, Drying, Sick plant, Selling, Quality.
+8. The reply to every written question is the fixed "I can't answer written questions yet". Needs the real
+   answer, its sources ("From your last 3 deliveries"), and a clear waiting state.
+9. Only buying agents and agronomists can open it. Whether managers should have it is not decided.
+
+**3. The server can already do it, the app has no screen**
+10. Add a collection centre (`POST /v1/admin/centers`). Admin reads centres but cannot add one.
+11. CSV import of farmers and plots (`POST /v1/farmers/import`).
+12. Sell Ready pings (`GET/POST/PATCH /v1/market/pings`): raise, list, schedule, collect, cancel.
+13. Revoke a buyer link (`DELETE /v1/lots/packs/{id}/share`). A link can be made, never taken back.
+14. Put a lot into a lot (`parent_lot_id` on allocations). Today only receipts go into a lot, so the chain
+    collection batch, washing lot, dry mill lot, export container cannot be built from the app.
+15. The lot chain (`GET /v1/lots/{id}/lineage`) is never shown.
+16. A farmer's own page (`GET /v1/farmers/{id}`, `/plots`, `POST /consent`): their plots, consent, receipts,
+    record consent again, ask for screening again (`POST /plots/{id}/screen`).
+
+**4. Missing in both**
+17. Receipt history: no way to find or show a past receipt again, or to see if its SMS was sent.
+18. National ID (optional, encrypted at rest in the spec) is not asked for on Register.
+19. Admin "see unsynced devices and message delivery" (feature 9) has no screen and no route.
+20. Editing and switching off a collection centre (no route yet; Eden).
+
+**5. Sign-in and data on a shared phone** (`frontend/DESIGN.md` section 12)
+21. Sign out leaves every record, the outbox, the sync cursor and the PIN on the phone; the next person sends
+    the first person's waiting records under their own sign-in (gap 47).
+22. A 401 from the server is not handled in one place (gap 45). A person switched off stays signed in.
+23. The PIN lock takes the page away and a half-filled form is lost (gap 54).
+24. "Sign out" on the PIN lock does not ask about waiting records (gap 44).
+
+**6. Built but never seen**
+25. Dark mode on every screen, the menu, Settings, the feel pass steps 1 to 6, grain contrast
+    (`DESIGN.md` gaps 1 to 3 and 34 to 40).
+26. The service worker and offline start in a production build (gap 37).
+27. Screen reader output for the radio chips, the combobox and the menu (gaps 38, 40).
+
+**7. Against `frontend/DESIGN.md`**
+28. Two things loop: the loading hairline and the button spinner (gap 11).
+29. Full pills where chips should be 8 px: filter chips, the PIN lockup, the Assistant's quick starts and tags
+    (gaps 4 and 6). Filter chips slide sideways without a sign on a phone (gap 5).
+30. Chips about 42 px tall on a 375 px phone, under the 44 px target (gap 7).
+31. A gradient mask on the Assistant's conversation (gap 12).
+32. Durations, hex colours and radii written outside the tokens; `--t-arrive` defined nowhere; the wide
+    panel radius and leaf never apply (gaps 15 to 19 and 53).
+
+**8. Small things**
+33. Middle dot in copy on the Assistant: "Photo · 14:05" (`planting/page.tsx`, the meta line). The landing
+    stamps also use middle dots ("PLOT WALKED · CONSENT GIVEN", "Kiboko · FAQ"); decide if stamp art counts.
+34. The tab title of Register is "Register a farmer" with no "| Mwanyi Ai": the Farmers layout sets a plain
+    title, so the template from the root does not reach it.
+35. Dates and times on the Assistant are English only (`en-UG` formatters, "Today", "Yesterday").
+36. Role names written twice (`i18n.ts` and Admin's `ROLE_LABEL`); `sync.rejected` unused (gap 49).
+37. Stale comments in code (gap 33).
+38. The Assistant's waiting card says "Answers when this phone has network" even when the phone is online and
+    the server is the problem.
+
+### UX audit: what is best for the people using it (11 Dec 2026)
+
+The owner asked for the UI to be judged by what is best for the user, against researched principles. Sources:
+GSMA AgriTech UX Design Guidebook (Oct 2025) and its accelerator lessons; Google Open Health Stack "Design
+guidelines for offline and sync"; Principles for Digital Development, "Design with people"; UNDP digital
+standards; Google research on design for emerging markets; field-workforce and outdoor-use design guides; the
+Farmer.Chat papers (Digital Green, arXiv 2409.08916) and the AIEP advisory report (arXiv 2601.11537). Numbers
+from vendor guides are starting points, to be checked on real phones with real users.
+
+| Principle (source) | Where the app stands | What to do |
+|---|---|---|
+| Few features per screen; long onboarding and too many choices lose low-literacy users (GSMA) | Field home has four places and one filled "Buy". Register is one page of five panels; Admin and Lots have several states | Keep one main action per screen. Test Register with a real agent: if it is slow, split it into steps with the progress shown |
+| Agents carry trust and onboarding in low-literacy settings (GSMA, Farmer.Chat) | Farmers reach everything through the agent, which matches | Keep it. The Assistant's answers go to the agent first in the pilot; the agent can read them out |
+| A persistent sync status; offline must not look like an error; report failure as failure (Google OHS) | The top chip always shows the state in words and colour; "waiting" is ochre, not cherry; sent-back records are listed | Good. Add "View what is waiting" (the list of waiting records), not only a count |
+| "Retry now" and no silent failure (field sync guides) | "Send now" in the menu; every save says what happened | Good. Show the time of the last success on Buy itself after a receipt |
+| Conflicts said plainly (Field Service docs) | Server refusals show the server's words (`DESIGN.md` gap 42) | Rewrite server reasons into clerk words, with what to do next |
+| Contrast above 7:1 for critical things in sunlight; no gradients or shadows on text (outdoor guides) | Lowest pair ochre on sand 4.8:1; grain lies over words on hubs; a gradient mask on the Assistant | Raise receipt figures, weights, prices and state words to 7:1. Keep grain off text. Remove the mask. Test outdoors at midday |
+| Touch targets 48 px or more; bigger in rough field use; tap over swipe (Material, field guides) | 44 px target, chips about 42 px on a 375 px phone; the dock turns but every action is a tap | Move the floor to 48 px for chips, rows and the dock. Keep everything tap-only |
+| Low literacy: pictures and icons beside words, not heavy text (UNDP) | Icons on the dock below 1024 px; drawings and photos on panels; long sentences in notes and errors | Short sentences on Buy and Register; an icon for each coffee form and grade; read the receipt total in the largest type |
+| Local language first; translation is the hardest part (Farmer.Chat, GSMA) | Nearly all words written in English inside pages | Move every string to `i18n.ts`, then review Luganda with native speakers before it is switched on |
+| Low data and low-end phones (Google research) | Photos shrunk to 1280 px JPEG before storing; app shell cached | Measure the first load on a cheap Android on 3G; keep the JS for Buy small; never block Buy on a network call |
+| AI advice: say how sure it is, where it came from, and send people to a human when unsure (Farmer.Chat, AIEP, T8) | Photo answers show "% sure" and "Ask the agronomist"; written questions are not answered yet | Show sources on every answer; agronomist review of a sample each week; a "this was wrong" button that the agronomist sees |
+| Design with the users, observe real use early (Digital Principles, UNDP) | Nothing has been tried with an agent or a farmer | Before 30 Dec: watch two agents buy and register on their own phones; write down every stop and question |
+| Feedback for every action, physical where it helps (field guides) | Press answers in under 300 ms, the saved stamp, vibration and an optional sound | Good. Vibration only on save and refusal, so it keeps meaning |
+
+Three to do first, for the pilot: (1) watch real agents use Buy and Register, (2) 48 px targets and 7:1 on the
+figures that decide money, (3) the list of waiting records with plain reasons.
+
+### Splitting the app into two sides (owner's question, 11 Dec 2026)
+
+The two sides are buyers and exporters (first) and farmers (second). Three ways to build that:
+
+| | One app, by role (today) | One codebase, two front doors | Two separate apps |
+|---|---|---|---|
+| What it is | Everyone signs in to the same app; the role decides the screens | Same project and API; a buyer app and a farmer app with their own start page, install icon and sign-in | Two projects, two deploys |
+| Work for one frontend builder | Least | A little more | About double |
+| Farmer side feels made for farmers | Hard: it sits inside a buyer tool | Yes: Luganda first, few screens, big type | Yes |
+| Shared parts (Assistant, prices, design) | Shared | Shared | Copied or a shared package to keep in step |
+| Risk of a farmer seeing buyer data | Kept apart by role only | Kept apart by role and by app | Kept apart by app |
+
+Problems a split brings:
+- A farmer can be registered with more than one buyer. Their records belong to each buyer's organisation under
+  consent. A farmer app needs its own identity across organisations, which the server does not have.
+- Most pilot farmers have no app at all: they get SMS. A farmer app helps only those with smartphones.
+- Two apps means two sets of releases, two install prompts, two places for bugs, with one frontend builder.
+- The name: farmers may confuse two Mwanyi apps, and the Mwanyi Terimba association (`NAME_CHECK.md`) doubles.
+
+What a split gives:
+- Each side gets a simpler app made for it. The buyer app stays a work tool; the farmer app can be Luganda
+  first, offline, with the Assistant, prices, receipts and, later, sensor readings at its centre.
+- Clearer trust: farmers see an app that is theirs, not their buyer's.
+
+**Recommendation: do not split now. Build for "two front doors" later.**
+- In the pilot farmers do not sign in (`FEATURES.md`, home screens), so there is no farmer app to split off.
+- Keep one codebase. Put farmer-facing pages in their own route group when the first one is built, keep the
+  Assistant, prices and design parts shared, and give the farmer side its own start page and manifest then.
+- Decide the split when farmers start signing in (after the pilot), with a gate such as: the server has a farmer
+  identity across organisations, and partners report enough farmers with smartphones asking for it.
+
+### Plan for the rest, in order
+
+**Now, before the pilot (target 30 Dec 2026)**
+1. [x] Hide unreviewed languages from the menu's Language switch.
+2. [ ] Small things 33 to 38 (one sitting).
+2a. [ ] UX first three (UX audit above): watch two agents use Buy and Register, 48 px targets and 7:1 on money
+        figures, the list of waiting records with plain reasons.
+3. [ ] Assistant: questions through the outbox as a new outbox kind, tied to a farmer and plot (a farmer
+       picker like Buy's), words attached to a photo, the five quick topics, a waiting state that tells offline
+       from server trouble, and the answer card ready for sources. Agree the operation shape with Eden and Saidi.
+4. [ ] Screens for what the server already does: add a collection centre (10), revoke a buyer link (13), lot into
+       lot (14), the lot chain (15), Sell Ready (12), CSV import (11), a farmer's own page (16).
+5. [ ] Receipt history with "SMS sent / not yet" per receipt (17).
+6. [ ] One place for a 401: sign the person out of the server side, keep their records, say so (22, 24).
+7. [ ] Decide with the owner what sign out does to records on a shared phone (21), then build it.
+8. [ ] With Eden: run against the real API, then walk all five flows on a real Android phone (1, 2).
+9. [ ] Look at every screen in dark and light at 375, 768 and 1280 (25), and a production build offline (26).
+
+**Pilot weeks (to 16 Jan 2027)**
+10. [ ] Move every string into `i18n.ts` (3). Then Luganda can be switched on screen by screen once reviewed.
+11. [ ] National ID on Register, encrypted by the server (18).
+12. [ ] Keep the page under the PIN lock (23).
+13. [ ] Design rule fixes 28 to 32 (pills to 8 px chips, 44 px targets, tokens, no loops, no gradient).
+14. [ ] Screen reader pass (27).
+15. [ ] Admin: unsynced devices and message delivery, once Eden has a route (19); edit a centre (20).
+
+**After the pilot**
+16. [ ] Pricing and ledger screens (`FEATURES.md` 10 to 14): moisture and payable weight, out-turn, export parity,
+        itemised receipt, buyer ledger.
+17. [ ] Farmer side behind its own front door, if the split gate above is met: Assistant, prices, own receipts,
+        verified centre map, weather alerts.
+18. [ ] Farm sensor readings in the Assistant and on the farmer's plot, once a provider is chosen.
