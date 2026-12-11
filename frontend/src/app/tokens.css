@@ -1,5 +1,5 @@
 /* Mwanyi Ai tokens. Source of truth: frontend/DESIGN.md.
-   Cream and espresso neutrals, and three evidence colours: verdigris (proven), ochre (waiting), cherry (refused).
+   Paper and espresso neutrals, and three evidence colours: verdigris (proven), ochre (waiting), cherry (refused).
    Colour is never decoration. Light is the default (field use in sunlight); .dark is espresso. */
 /* The page is dark when <html> has the class "dark". lib/theme.ts puts it there from the choice kept on
    this phone. Both classes also work on a part of a page: .dark makes an espresso island on a light page
@@ -13,6 +13,8 @@
   /* Paper, not the yellow cream every generated site uses (owner, 10 Dec 2026). The grain does the rest. */
   --background: #f2ece0; /* paper */
   --foreground: #241b15; /* espresso, used as ink */
+  /* The chevron of a dropdown, drawn in ink (a background image cannot take currentColor). */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23241b15' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --card: #fffaf2; /* milk */
   --stone: #e7dfcf; /* sand, a shade under paper, for depth */
   --card-foreground: #241b15;
@@ -70,6 +72,7 @@
   color-scheme: dark;
   --background: #241b15;
   --foreground: #f6ecd9;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6ecd9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --card: #30251d; /* roast */
   --stone: #19120d;
   --card-foreground: #f6ecd9;

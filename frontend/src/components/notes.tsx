@@ -9,7 +9,7 @@ import { announce } from "./feedback";
 import { StateGlyph, type State } from "./hub";
 
 /*
- * Notes: how the app tells someone something, at three levels. See DESIGN.md, section 7, "Notes".
+ * Notes: how the app tells someone something, at three levels. See DESIGN.md, section 4, "Other components".
  *   - Passing ("Receipt saved", "3 sent"): one card drops from under the top chip, stays four seconds and goes.
  *     A new one takes its place; two never stack. Call note().
  *   - Needs reading (the server renumbered a receipt): kept in the Notes list of the sheet behind the top chip,

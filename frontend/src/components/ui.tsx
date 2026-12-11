@@ -74,7 +74,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 /** A native select: it opens the phone's own picker, which is the fastest control on a small screen. */
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...props} className={clsx(CONTROL, "pr-8", className)}>
+    <select {...props} className={clsx(CONTROL, "pr-10", className)}>
       {children}
     </select>
   );

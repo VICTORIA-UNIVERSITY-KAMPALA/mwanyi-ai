@@ -359,7 +359,9 @@ land and add the commit.
 The full audit of what is built and the plan for the rest is the next section, "Frontend audit and plan".
 Short form, in order:
 - [x] Language switch in the menu: hidden until a language other than English is reviewed (`i18n.ts`, `reviewed`).
-- [ ] Assistant: written questions sent through the outbox, tied to a farmer and plot, with quick topics.
+- [x] Assistant: written questions sent through the outbox, tied to a farmer and plot, with quick topics.
+      Answers show when the server has them; Saidi and Eden still need to answer `agronomy_copilot` sessions.
+- [x] Every dropdown styled (app chevron, dark mode, styled list with a mouse, phone's own picker on touch).
 - [ ] Screens for what the server already does: add a collection centre, CSV import, Sell Ready, revoke a buyer
       link, put a lot into a lot, the lot chain, a farmer's own page.
 - [ ] Walk every flow on a real Android phone against the real API, with Eden.
@@ -373,9 +375,10 @@ Short form, in order:
 
 ### Eden (API and database)
 - [ ] Run the migration on real PostGIS and fix what breaks. The largest unknown.
-- [ ] Assistant API: send a question, get an answer, store the conversation in `planting_ai_sessions`. Agree the
-      shape with Saidi and Noah before building. Written questions should travel through `/v1/sync/push` like
-      photo checks, so they work offline.
+- [ ] Assistant answers: the app now sends written questions through `/v1/sync/push` as `planting_session` with
+      `feature_type: "agronomy_copilot"` and `user_prompt` (words sent with a photo ride on the photo check). The
+      server stores them (`handle_planting`) but queues no job for them. Add a job that answers them with Saidi's
+      model and fills `ai_recommendation`; the app already pulls answers from `GET /v1/planting/sessions`.
 - [ ] Collection centres: adding one exists (`POST /v1/admin/centers`); editing and switching one off do not.
 - [ ] `PATCH /v1/auth/me` (`docs/BACKEND_REQUEST_PROFILE.md`) and enrolling a new organisation.
 - [ ] Point the live site at the real API instead of demo mode.
@@ -551,10 +554,11 @@ What a split gives:
 
 **Now, before the pilot (target 30 Dec 2026)**
 1. [x] Hide unreviewed languages from the menu's Language switch.
-2. [ ] Small things 33 to 38 (one sitting).
+2. [x] Small things 33 to 38 (one sitting). 33, 34, 35 (day labels), 36, 37 and 38 done 11 Dec 2026. The landing
+       stamps' middle dots are left for the owner to rule on.
 2a. [ ] UX first three (UX audit above): watch two agents use Buy and Register, 48 px targets and 7:1 on money
         figures, the list of waiting records with plain reasons.
-3. [ ] Assistant: questions through the outbox as a new outbox kind, tied to a farmer and plot (a farmer
+3. [x] (11 Dec 2026, except sources on the answer card, which need the server) Assistant: questions through the outbox as a new outbox kind, tied to a farmer and plot (a farmer
        picker like Buy's), words attached to a photo, the five quick topics, a waiting state that tells offline
        from server trouble, and the answer card ready for sources. Agree the operation shape with Eden and Saidi.
 4. [ ] Screens for what the server already does: add a collection centre (10), revoke a buyer link (13), lot into

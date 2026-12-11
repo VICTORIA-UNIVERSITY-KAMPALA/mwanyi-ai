@@ -12,6 +12,7 @@ import { Hold, NoConnection, Unknown, isOffline } from "@/components/states";
 import { Button, Chips, Field, Input, Select } from "@/components/ui";
 import { useLoad } from "@/lib/hooks";
 import { api, ApiError } from "@/lib/api";
+import { t, type StringKey } from "@/lib/i18n";
 import { normalizeUgPhone } from "@/lib/phone";
 import { hubFor } from "@/lib/session";
 import type { Role } from "@/lib/types";
@@ -19,10 +20,9 @@ import type { Role } from "@/lib/types";
 interface User { id: string; full_name: string; phone_e164?: string; role: Role; is_active: boolean }
 interface Center { id: string; name: string; district: string; buying_days: string[]; scale_verified_on: string | null }
 
-const ROLE_LABEL: Record<Role, string> = {
-  org_admin: "Admin", exporter_manager: "Exporter manager", mill_manager: "Mill or station manager",
-  buying_agent: "Buying agent", agronomist: "Agronomist",
-};
+// Role names live once, in lib/i18n.ts (role.*).
+const roleLabel = (r: Role) => t(`role.${r}` as StringKey);
+const ROLES: Role[] = ["org_admin", "exporter_manager", "mill_manager", "buying_agent", "agronomist"];
 
 type Coffee = "kiboko" | "faq" | "arabica_parchment";
 const COFFEE_LABEL: Record<Coffee, string> = { kiboko: "Kiboko", faq: "FAQ", arabica_parchment: "Arabica parchment" };
@@ -290,7 +290,7 @@ export default function AdminPage() {
                   <div className="min-w-0">
                     <p className="font-semibold">{u.full_name}{u.id === session?.userId && <span className="font-normal">, you</span>}</p>
                     <p className="text-sm">
-                      {ROLE_LABEL[u.role]}
+                      {roleLabel(u.role)}
                       {u.phone_e164 && <>, <span className="num font-mono">{u.phone_e164}</span></>}
                     </p>
                   </div>
@@ -335,7 +335,7 @@ export default function AdminPage() {
             {/* Five roles are one too many for chips, so this stays the phone's own picker. */}
             <Field label="Role" htmlFor="urole">
               <Select id="urole" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-                {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
               </Select>
             </Field>
             {(inviteMarked > 0 || inviteFail) && (

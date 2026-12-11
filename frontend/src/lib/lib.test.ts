@@ -742,3 +742,16 @@ describe("strings with counts", () => {
     expect(t("leave.stay", "lg")).toBe(t("leave.stay", "en"));
   });
 });
+
+describe("assistant questions on the wire", () => {
+  const base = { farmerId: "f1", plotId: null, language: "en" as const, recordedOfflineAt: "2026-12-11T08:00:00Z" };
+  it("sends words alone as a copilot question with the farmer", () => {
+    const op = { id: "s1", type: "planting_session", payload: { id: "s1", featureType: "agronomy_copilot", photoBlobId: null, userPrompt: "How long to dry kiboko?", ...base }, createdAt: 0, attempts: 0, lastError: null } as OutboxOp;
+    const w = toWire(op);
+    expect(w).toMatchObject({ type: "planting_session", feature_type: "agronomy_copilot", user_prompt: "How long to dry kiboko?", farmer_id: "f1", image_key: null });
+  });
+  it("sends words with a photo check, and null when there are none", () => {
+    const op = { id: "s2", type: "planting_session", payload: { id: "s2", featureType: "disease_pest_scan", photoBlobId: "s2", ...base }, createdAt: 0, attempts: 0, lastError: null } as OutboxOp;
+    expect(toWire(op, { photoKey: "k" })).toMatchObject({ feature_type: "disease_pest_scan", image_key: "k", user_prompt: null });
+  });
+});

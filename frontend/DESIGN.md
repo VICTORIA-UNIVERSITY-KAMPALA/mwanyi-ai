@@ -328,6 +328,7 @@ A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The 
 - Labels sit above the field, never inside it.
 - Inputs are 48 px tall with an ink hairline and a milk fill. Numbers are typed in the mono face.
 - Choices with four options or fewer are chips, not dropdowns. Chips have an 8 px radius and are 44 px tall. The selected chip is filled with ink. An unselected chip has a quiet-text border, dark enough to see in sunlight.
+- **Dropdowns** (five choices or more; 11 Dec 2026). Every `select` draws the app's chevron (`--chevron` in `tokens.css`, ink in light, cream in dark) instead of the browser's, with room on the right so a long name ends in an ellipsis. A prompt such as "Choose" is a disabled first option: shown, never picked again. On a phone the list that opens is the phone's own picker, which is large and works with one thumb. With a mouse, where the browser allows it (`appearance: base-select`), the open list is drawn in the app's look: a milk sheet with an ink edge, 44 px rows, a muted row under the pointer, the chosen row in bold and ticked, and the chevron turns over. Rules: `globals.css`, "Dropdowns".
 - An error appears under its own field, in cherry with a dashed border on the field. Focus moves to the first field that needs fixing. A short refused panel beside the save action says how many fields are marked.
 - **An error never empties a field** (feel pass step 9, 10 Dec 2026). A save that is refused, or that fails on the phone, leaves every value as it was typed and says so in a refused panel beside Save: on Buy "The receipt was not saved. Try again. If it keeps failing, the phone may be out of storage.", and the same sentence for a farmer on Register. On Register, Save or Enter in the middle of a plot capture is refused with "Finish the plot capture, or stop it, before you save.", so a walked boundary is never thrown away by a stray Enter.
 - When a value is usually the same as another (net weight and gross weight), fill it in and let the clerk change it.
@@ -644,7 +645,7 @@ Things that are built but do not match this file, or that this file does not yet
 
 4. Filter chips with counts (`CountChips`) are full pills. Chips are 8 px, and the owner found pills "too much radius" on 8 Dec 2026.
 5. Filter chips never wrap. On a narrow phone the row slides sideways with no bar and nothing to show that it moves, and the row can cut off the focus outline of a chip.
-6. Other full pills this file does not allow: the lockup above the PIN, and on the Assistant the language switch, the quick starts and the tags.
+6. Other full pills this file does not allow: the lockup above the PIN, and on the Assistant the tags. The Assistant's quick starts are now 8 px topic chips 44 px tall (11 Dec 2026), and its language switch is gone.
 7. Chips and filter chips are 44 px tall before the frame is scaled, so about 42 px on a 375 px phone. Only the dock, the leave question, the sign-out question, the rows of the farmer list and the controls of Settings (its rows, plain links and the three chips of Look) use `--dock-tap`, `.min-tap` or `.min-tap-chip` so far.
 8. Since the spring press, the rule that gives every button its spring also replaces a `Button`'s 150 ms colour fade and the hover fade of a hub panel that is a button: their hover colour changes at once. A `Button` both sinks one pixel and squeezes. A dock link does both too.
 9. Going back from a lot fades. It does not shrink into its row, although the comment in `src/lib/grow.ts` says it does.
@@ -689,7 +690,7 @@ Things that are built but do not match this file, or that this file does not yet
 
 **Stale comments in code**
 
-33. `globals.css`: "Stone grain. Hub screens only, never on Buy." above `.hub::after`; "limestone" in the press ring. `tokens.css`, first line: "Cream and espresso neutrals". `src/lib/grow.ts`: "the screen shrinks back into nothing". `app/(app)/intake/page.tsx`, the header comment: "Only the saved tick draws". `components/notes.tsx`: "section 7", where the notes are in section 4. `components/press.css`: "sinks every pressed control one pixel". `src/lib/stamp.ts` and `components/settle.ts` point to "Motion" for what is now also under "The saved receipt" and "Lists".
+33. Closed 11 Dec 2026: the stale comments listed here were corrected.
 
 **The menu, Settings, light and dark: not seen**
 
@@ -713,7 +714,7 @@ Built on 10 December 2026 by reading and arithmetic only. No browser, no build a
 46. Profile editing is small. Only an admin can change a name, and only their own from here. No role can change a mobile number, a language, a role or a co-op. The server has no route for it. The request to the backend owner is `docs/BACKEND_REQUEST_PROFILE.md`. A name is never kept on the phone alone.
 47. Sign out leaves data on the phone. It removes the session and the unlock time only. What stays: every record, the outbox, the time this phone last reached the server, the last sync fault, the place the last pull stopped (`pullCursor`), the stored PIN, the look and the sound choice. So a second person on the same phone sees the first person's "last reached" time, pulls only what changed since the first person's last pull, and sends the first person's waiting records under their own sign-in. The sign-out question says the records are sent "when someone signs in here", which is true. Whether that is right is not decided. "Clear this phone" is left out of this version.
 48. The menu is a pop-up with more than one button and one link, and it scrolls inside itself when there are many notes or many records sent back. Both are against the pop-up rule (section 4) and "nothing scrolls".
-49. The role names are written twice: in `src/lib/i18n.ts` (`role.*`) and in Admin's own `ROLE_LABEL`. The string `sync.rejected` is no longer used.
+49. Closed 11 Dec 2026: Admin reads role names from `src/lib/i18n.ts`; `sync.rejected` removed.
 50. A demo sign-in holds no mobile number, so You says "Not known yet" for it there. A sign-in made before 10 Dec 2026 says the same until the server is read.
 
 **The menu, Settings, light and dark: not decided (for the owner)**

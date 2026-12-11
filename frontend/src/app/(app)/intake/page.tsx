@@ -40,7 +40,7 @@ function StreamTag({ stream }: { stream: Stream }) {
  * scan happen on the server after this record syncs.
  *
  * Three states, each one full page: find the farmer, fill the six panels, show the receipt.
- * The form does not animate: it is used hundreds of times a day. Only the saved tick draws.
+ * The form does not animate: it is used hundreds of times a day. Only the save moment moves: the check on Save, the slip printing, the stamp.
  */
 export default function IntakePage() {
   const settle = useSettle<HTMLUListElement>();

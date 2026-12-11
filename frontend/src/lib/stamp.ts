@@ -1,5 +1,5 @@
 /**
- * The moment a receipt is saved ends the buy on a win (DESIGN.md, "Motion": peak-end).
+ * The moment a receipt is saved ends the buy on a win (DESIGN.md, section 4 "The saved receipt" and section 7 "The stamp": peak-end).
  * The stamp lands on the receipt and, at the same instant, a phone that can gives one firm double tap,
  * and, only if the clerk switched sounds on in Settings, one short low thud. Sounds are off unless chosen.
  */

@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
  * are missing, or the reader asks for less motion, the change simply happens.
  *
  * Mark the element the change opens with `data-grow` (one per screen). `from` is what was pressed.
- * Going back passes no `from`: the screen shrinks back into nothing and the list fades in.
+ * Going back passes no `from`: the screen fades and the list fades in (it does not shrink into its row).
  */
 export function grow(update: () => void, from?: Element | null): void {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };

@@ -238,7 +238,7 @@ export default function NewFarmerPage() {
         {/* Five ways to hold land is one more than chips allow, so this stays a native picker. */}
         <Field label="How does the farmer hold this land?" htmlFor="tenure" error={errors.tenure}>
           <Select id="tenure" value={tenure} onChange={(e) => setTenure(e.target.value as LandTenure)} {...bad("tenure")}>
-            <option value="">Choose</option>
+            <option value="" disabled>Choose</option>
             <option value="owned">Owns it, with title</option>
             <option value="customary">Customary ownership</option>
             <option value="family">Family land</option>

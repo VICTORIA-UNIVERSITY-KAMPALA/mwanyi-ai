@@ -1,6 +1,6 @@
 /*
  * A control that is switched off or busy stays in reach of the keyboard (aria-disabled, not disabled),
- * so the rule that sinks every pressed control one pixel would sink it too. Nothing happened, so it stays where it is.
+ * so the press rule (a squeeze for controls, a one pixel sink for text links) would move it too. Nothing happened, so it stays where it is.
  * See components/press.tsx, and "Every press is answered" in globals.css.
  */
 :where(a, button, summary, [role="button"])[aria-disabled="true"]:active {

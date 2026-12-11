@@ -94,7 +94,8 @@ export function toWire(op: OutboxOp, extra: { consent?: Consent; photoKey?: stri
       const s = op.payload as PlantingSession;
       return {
         type: "planting_session", id: s.id, farmer_id: s.farmerId, plot_id: s.plotId, feature_type: s.featureType,
-        image_key: extra.photoKey ?? null, language: s.language, recorded_offline_at: s.recordedOfflineAt,
+        image_key: extra.photoKey ?? null, user_prompt: s.userPrompt ?? null, language: s.language,
+        recorded_offline_at: s.recordedOfflineAt,
       };
     }
     case "sell_ready_ping": {
@@ -193,7 +194,7 @@ export function parentsOf(op: OutboxOp): string[] {
 
 const LABEL: Record<OutboxOp["type"], string> = {
   farmer: "farmer", consent: "consent", plot: "plot", receipt: "receipt",
-  planting_session: "planting photo", sell_ready_ping: "sell-ready ping", photo: "photo",
+  planting_session: "question to the Assistant", sell_ready_ping: "sell-ready ping", photo: "photo",
 };
 
 /**
@@ -449,7 +450,7 @@ async function pull(): Promise<void> {
   await pullPlantingAnswers();
 }
 
-/** Fill in AI answers for planting photos that were sent earlier. */
+/** Fill in the Assistant's answers to photos and written questions sent earlier. */
 async function pullPlantingAnswers(): Promise<void> {
   const d = db();
   const waiting = (await d.plantingSessions.toArray()).filter((s) => !s.aiRecommendation);

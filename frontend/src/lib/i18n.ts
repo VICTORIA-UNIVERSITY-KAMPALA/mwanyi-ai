@@ -19,7 +19,6 @@ const en = {
   "sync.allSent": "All sent",
   "sync.waiting": "waiting to send",
   "sync.offline": "No network. Records are saved on this phone.",
-  "sync.rejected": "need attention",
   "sync.now": "Send now",
   // The rule for these lines is in lib/sync-state.ts.
   "sync.again": "Send again",
@@ -30,6 +29,9 @@ const en = {
   "sync.demo.short": "Demo",
   "sync.checking": "Checking this phone.",
   "menu.settings": "Settings",
+  // The Assistant (app/(app)/planting/page.tsx).
+  "assistant.today": "Today",
+  "assistant.yesterday": "Yesterday",
   // A person's role, as the menu and Settings say it.
   "role.org_admin": "Admin",
   "role.exporter_manager": "Exporter manager",

@@ -69,6 +69,23 @@ body {
 }
 
 @layer base {
+  /* Dropdowns (11 Dec 2026). Every select gets the app's chevron instead of the browser's own, on the field's
+     milk ground, with room so long names end in an ellipsis and never run under the chevron. On a phone the
+     list that opens stays the phone's own picker: it is large, familiar and works with one thumb. */
+  select {
+    appearance: none;
+    background-image: var(--chevron);
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 18px 18px;
+    padding-right: 40px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  select:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
   /* The display face is a stencil and is always set in capitals. The capitals come from here, so the words in
      the source stay in sentence case for screen readers and for copying. */
   h1, h2, .font-display {
@@ -417,7 +434,7 @@ h1[tabindex="-1"]:focus-visible {
     display: none;
   }
 
-  /* Stone grain. Hub screens only, never on Buy. */
+  /* Stone grain on hub screens. Full screens get their own grain under the content (.shell-main > .full::after). */
   .hub::after {
     position: absolute;
     inset: 0;
@@ -791,7 +808,7 @@ h1[tabindex="-1"]:focus-visible {
   border: 1.5px solid #fff;
   border-radius: 50%;
   pointer-events: none;
-  /* Difference makes the one mark read on limestone and on ink alike. */
+  /* Difference makes the one mark read on paper and on ink alike. */
   mix-blend-mode: difference;
   animation: press-mark var(--t-move) var(--ease) both;
 }
@@ -1037,14 +1054,34 @@ h1[tabindex="-1"]:focus-visible {
 .as-starts::-webkit-scrollbar {
   display: none;
 }
+/* Topic chips: 8 px corners like every chip, and a full tap height (UX audit, 11 Dec 2026). */
 .as-starts button {
   flex: none;
-  min-height: 34px;
+  min-height: 44px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 0 11px;
   font-size: 13px;
   font-weight: 500;
+}
+/* Who the question is about: a label and one or two native pickers on a line. */
+.as-about {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.as-about select {
+  min-width: 0;
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: transparent;
+  padding: 0 36px 0 10px;
+  background-position: right 10px center;
+  font-size: 14px;
+  color: inherit;
 }
 .as-chosen {
   display: flex;
@@ -1375,4 +1412,69 @@ html.dark .dock {
 .lang-pick button[aria-checked="true"] {
   background-color: var(--primary-foreground);
   color: var(--primary);
+}
+
+/* Dropdowns on a computer: where the browser lets a select be styled (Chromium "base-select"), the open list is
+   drawn in the app's own look: a milk sheet with an ink edge, rows of a full tap height, the chosen row marked.
+   Only with a mouse: on a touch screen the phone's own picker is easier to use. Elsewhere the browser's list. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-image: none;
+      padding-right: 12px;
+    }
+    /* The same chevron as on a phone: the token drawing used as a mask, painted in the text colour. */
+    select::picker-icon {
+      content: "";
+      width: 18px;
+      height: 18px;
+      background-color: currentColor;
+      mask: var(--chevron) center / contain no-repeat;
+      transition: rotate var(--t-quick) var(--ease);
+    }
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+    ::picker(select) {
+      margin-block: 4px;
+      border: 1px solid var(--foreground);
+      border-radius: 10px;
+      background-color: var(--card);
+      color: var(--foreground);
+      padding: 4px;
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      border-radius: 6px;
+      padding: 0 12px;
+    }
+    select option:hover,
+    select option:focus-visible {
+      background-color: var(--muted);
+      outline: none;
+    }
+    select option:checked {
+      font-weight: 600;
+    }
+    /* A prompt such as "Choose" is shown but cannot be picked again. */
+    select option:disabled {
+      color: var(--muted-foreground);
+      cursor: default;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      select::picker-icon {
+        transition: none;
+      }
+    }
+  }
 }
