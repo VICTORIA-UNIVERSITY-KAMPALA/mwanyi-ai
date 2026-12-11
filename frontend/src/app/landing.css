@@ -671,12 +671,12 @@ html:has(.lp-page) {
 
 /* ---- The foot: the name as wide as the window. ---- */
 
-.lp-foot-name {
-  font-size: min(19.5vw, 34vh);
-  font-weight: 900;
-  line-height: 0.8;
-  text-align: center;
-  white-space: nowrap;
+/* The lockup, as wide as the page. Its heart takes the dark theme's verdigris on this espresso band. */
+.lp-foot-name svg {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  height: auto;
 }
 .lp-foot a:focus-visible,
 .lp-green a:focus-visible {

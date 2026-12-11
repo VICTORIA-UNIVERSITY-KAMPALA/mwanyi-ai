@@ -221,12 +221,14 @@ Numbers always use tabular figures so columns line up and a wrong digit is visib
 
 ### The logo
 
-A coffee seed, drawn soft and by hand, with its crease down the middle. The crease does not stop at the edge: it rises out of the top of the seed as a stem and opens into two leaves.
+**The M is the mark (11 Dec 2026).** The mark is not a picture beside the name: it is the first letter of the name. The M of Mwanyi, as the display stencil cuts it at weight 900, is split along its stencil cuts. Its heart (the two arms and the V) is verdigris; its two legs take the text colour. The rest of the name, "wanyi Ai", follows in the text colour. The owner asked for the mark to be part of the wordmark, never separate, after the owner's own app Phronesis, where the O of the name is the mark. The owner chose this cut over a redrawn "stamp M" and over every earlier mark.
 
-- Seed and stem take the text colour. The two leaves are verdigris and are the only colour in the mark.
-- **The logo (8 Dec 2026): a plant symbol and the stencil name.** The symbol is a young plant, two leaves on one stem, in verdigris. The name is "MWANYI AI" in the display stencil at weight 900, as live text, in the text colour. The owner rejected every mark drawn in-house as "too fake and generic" and chose this one. It is the "plant" icon (fill weight) from Phosphor Icons, used unchanged under the MIT License, Copyright (c) 2023 Phosphor Icons; the notice stays beside the path in `src/components/logo.tsx` and in both `icon.svg` files. Other products may use the same icon, so it cannot be registered as a trade mark. The older seed drawing described above is retired.
-- Smallest sizes: mark alone 16 px, lockup 96 px wide. The line thickens as the mark shrinks; the `Mark` component handles this.
-- Keep clear space of half the mark's width on every side. Never box, outline, recolour or rotate it.
+- The whole lockup is drawn from the font's outlines, with the font's own spacing (`src/components/logo-paths.ts`), so it never waits for the font and the M sits in the word exactly. Big Shoulders Stencil is under the SIL Open Font License 1.1, which allows this.
+- `Logo` is the lockup: use it wherever the product names itself. `Mark` is the M alone: the app icon, the favicon, and the Assistant's mark inside its four corners.
+- Verdigris is the only colour in the logo, and it stays on the heart. On espresso the legs and the name turn cream; the heart takes the dark theme's verdigris.
+- Earlier marks are retired: the hand-drawn seed, and the Phosphor plant icon (8 to 11 Dec 2026), which other products also use and could not be registered.
+- Smallest sizes: the M alone 16 px tall, the lockup 96 px wide.
+- Keep clear space of half the M's width on every side. Never box, outline, recolour or rotate it, and never set the name in live text beside a separate M.
 - In the navigation the mark is no longer drawn (owner, 10 Dec 2026): home is a house icon with the word "Home". The page you are on takes the one filled pill, in the middle. The dock around it is a pill too. Apart from the top chip, nothing else is.
 
 ### Navigation
@@ -293,7 +295,7 @@ A screen is a stage and a branch, not a grid of cards (rebuilt 8 Dec 2026). The 
 
 **The Assistant is a conversation, not a hub** (`src/app/(app)/planting/page.tsx`, was "Plants", redone 10 Dec 2026 from the owner's approved mock). The page uses the whole width (owner, 10 Dec 2026: not smashed in the centre): the stencil title stands in the top left corner, level with the top chip, with "Advice and estimates for the farm, never orders" under it; the English / Luganda switch for the answer language sits top centre from 1024 px wide, and below the top chip at the right on narrower screens; the conversation and the ask bar run wide, with side room that grows with the window. Answers keep a readable line (820 px at most, your messages 620 px).
 - You ask in words or show it a photo. Your words are an ink bubble on the right; your photo a rounded thumbnail with its time and Sent or Waiting.
-- Its answers hang from a stem, a hairline down the left, each under the Assistant's mark (the logo's plant inside four camera corners, `AssistantMark`). An answer is a milk card with a **dotted ink edge**: dotted means an AI estimate or advice, beside solid (proven) and dashed (waiting). Estimates are never verdigris. Each carries its tag (Estimate, Advice) and a last line sending the reader to the agronomist. A check with no answer yet shows three still dots and "Answers when this phone has network".
+- Its answers hang from a stem, a hairline down the left, each under the Assistant's mark (the logo's M inside four corners, `AssistantMark`). An answer is a milk card with a **dotted ink edge**: dotted means an AI estimate or advice, beside solid (proven) and dashed (waiting). Estimates are never verdigris. Each carries its tag (Estimate, Advice) and a last line sending the reader to the agronomist. A check with no answer yet shows three still dots and "Answers when this phone has network".
 - The conversation scrolls in its own space with no scroll bar, fading at both edges so nothing is cut by the title or the ask bar. When the reader is not at the newest message, a round arrow above the ask bar takes them there.
 - The ask bar is one milk bar with an ink hairline: quick starts on top (Check a plant opens the camera; the others fill the field), then camera, field and send. It always ends clear of the navigation.
 - Written questions are kept on this phone until the server can answer them; the Assistant says so in its reply.
@@ -497,7 +499,7 @@ Motion only ever shows that something happened: pressed, opened, saved, closed, 
 | `--t-press` | 240 ms | The receipt tick, the hover wipe on a panel that is a link, a refusal shaking, the page fading across under a screen that grows or when going back. |
 | `--t-spring` | 260 ms | A pressed control springing back. |
 | `--t-move` | 480 ms | A home screen arriving, receipt marks rising, a row growing into its screen, the receipt printing, the ring where a press landed, the dock turning. |
-| `--t-reveal` | 900 ms | Headline rise, count-up, a boundary drawing closed, the plant of the splash rising. Public site and one-off moments. |
+| `--t-reveal` | 900 ms | Headline rise, count-up, a boundary drawing closed. Public site and one-off moments. |
 | `--ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | Everything that is not a spring. |
 | `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | A small overshoot, then rest. Presses, the dock and the stamp only. |
 
@@ -549,12 +551,15 @@ The one moment that is a little louder: a saved receipt ends the buy on a win. S
 
 ### Splash
 
-The whole-app loading screen is the mark alone, large, in the centre of the screen, growing once: a short line of ground draws, the plant rises out of it from the foot of its stem, then sways once and stands still. Then a wave flows from its centre outwards: two thin verdigris rings that grow past the edges of the screen and fade (asked for by the owner, 8 Dec 2026; not shown with reduced motion). No name. About 2.8 seconds in all. Component: [src/components/splash.tsx](src/components/splash.tsx).
+The whole-app loading screen is the logo being stamped, large, in the centre of the screen, once. Component: [src/components/splash.tsx](src/components/splash.tsx).
 
+- **In (about 1.5 seconds).** The two legs of the M rise from the baseline. The green heart stamps down between them, the same motion as the SAVED stamp on a receipt. The M stands alone in the centre for a moment, then steps left while the rest of the name is uncovered beside it. It ends on the lockup and stands still.
+- **Out (about 340 ms).** When the app is ready, the name lifts off the page like a stencil plate, a little up and gone (240 ms, speeding up), and the paper under it fades to the app from 80 ms (240 ms). The name is never seen over the app.
+- With reduced motion there is no entry and no lift: the lockup stands still, and the splash only fades.
 - Use it only for whole-app waits: opening the app, first sign-in on a phone, after an update, a first visit to a public page.
 - Never use it inside a screen, between screens, or near Buy. Panels use holding blocks instead.
-- Nothing loops or spins. If the wait goes on, the finished mark holds still and one plain line says what is happening, with real counts and a thin progress line (`message` and `progress` props).
-- The splash is seen whole. When the app is ready, the splash stays until the plant has finished growing and the wave has gone out (2.8 seconds from when it first showed, `SPLASH_MIN_MS`), then fades away over the app in 120 ms (`SplashVeil`). The owner found a splash that left at once "like a flash" and useless (8 Dec 2026). With reduced motion there is no hold.
+- Nothing loops or spins. If the wait goes on, the finished lockup holds still and one plain line says what is happening, with real counts and a thin progress line (`message` and `progress` props).
+- The splash is seen whole. When the app is ready, the splash stays until the entry has finished and the name has been read (1.9 seconds from when it first showed, `SPLASH_MIN_MS`), then leaves over the app (`SplashVeil`). The owner found a splash that left at once "like a flash" and useless (8 Dec 2026). With reduced motion there is no hold.
 - One wait, one splash. A page that takes over from another page's splash carries it on from the same moment; it does not start again. Signing out shows no splash.
 - If six seconds pass with nothing else to say, one line appears: "Still opening. Check the network, then reload."
 

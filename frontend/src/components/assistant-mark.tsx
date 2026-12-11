@@ -1,9 +1,9 @@
-import { PLANT } from "./logo";
+import { CAP, M_HEART, M_LEGS, M_WIDTH } from "./logo-paths";
 
 /**
- * The Assistant's mark: the plant of the logo inside the four corners of a camera frame.
+ * The Assistant's mark: the M of the logo inside the four corners of a frame.
  * It stands beside everything the Assistant says, so an AI answer is never mistaken for a record a person made.
- * The leaves stay verdigris like the logo's; the corners take the text colour.
+ * The M's heart stays verdigris like the logo's; its legs and the corners take the text colour.
  */
 export function AssistantMark({ size = 30, quiet = false, className = "" }: { size?: number; quiet?: boolean; className?: string }) {
   const c = "absolute size-[27%] border-current";
@@ -17,8 +17,9 @@ export function AssistantMark({ size = 30, quiet = false, className = "" }: { si
       <span className={`${c} right-0 top-0 border-r-[1.5px] border-t-[1.5px]`} />
       <span className={`${c} bottom-0 left-0 border-b-[1.5px] border-l-[1.5px]`} />
       <span className={`${c} bottom-0 right-0 border-b-[1.5px] border-r-[1.5px]`} />
-      <svg viewBox="0 0 256 256" width={size * 0.56} height={size * 0.56}>
-        <path d={PLANT} fill={quiet ? "currentColor" : "var(--proven)"} />
+      <svg viewBox={`0 0 ${M_WIDTH} ${CAP}`} width={size * 0.5} height={(size * 0.5 * CAP) / M_WIDTH}>
+        <path d={M_LEGS} fill="currentColor" />
+        <path d={M_HEART} fill={quiet ? "currentColor" : "var(--proven)"} />
       </svg>
     </span>
   );

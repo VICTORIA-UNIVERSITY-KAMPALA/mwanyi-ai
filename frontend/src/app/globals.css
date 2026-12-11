@@ -561,7 +561,7 @@ h1[tabindex="-1"]:focus-visible {
   }
 }
 
-/* ---- Splash: the mark grows. Once, never looping. ---- */
+/* ---- Splash: the logo is stamped, then lifts off. Once, never looping. ---- */
 
 @keyframes splash-draw {
   /* A little past the start, so the round line end is hidden too until the line begins. */
@@ -572,28 +572,42 @@ h1[tabindex="-1"]:focus-visible {
   from { transform: scale(0); }
   to { transform: none; }
 }
-@keyframes splash-grow {
-  from { clip-path: inset(100% 0 0 0); transform: scale(0.55); }
-  to { clip-path: inset(0); transform: none; }
+/* Each part's resting state is the finished lockup; the keyframes only say where it starts.
+   So with less motion, where the animations are removed, the lockup simply stands there. */
+@keyframes splash-rise {
+  from { scale: 1 0; }
 }
-@keyframes splash-sway {
-  0%, 100% { rotate: 0deg; }
-  35% { rotate: -5deg; }
-  70% { rotate: 3deg; }
+@keyframes splash-stamp {
+  0% { opacity: 0; scale: 1.5; }
+  60% { opacity: 1; scale: 0.97; }
+}
+@keyframes splash-step {
+  from { translate: var(--m-start) 0; }
+}
+@keyframes splash-uncover {
+  /* Both ends given: an inset cannot blend into "none", it would jump. */
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 /* --splash-at is zero or negative: a splash that takes over from another starts that far along. */
-.splash-ground {
-  /* One dash, then a gap longer than the line, so no second dash can show at the far end. */
-  stroke-dasharray: 1 2;
-  animation: splash-draw var(--t-press) var(--ease) calc(150ms + var(--splash-at, 0ms)) both;
+/* The legs of the M rise from the baseline. */
+.splash-legs {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: splash-rise var(--t-move) var(--ease) calc(150ms + var(--splash-at, 0ms)) both;
 }
-/* The plant rises out of the ground line, from the foot of its stem, then sways once and stands still. */
-.splash-plant {
-  transform-box: view-box;
-  transform-origin: 128px 232px;
-  animation:
-    splash-grow var(--t-reveal) var(--ease) calc(350ms + var(--splash-at, 0ms)) both,
-    splash-sway var(--t-move) ease-in-out calc(1250ms + var(--splash-at, 0ms)) both;
+/* The heart comes down like the SAVED stamp on a receipt. */
+.splash-heart {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: splash-stamp var(--t-move) var(--ease) calc(560ms + var(--splash-at, 0ms)) both;
+}
+/* The M stands in the centre on its own, then steps left as the rest of the name is uncovered beside it. */
+.splash-slide {
+  animation: splash-step var(--t-move) var(--ease) calc(1000ms + var(--splash-at, 0ms)) both;
+}
+.splash-rest {
+  animation: splash-uncover var(--t-move) var(--ease) calc(1000ms + var(--splash-at, 0ms)) both;
 }
 /* The wait inside a screen: one hairline of verdigris runs along the top of the page, again and again,
    until the screen arrives. Transform only. With less motion it stands still at half width. */
@@ -627,17 +641,25 @@ h1[tabindex="-1"]:focus-visible {
 .splash-late {
   animation: splash-late var(--t-press) linear calc(6s + var(--splash-at, 0ms)) both;
 }
-/* The app is ready under the splash: the splash fades away over it. */
+/* The app is ready under the splash: the name lifts off like a stencil plate, a little up and gone,
+   and the paper under it fades to the screen just after, so the name is never seen over the app. */
+@keyframes splash-lift {
+  to { opacity: 0; translate: 0 -16px; scale: 0.96; }
+}
 @keyframes splash-leave {
   to { opacity: 0; }
 }
 .splash-leave {
   pointer-events: none;
-  animation: splash-leave var(--t-quick) linear both;
+  animation: splash-leave var(--t-press) linear 80ms both;
+}
+.splash-leave .splash-name {
+  animation: splash-lift var(--t-press) cubic-bezier(0.4, 0, 1, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
+  /* No entry and no lift: the lockup stands still, and the splash only fades. */
   .splash *:not(.splash-late) {
-    animation-delay: 0s !important;
+    animation: none !important;
   }
 }
 
@@ -667,11 +689,6 @@ h1[tabindex="-1"]:focus-visible {
 .hub-in > :nth-child(3) { animation-delay: 140ms; }
 .hub-in > :nth-child(4) { animation-delay: 200ms; }
 .hub-in > :nth-child(5) { animation-delay: 260ms; }
-.hub-in .wm-leaves {
-  transform-box: view-box;
-  transform-origin: 24px 12px;
-  animation: splash-leaf var(--t-press) var(--ease) 520ms both;
-}
 
 /* A boundary draws itself closed. A day's receipts rise like marks in a margin. */
 .plot-draw {

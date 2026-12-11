@@ -261,7 +261,7 @@ export function Foot() {
           <Photo id="hands" sizes="(min-width: 960px) 30vw, 1px" />
         </InView>
       </div>
-      <p aria-hidden="true" className="lp-foot-name font-display"><Word>Mwanyi Ai</Word></p>
+      <div aria-hidden="true" className="lp-foot-name"><Word><Logo heart="#5fc2ae" /></Word></div>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
         <p className="text-[14px]">Mwanyi is the Luganda word for coffee. The records shown on this page are examples.</p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6">

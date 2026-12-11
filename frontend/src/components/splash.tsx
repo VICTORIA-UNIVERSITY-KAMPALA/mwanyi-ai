@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PLANT } from "./logo";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { M_HEART, M_LEGS, M_WIDTH, NAME_HEIGHT, NAME_REST, NAME_WIDTH } from "./logo-paths";
 
-// The splash: the mark grows. See DESIGN.md, section 7.
-// A line of ground draws, the plant rises out of it, it sways once as it settles, and stands still. Nothing is added on top of the mark.
-// The mark stands alone in the centre: no name, so nothing on this screen waits for a font.
+// The splash: the logo is stamped. See DESIGN.md, section 7.
+// In: the two legs of the M rise, its green heart stamps down, then the M steps left and the rest of the
+// name is uncovered beside it. It ends on the lockup, and stands still. Once, never looping.
+// Out: when the app is ready, the name lifts off the page like a stencil plate, and the paper under it fades to the screen.
+// The name is drawn from the font's outlines, so nothing on this screen waits for a font.
 // Inline SVG and CSS only, so it shows from the first HTML, before any script runs, and works with no network.
 // Use it for whole-app waits only: launch, first sign-in, after an update. Never inside a screen.
+
+/** How far the M starts right of its place in the name, so that it stands in the centre on its own. */
+const M_START = NAME_WIDTH / 2 - M_WIDTH / 2;
 
 export function Splash({
   message, progress, cover = false, leaving = false,
@@ -18,7 +23,7 @@ export function Splash({
   progress?: { done: number; total: number };
   /** Lie over the whole window instead of taking a place in the page. */
   cover?: boolean;
-  /** The app is ready underneath: fade away. */
+  /** The app is ready underneath: the name lifts off and the splash fades away. */
   leaving?: boolean;
 }) {
   const pct = progress && progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : null;
@@ -27,10 +32,13 @@ export function Splash({
       className={`splash flex flex-col overflow-hidden items-center justify-center bg-background p-6 text-foreground ${cover ? "fixed inset-0 z-50" : "relative min-h-dvh flex-1"} ${leaving ? "splash-leave" : ""}`}
       role="status" aria-live="polite" aria-hidden={leaving || undefined}
     >
-      {/* The size follows the smaller side of the screen, so the mark is large on a phone and on a desk alike. */}
-      <svg viewBox="0 0 256 256" fill="none" aria-hidden="true" className="size-[clamp(144px,34vmin,240px)] shrink-0 overflow-visible">
-        <path className="splash-ground" d="M56 236H200" pathLength={1} stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
-        <path className="splash-plant" d={PLANT} fill="var(--proven)" />
+      {/* The size follows the smaller side of the screen, so the name is large on a phone and on a desk alike. */}
+      <svg viewBox={`0 0 ${NAME_WIDTH} ${NAME_HEIGHT}`} aria-hidden="true" className="splash-name h-auto w-[clamp(240px,62vmin,460px)] shrink-0 overflow-visible">
+        <g className="splash-slide" style={{ "--m-start": `${M_START}px` } as CSSProperties}>
+          <path className="splash-legs" d={M_LEGS} fill="currentColor" />
+          <path className="splash-heart" d={M_HEART} fill="var(--proven)" />
+          <path className="splash-rest" d={NAME_REST} fill="currentColor" />
+        </g>
       </svg>
       <div className="absolute inset-x-6 bottom-[12dvh] mx-auto flex max-w-xs flex-col items-center gap-2 text-center">
         {message ? (
@@ -66,11 +74,13 @@ function splashAge(): number {
 
 /**
  * The splash over a screen that is getting ready. It covers the window. When the screen is ready the
- * splash first finishes growing, then fades away over it, so the mark is never cut off half drawn.
+ * splash first finishes its entry, then leaves over it, so the logo is never cut off half stamped.
  * With `continued`, it takes over from a splash already showing and carries on from the same moment.
  */
-/** The growth takes about 1.7 seconds and the wave after it about 1.1. The splash stays this long, so it is seen whole and is never a flash. */
-const SPLASH_MIN_MS = 2800;
+/** The entry takes about 1.5 seconds; a short hold follows so the whole name is read. The splash stays this long, so it is never a flash. */
+const SPLASH_MIN_MS = 1900;
+/** The exit: the name lifts off over 240 ms and the paper fades from 80 ms to 320 ms. */
+const SPLASH_EXIT_MS = 340;
 
 export function SplashVeil({ leaving, continued = false }: { leaving: boolean; continued?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -87,11 +97,11 @@ export function SplashVeil({ leaving, continued = false }: { leaving: boolean; c
 
   useEffect(() => {
     if (!leaving) return;
-    // The screen is ready. Let the plant finish growing first, unless the person asked for less motion.
+    // The screen is ready. Let the entry finish first, unless the person asked for less motion.
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const wait = still ? 0 : Math.max(0, SPLASH_MIN_MS - (performance.now() - shownAt.current));
     const fade = setTimeout(() => setFading(true), wait);
-    const end = setTimeout(() => setGone(true), wait + 200);
+    const end = setTimeout(() => setGone(true), wait + SPLASH_EXIT_MS);
     return () => { clearTimeout(fade); clearTimeout(end); };
   }, [leaving]);
 
