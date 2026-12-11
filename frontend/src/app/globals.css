@@ -423,9 +423,9 @@ h1[tabindex="-1"]:focus-visible {
       display: none;
     }
   }
-  /* The lock screen is open ground on a tablet too; a hub's centre panel there is not. */
+  /* A hub's centre panel on a tablet has no room for it. */
   @media (min-width: 640px) and (max-width: 959px) {
-    .empty-photo:not(.lock-photo) {
+    .empty-photo {
       display: none;
     }
   }
@@ -698,6 +698,116 @@ h1[tabindex="-1"]:focus-visible {
     mask: none;
     animation: splash-fade var(--t-press) linear both;
   }
+}
+
+/* ---- The PIN lock (PinGate in app-shell.tsx). ----
+   The hills photo cut into five strips, odd ones dropped and even ones lifted, so the cut reads as a cut
+   and not a frame. A phone gets them as a band across the top, the even ones stopping short. The form takes the rest. */
+.lock {
+  flex-direction: column;
+  background: var(--background);
+}
+.lock-strips {
+  display: flex;
+  gap: 6px;
+  height: 168px;
+  flex: none;
+}
+.lock-strip {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+.lock-strip:nth-child(2n) { margin-bottom: 20px; }
+.lock-strip-img {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 500%;
+  max-width: none;
+  object-fit: cover;
+}
+.lock-strip:nth-child(1) .lock-strip-img { left: 0; }
+.lock-strip:nth-child(2) .lock-strip-img { left: calc(-100% - 6px); }
+.lock-strip:nth-child(3) .lock-strip-img { left: calc(-200% - 12px); }
+.lock-strip:nth-child(4) .lock-strip-img { left: calc(-300% - 18px); }
+.lock-strip:nth-child(5) .lock-strip-img { left: calc(-400% - 24px); }
+.lock-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.lock-form > svg { margin-bottom: 4px; }
+/* The six boxes. The input lies over them, unseen; the boxes take its focus ring. */
+.pin-boxes {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+.pin-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.pin-box {
+  position: relative;
+  flex: 1;
+  height: 52px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+}
+.pin-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+.pin-boxes:focus-within .pin-at,
+.pin-boxes:focus-within .pin-box:last-child.pin-on {
+  border: 2px solid var(--ring);
+}
+.pin-boxes[aria-invalid="true"] .pin-box {
+  border: 1px dashed var(--refused);
+}
+.lock-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+/* Short phones: the band goes, the keyboard needs the room. */
+@media (max-height: 640px) and (max-width: 959px) {
+  .lock-strips { display: none; }
+}
+@media (min-width: 960px) {
+  .lock { flex-direction: row; }
+  .lock-strips {
+    width: 44%;
+    height: auto;
+    align-self: stretch;
+  }
+  .lock-strip:nth-child(2n) { margin-top: 40px; margin-bottom: 0; }
+  .lock-strip:nth-child(2n+1) { margin-bottom: 40px; }
+  .lock-form { padding: 48px; }
+  .lock-form h1 { font-size: 52px; }
 }
 
 /* The app never waits for the splash: when it is ready, it simply arrives. */

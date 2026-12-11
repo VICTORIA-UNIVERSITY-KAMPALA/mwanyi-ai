@@ -23,7 +23,7 @@ import { Photo } from "./photo";
 import { signOut, SignOutQuestion } from "./sign-out";
 import { lastSyncAt, lastSyncError } from "./states";
 import { handover, SplashVeil } from "./splash";
-import { Button, Input } from "./ui";
+import { Button } from "./ui";
 
 function subscribeSession(cb: () => void) {
   window.addEventListener("mwanyi:session", cb);
@@ -318,35 +318,65 @@ function useFitScale() {
   }, []);
 }
 
+/** The PIN takes 4 to 6 digits. The boxes show how many are typed, never which. */
+const PIN_MAX = 6;
+const STRIPS = 5;
+
+/**
+ * The lock: the hills photo cut into five strips on the left (a phone: a band on top), the form on the right.
+ * One real input lies over the six boxes, so the phone's own number keyboard, paste and autofill still work;
+ * the boxes only show how many digits are in. Under the form, what is still on this phone, in words.
+ */
 function PinGate({ session, onUnlock }: { session: Session; onUnlock: () => void }) {
   const [pin, setPin] = useState("");
   const [bad, setBad] = useState(false);
+  const facts = useSyncFacts();
+  // The gate's own clock, for "Last reached the server". Only the gate draws again on it.
+  const now = useMinute();
+  const sync = syncState({ ...facts, now: now.getTime() });
   return (
-    <div className="arrive flex min-h-dvh flex-1 flex-col">
-      <div className="flex justify-center border-b border-border py-3.5">
-        <span className="inline-flex h-11 items-center rounded-full border border-foreground pl-3 pr-[18px]"><Logo size={20} /></span>
+    <div className="arrive lock flex min-h-dvh flex-1">
+      {/* Decoration: the alt is empty. Each strip is the same file, shifted, so it loads once. */}
+      <div className="lock-strips" aria-hidden>
+        {Array.from({ length: STRIPS }, (_, i) => (
+          <div key={i} className="lock-strip">
+            <Photo id="hills" alt="" sizes="(min-width: 960px) 45vw, 100vw" eager
+              className="lock-strip-img" />
+          </div>
+        ))}
       </div>
       <form
-        className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6"
+        className="lock-form"
         onSubmit={async (e) => {
           e.preventDefault();
           if (await checkPin(pin, session.userId)) onUnlock();
           else { setBad(true); setPin(""); }
         }}
       >
-        {/* Dry coffee in a woven basket, cut to a circle: the lock is the one app screen with open ground on every
-            window. Decoration, so its alt is empty. Left out on a short window, where the keyboard needs the room. */}
-        <Photo id="basket" alt="" sizes="112px" className="empty-photo lock-photo" />
+        <Logo size={26} />
         <Label>{session.fullName}. {session.orgName}</Label>
-        <h1 className="text-[44px] leading-none">Enter your PIN</h1>
-        <Input
-          autoFocus inputMode="numeric" pattern="[0-9]*" type="password" maxLength={6} aria-label="PIN"
-          className="font-mono text-xl tracking-[0.4em]"
-          aria-invalid={bad} value={pin} onChange={(e) => { setPin(e.target.value); setBad(false); }}
-        />
+        <h1 className="text-[44px] leading-[0.95]">Welcome back.<br />Enter your PIN</h1>
+        <div className="pin-boxes fb-refuse" aria-invalid={bad}>
+          {/* A plain input, unseen, over the boxes: it takes the typing, the boxes show the count. */}
+          <input
+            autoFocus inputMode="numeric" pattern="[0-9]*" type="password" maxLength={PIN_MAX} aria-label="PIN"
+            autoComplete="current-password" className="pin-input"
+            aria-invalid={bad} value={pin}
+            onChange={(e) => { setPin(e.target.value.replace(/\D/g, "").slice(0, PIN_MAX)); setBad(false); }}
+          />
+          {Array.from({ length: PIN_MAX }, (_, i) => (
+            <span key={i} aria-hidden className={clsx("pin-box", i < pin.length && "pin-on", i === pin.length && "pin-at")} />
+          ))}
+        </div>
         {bad && <p role="alert" className="font-medium text-refused">That PIN is not right. Try again.</p>}
         <Button variant="primary" type="submit">Unlock</Button>
         <Button variant="ghost" type="button" onClick={() => clearSession()}>Sign out</Button>
+        <p className="lock-facts">
+          <span className={clsx("inline-flex items-center gap-2", SYNC_TEXT[sync.state])}>
+            <StateGlyph state={sync.state} /><span className="text-muted-foreground">{sync.short}</span>
+          </span>
+          {sync.last && <span>{sync.last}</span>}
+        </p>
       </form>
     </div>
   );
