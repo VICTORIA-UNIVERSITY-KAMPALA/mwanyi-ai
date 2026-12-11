@@ -268,6 +268,17 @@ Navigation is a dock at the bottom centre of every signed-in screen, under the t
 A photograph is cut by its shape or cut out, never boxed. Revised 9 December 2026: the owner asked for photos cropped into circles, strips and other cuts, after seven Framer templates (section 11), to add to the page rather than replace or cover what is there. A photo replaces something only where the two would clash.
 
 - No card, no frame and no shadow around an image. The shape is the cut: a circle, vertical strips, or the object alone on the ground.
+
+**What the photos show (approved by the owner, 11 Dec 2026).** The buyers and exporters who come first want proof that a bag goes back to a plot. The first photo set (14, mostly red cherry on a branch and cupped hands) shows the farm but not the record, and reads like a roaster selling origin. New photos follow these rules; the current ones stay until better ones replace them.
+
+1. **Show the record being made, not only the farm.** Each photo matches a step the app records: the plot (a hillside garden, Robusta under bananas, a boundary being walked); the buying post (a sack on the scale, a moisture meter in a hand); the receipt (a phone in a hand beside the scale); the lot (jute sacks stacked, stencilled with lot codes, which ties to the stencil logo); drying (whole cherry, "kiboko", on tarps or raised beds); the store and the truck leaving.
+2. **Mostly Robusta.** Uganda grows far more Robusta than Arabica: dense clusters on the branch, dried whole, then hulled. Neat red cherry on a branch is mostly Arabica; use it only where Arabica is named (Elgon, Rwenzori). An exporter notices the difference.
+3. **People with dignity.** Skilled work, never hardship as a hook. The rule on people below (hands, arms and backs; no faces) stays.
+4. **Where photos come from, best first:** our own photos at the pilot cooperative, taken with written consent asked in the person's own language (a phone camera is enough); Wikimedia Commons photos from Uganda (credited on `/credits`); Unsplash or Pexels photos taken in Uganda. Never AI-made images: readers trust a company less once they know an image is generated. Never Pinterest or any image without a known source and licence.
+5. **One look.** Warm, paper-toned colour, so a set from many sources sits together; cut-outs and shaped crops as above. Free satellite imagery is too coarse to show a smallholder's plot; a drone photo of hillside plots shows it better (with the flying permission Uganda requires).
+
+Sources for this, read 11 Dec 2026: Nielsen Norman Group on AI-made images and trust; Oxfam Global Ethical Content Guidelines; UCDA and CIRAD on Ugandan Robusta and drying; EFI and Fairtrade on EUDR plot geolocation.
+
 - One photo per screen at most (the harvest ring is one set), and only in room the screen already has. Where there is no room (phones, short windows) the photo is left out, never squeezed in.
 - A photo with its ground removed is a true cut-out with its own soft edge (made by `scripts/photos/`, proofed on paper and on espresso). `mix-blend-mode: multiply` is no longer used: the last photo that needed it left the page on 10 Dec 2026.
 - Real coffee: cherry on the branch, a farm on a hillside, cherry being picked. No café scenes, no cups, no floating beans and no images with a watermark or a checkerboard baked in.

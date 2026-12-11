@@ -85,6 +85,15 @@ To fetch a photo at a larger size: set `"master"` to `null` in its register row,
 - Do not use `sharp`'s `erode()` or `dilate()`: on `sharp` 0.35.6 they act opposite to their documentation. `.blur(0.5)` does nothing; a feather needs 0.6 or more.
 - `sharp` strips location data from a photo when it writes a file. Leave it that way. Do not call `keepMetadata()` or `withMetadata()`.
 
+## Which photos to look for
+
+The full rules are in `frontend/DESIGN.md`, section 4, "Images", under "What the photos show" (approved 11 Dec 2026). In short:
+
+- Steps the app records, not only the farm: the plot, a sack on the scale, a moisture meter, a phone receipt at the scale, stacked jute sacks with stencilled lot codes, kiboko drying on tarps or raised beds, the store, the truck.
+- Mostly Robusta. Red cherry on a neat branch is mostly Arabica: only where Arabica is named.
+- Skilled work, never hardship. Hands, arms and backs; no faces.
+- Best first: our own photos at the pilot cooperative with written consent; Wikimedia Commons from Uganda; Unsplash or Pexels from Uganda. Never AI-made, never without a known source and licence.
+
 ## Before a photo ships
 
 1. It has a row in `register.json`, and the derived file is listed in that row.
