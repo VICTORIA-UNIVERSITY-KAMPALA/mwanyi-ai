@@ -53,9 +53,8 @@ class StubScreener:
         )
 
 
-# UNVERIFIED: confirm against Whisp API docs. The endpoint path, the auth header,
-# the request body and the response fields below were written from memory of the
-# public Whisp documentation and have not been checked against the live API.
+# The endpoint, the `x-api-key` header and the request body match Whisp's published
+# API document (https://whisp.openforis.org/api/openapi.json), checked 2026-12-11.
 WHISP_URL = "https://whisp.openforis.org/api/submit/geojson"
 WHISP_RISK_FIELD = "risk_pcrop"  # coffee is a perennial crop in Whisp's risk columns
 _WHISP_RISK_MAP = {
@@ -68,8 +67,12 @@ _WHISP_RISK_MAP = {
 def map_whisp_response(body: Any) -> ScreeningResult:
     """Map a Whisp response to our result. Anything unexpected is `error`.
 
-    UNVERIFIED: confirm against Whisp API docs (response shape and risk values).
+    Shape checked against Whisp's published API document (api/openapi.json) on 2026-12-11.
+    A finished analysis carries `risk_pcrop` and `whisp_processing_metadata.whisp_version`
+    in `data.features[].properties`; a queued analysis answers with a token and no features.
     """
+    if isinstance(body, dict) and body.get("code") == "analysis_queued":
+        return ScreeningResult("error", "whisp", payload={"error": "analysis_queued"})
     try:
         features = body["data"]["features"]
         props = features[0]["properties"]
@@ -79,7 +82,8 @@ def map_whisp_response(body: Any) -> ScreeningResult:
     result = _WHISP_RISK_MAP.get(raw)
     if result is None:
         return ScreeningResult("error", "whisp", payload={"error": "unknown_risk_value", "raw": _clip(body)})
-    version = props.get("whisp_version") or (body.get("version") if isinstance(body, dict) else None)
+    metadata = props.get("whisp_processing_metadata")
+    version = metadata.get("whisp_version") if isinstance(metadata, dict) else None
     clean_version = str(version) if version not in (None, "") else None
     serialized = json.dumps(props, default=str)
     payload: dict[str, Any] = (
@@ -103,7 +107,6 @@ class WhispScreener:
         self._url = url
 
     def screen(self, plot_id: str, geometry: dict[str, Any]) -> ScreeningResult:
-        # UNVERIFIED: confirm against Whisp API docs (request mapping).
         # Only the geometry and an opaque plot id leave the system. No farmer data.
         request_body = {
             "type": "FeatureCollection",
