@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mwanyi-ai",
+  "name": "app",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
@@ -16,7 +16,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "mwanyi-ai"
+      "service": "app"
     }
   ],
   // Turn on Workers Logs so an exception shows its stack trace in the dashboard.

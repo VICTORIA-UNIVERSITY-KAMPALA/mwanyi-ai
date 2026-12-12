@@ -10,7 +10,7 @@ How the Mwanyi API runs, as set up on 2026-12-12, and how to release a new versi
 | Private staging API | Container `mwanyi-neon-api` on the VM `mwanyi-vps` | `127.0.0.1:8000` on that machine, reached through SSH |
 | Database | Neon project `noisy-credit-01991410` | Branch `main` serves the public API, branch `staging` serves staging |
 | Photos and evidence packs | Cloudflare R2 buckets `mwanyi-ai` and `mwanyi-ai-staging` | Private. The browser uploads through signed URLs |
-| Web app | Cloudflare Worker `mwanyi-ai` | https://mwanyi-ai.noahdevsug.workers.dev |
+| Web app | Cloudflare Worker `app` | https://app.mwanyi.workers.dev |
 
 The API runs on Cloud Run because the free Compute Engine machine has no IPv4
 address and no public web address. Whisp and Africa's Talking accept connections
@@ -34,7 +34,7 @@ secrets below and nothing else.
 | `AFRICASTALKING_API_KEY` | Not stored yet | Sign-in codes and receipts by SMS |
 
 Plain values set on the service: `APP_ENV=production`, `OTP_STORE=postgres`,
-`ALLOWED_ORIGINS=https://mwanyi-ai.noahdevsug.workers.dev`,
+`ALLOWED_ORIGINS=https://app.mwanyi.workers.dev` (the web app moved here from `mwanyi-ai.noahdevsug.workers.dev` on 2026-12-12; the service still needs this value set),
 `S3_ENDPOINT` and `S3_BUCKET=mwanyi-ai`, `SMS_PROVIDER=africastalking`,
 `AFRICASTALKING_USERNAME=sandbox` and `SCREENING_PROVIDER=whisp`.
 

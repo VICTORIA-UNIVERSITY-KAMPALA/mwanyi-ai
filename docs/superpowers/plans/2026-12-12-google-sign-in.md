@@ -167,7 +167,7 @@ When `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is set, add to the policy: script sources
 
 ### Task 5: Deployment (after merge)
 
-- [ ] Google project `mwanyi-ai` through Google's admin API: initialise Authentication, enable phone sign-in, allow only `mwanyi-ai.noahdevsug.workers.dev`, allow only region `UG`, switch on abuse protection, add hard-to-guess test numbers with fixed codes, read the web app settings.
+- [ ] Google project `mwanyi-ai` through Google's admin API: initialise Authentication, enable phone sign-in, allow only `app.mwanyi.workers.dev`, allow only region `UG`, switch on abuse protection, add hard-to-guess test numbers with fixed codes, read the web app settings.
 - [ ] API on Cloud Run: add `GOOGLE_AUTH_PROJECT_ID=mwanyi-ai`, deploy the merged image, check `/readyz`.
 - [ ] Web app: set the four Firebase settings and `NEXT_PUBLIC_API_URL` in Cloudflare Workers Builds (Noah's account), deploy, then sign in on a phone browser with a real code and review the browser console for blocked requests.
 - [ ] Set a budget alert on the billing account if it permits; otherwise tell the owner to set one.
