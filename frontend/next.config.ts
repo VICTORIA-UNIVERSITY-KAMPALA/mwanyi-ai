@@ -10,6 +10,8 @@ const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:
 // only in a build that has Google send the codes, which is a build with a Firebase project set.
 const GOOGLE_SIGN_IN = Boolean(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
 const GOOGLE_PAGES = "https://www.gstatic.com https://www.google.com https://recaptcha.google.com";
+// Firebase also loads a helper frame from the project's own sign-in address.
+const FIREBASE_AUTH_DOMAIN = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ? `https://${process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}` : "";
 const GOOGLE_SERVICES =
   "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com " +
   GOOGLE_PAGES;
@@ -32,7 +34,7 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  ...(GOOGLE_SIGN_IN ? [`frame-src 'self' ${GOOGLE_PAGES}`] : []),
+  ...(GOOGLE_SIGN_IN ? [`frame-src 'self' ${GOOGLE_PAGES}${FIREBASE_AUTH_DOMAIN ? ` ${FIREBASE_AUTH_DOMAIN}` : ""}`] : []),
   "frame-ancestors 'none'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");

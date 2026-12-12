@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const google = vi.hoisted(() => ({
@@ -94,5 +95,12 @@ describe("Google sign-in", () => {
     expect(googleProblem({ code: "auth/invalid-verification-code" })).toMatch(/wrong or has expired/);
     expect(googleProblem(new Error("x"))).toMatch(/could not send the code/);
     expect(googleProblem(undefined)).not.toMatch(/auth\//);
+  });
+
+  it("names every build setting in full, so Next.js writes it into the browser bundle", () => {
+    // process.env[name] passes here in Node but is always empty in the browser.
+    const source = readFileSync(new URL("./google-sign-in.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/process\.env\[/);
+    for (const name of Object.keys(SETTINGS)) expect(source).toContain(`process.env.${name}`);
   });
 });

@@ -165,3 +165,22 @@ def test_unusable_certificate_list_is_an_error():
 
     with pytest.raises(GoogleAuthError):
         load_public_certs(httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+def test_certificates_are_cached_and_fetched_again_for_an_unknown_key(monkeypatch):
+    from app.services import google_auth
+
+    fetches: list[int] = []
+
+    def fake_load(client=None):
+        fetches.append(1)
+        return {"k1": "pem-1"} if len(fetches) == 1 else {"k1": "pem-1", "k2": "pem-2"}
+
+    monkeypatch.setattr(google_auth, "load_public_certs", fake_load)
+    monkeypatch.setattr(google_auth, "_cache", None)
+
+    assert google_auth.cached_public_certs() == {"k1": "pem-1"}
+    assert google_auth.cached_public_certs() == {"k1": "pem-1"}
+    assert len(fetches) == 1
+    assert "k2" in google_auth.cached_public_certs(refresh=True)
+    assert len(fetches) == 2

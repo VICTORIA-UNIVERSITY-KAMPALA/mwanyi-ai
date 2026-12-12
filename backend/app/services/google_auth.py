@@ -9,6 +9,7 @@ here takes the web app's word for it.
 from __future__ import annotations
 
 import re
+import time
 from datetime import UTC, datetime
 
 import httpx
@@ -20,6 +21,10 @@ CERTS_URL = (
 )
 _PHONE = re.compile(r"^\+[1-9]\d{7,14}$")
 _TIMEOUT = httpx.Timeout(5.0)
+# Google rotates these keys every few days and says to cache them. One hour keeps sign-in off Google's
+# certificate service for nearly every request; an unknown key id fetches again at once.
+_CACHE_SECONDS = 3600
+_cache: tuple[float, dict[str, str]] | None = None
 
 
 class GoogleAuthError(Exception):
@@ -57,6 +62,16 @@ def load_public_certs(client: httpx.Client | None = None) -> dict[str, str]:
     return certs
 
 
+def cached_public_certs(*, refresh: bool = False) -> dict[str, str]:
+    """Google's certificates, fetched at most once an hour unless `refresh` asks for them again."""
+    global _cache
+    if not refresh and _cache is not None and time.monotonic() - _cache[0] < _CACHE_SECONDS:
+        return _cache[1]
+    certs = load_public_certs()
+    _cache = (time.monotonic(), certs)
+    return certs
+
+
 def verify_google_id_token(
     token: str,
     project_id: str,
@@ -74,8 +89,11 @@ def verify_google_id_token(
     key_id = header.get("kid")
     if header.get("alg") != "RS256" or not isinstance(key_id, str):
         raise GoogleAuthError("unsupported algorithm")
-    certificates = certs if certs is not None else load_public_certs()
+    certificates = certs if certs is not None else cached_public_certs()
     certificate = certificates.get(key_id)
+    if certificate is None and certs is None:
+        # Google may have rotated its keys since the cache was filled.
+        certificate = cached_public_certs(refresh=True).get(key_id)
     if certificate is None:
         raise GoogleAuthError("unknown signing key")
     try:

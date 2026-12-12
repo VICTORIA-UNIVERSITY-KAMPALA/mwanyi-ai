@@ -8,18 +8,25 @@
 
 import type { Auth } from "firebase/auth";
 
-const SETTINGS = {
-  apiKey: "NEXT_PUBLIC_FIREBASE_API_KEY",
-  authDomain: "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
-  projectId: "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
-  appId: "NEXT_PUBLIC_FIREBASE_APP_ID",
-} as const;
+/**
+ * The four build settings. Each is named in full on purpose: Next.js writes a NEXT_PUBLIC_ value into the
+ * browser bundle only where the code says `process.env.NEXT_PUBLIC_...` literally. A name built at run time
+ * (a lookup by a variable key) is not replaced, so in the browser it would always be empty.
+ */
+function settings() {
+  return {
+    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
+    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
+    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+  };
+}
 
 /** The proof Google gives after it has checked the code. `confirm` returns the proof the API checks. */
 export type Confirmation = { confirm(code: string): Promise<string> };
 
 export function googleSignInEnabled(): boolean {
-  return Object.values(SETTINGS).every((name) => Boolean(process.env[name]));
+  return Object.values(settings()).every(Boolean);
 }
 
 let starting: Promise<Auth> | null = null;
@@ -30,12 +37,7 @@ function service(): Promise<Auth> {
     starting = (async () => {
       const { initializeApp } = await import("firebase/app");
       const { getAuth } = await import("firebase/auth");
-      const options = {
-        apiKey: process.env[SETTINGS.apiKey] ?? "",
-        authDomain: process.env[SETTINGS.authDomain] ?? "",
-        projectId: process.env[SETTINGS.projectId] ?? "",
-        appId: process.env[SETTINGS.appId] ?? "",
-      };
+      const options = settings();
       return getAuth(initializeApp(options));
     })().catch((problem: unknown) => {
       starting = null;
