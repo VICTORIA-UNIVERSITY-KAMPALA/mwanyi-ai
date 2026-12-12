@@ -39,19 +39,45 @@ def mask_phone(phone: str) -> str:
     return f"{phone[:4]}...{phone[-2:]}" if len(phone) > 6 else "..."
 
 
+_GSM7_BASIC = frozenset(
+    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+    "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+)
+_GSM7_EXT = frozenset("^{}\\[~]|€")
+
+
+def is_gsm7(text: str) -> bool:
+    """True when `text` fits GSM-7 (160 chars/segment); False forces UCS-2 (70 chars/segment)."""
+    return all(ch in _GSM7_BASIC or ch in _GSM7_EXT for ch in text)
+
+
+def sms_segment_count(text: str) -> int:
+    if not text:
+        return 0
+    if is_gsm7(text):
+        length = sum(2 if ch in _GSM7_EXT else 1 for ch in text)
+        return 1 if length <= 160 else (length + 152) // 153
+    length = len(text)
+    return 1 if length <= 70 else (length + 66) // 67
+
+
 class LogSmsProvider:
-    """Writes the message to the log instead of sending it. Development only:
-    the body, which for an OTP is the code itself, appears in the log."""
+    """Writes the message to the log instead of sending it. Development only."""
 
     name = "log"
 
-    def __init__(self) -> None:
+    def __init__(self, max_history: int = 500) -> None:
+        self._max_history = max_history
+        self._count = 0
         self.sent: list[tuple[str, str]] = []
 
     def send(self, to_phone_e164: str, body: str) -> SendResult:
+        self._count += 1
+        if len(self.sent) >= self._max_history:
+            del self.sent[: max(1, self._max_history // 2)]
         self.sent.append((to_phone_e164, body))
         log.info("SMS (log provider) to %s: %s", mask_phone(to_phone_e164), body)
-        return SendResult(status="sent", provider=self.name, provider_message_id=f"log-{len(self.sent)}")
+        return SendResult(status="sent", provider=self.name, provider_message_id=f"log-{self._count}")
 
 
 # UNVERIFIED: confirm against the Africa's Talking SMS API docs. Written from
@@ -65,7 +91,12 @@ AT_SUCCESS_STATUS_CODES = {100, 101, 102}  # UNVERIFIED: processed, sent, queued
 def parse_africastalking_response(body: Any) -> SendResult:
     """UNVERIFIED: confirm the response fields against the Africa's Talking docs."""
     try:
-        recipient = body["SMSMessageData"]["Recipients"][0]
+        data = body["SMSMessageData"]
+        recipients = data["Recipients"]
+        if not recipients:
+            msg = str(data.get("Message") or "no_recipients")
+            return SendResult(status="failed", provider="africastalking", error=msg[:200])
+        recipient = recipients[0]
     except (KeyError, IndexError, TypeError):
         return SendResult(status="failed", provider="africastalking", error="unexpected_response")
     ok = recipient.get("statusCode") in AT_SUCCESS_STATUS_CODES
@@ -82,15 +113,24 @@ class AfricasTalkingProvider:
     name = "africastalking"
 
     def __init__(
-        self, api_key: str, username: str, sender_id: str = "", client: httpx.Client | None = None
+        self,
+        api_key: str,
+        username: str,
+        sender_id: str = "",
+        client: httpx.Client | None = None,
+        allowed_prefixes: tuple[str, ...] = (),
     ) -> None:
         self._api_key = api_key
         self._username = username
         self._sender_id = sender_id
         self._client = client or httpx.Client(timeout=20.0)
         self._url = AT_SANDBOX_URL if username == "sandbox" else AT_LIVE_URL
+        self._allowed_prefixes = allowed_prefixes
 
     def send(self, to_phone_e164: str, body: str) -> SendResult:
+        if self._allowed_prefixes and not to_phone_e164.startswith(self._allowed_prefixes):
+            log.warning("Blocked SMS outside allowed prefixes: %s", mask_phone(to_phone_e164))
+            return SendResult(status="failed", provider=self.name, error="destination_not_allowed")
         data = {"username": self._username, "to": to_phone_e164, "message": body}
         if self._sender_id:
             data["from"] = self._sender_id  # UNVERIFIED: field name for the sender ID
@@ -106,14 +146,27 @@ class AfricasTalkingProvider:
 
 
 def get_sms_provider(
-    provider: str, api_key: str = "", username: str = "", sender_id: str = ""
+    provider: str,
+    api_key: str = "",
+    username: str = "",
+    sender_id: str = "",
+    *,
+    strict: bool = False,
+    allowed_prefixes: tuple[str, ...] = (),
 ) -> SmsProvider:
-    if provider == "africastalking":
+    normalized = provider.strip().lower()
+    if normalized == "africastalking":
         if not api_key or not username:
             raise RuntimeError(
                 "SMS_PROVIDER=africastalking needs AFRICASTALKING_API_KEY and AFRICASTALKING_USERNAME"
             )
-        return AfricasTalkingProvider(api_key, username, sender_id)
+        return AfricasTalkingProvider(api_key, username, sender_id, allowed_prefixes=allowed_prefixes)
+    if normalized != "log":
+        if strict:
+            raise RuntimeError(f"Unknown SMS_PROVIDER '{provider}'. Expected 'africastalking' or 'log'.")
+        log.warning("Unknown SMS_PROVIDER '%s'; falling back to log provider.", provider)
+    elif strict:
+        raise RuntimeError("SMS_PROVIDER=log is not allowed when APP_ENV=production.")
     return LogSmsProvider()
 
 

@@ -80,9 +80,14 @@ def map_whisp_response(body: Any) -> ScreeningResult:
     if result is None:
         return ScreeningResult("error", "whisp", payload={"error": "unknown_risk_value", "raw": _clip(body)})
     version = props.get("whisp_version") or (body.get("version") if isinstance(body, dict) else None)
-    return ScreeningResult(
-        result, "whisp", dataset_version=version and str(version), payload={"properties": props}
+    clean_version = str(version) if version not in (None, "") else None
+    serialized = json.dumps(props, default=str)
+    payload: dict[str, Any] = (
+        {"properties": props}
+        if len(serialized) <= 16_000
+        else {"properties_truncated": serialized[:16_000]}
     )
+    return ScreeningResult(result, "whisp", dataset_version=clean_version, payload=payload)
 
 
 def _clip(body: Any, limit: int = 4000) -> str:
@@ -113,11 +118,18 @@ class WhispScreener:
             return ScreeningResult("error", self.name, payload={"error": type(exc).__name__})
 
 
-def get_screener(provider: str, whisp_api_key: str = "") -> Screener:
-    if provider == "whisp":
+def get_screener(provider: str, whisp_api_key: str = "", *, strict: bool = False) -> Screener:
+    normalized = provider.strip().lower()
+    if normalized == "whisp":
         if not whisp_api_key:
             raise RuntimeError("SCREENING_PROVIDER=whisp needs WHISP_API_KEY")
         return WhispScreener(whisp_api_key)
+    if normalized != "stub":
+        if strict:
+            raise RuntimeError(f"Unknown SCREENING_PROVIDER '{provider}'. Expected 'whisp' or 'stub'.")
+        log.warning("Unknown SCREENING_PROVIDER '%s'; falling back to development stub.", provider)
+    elif strict:
+        raise RuntimeError("SCREENING_PROVIDER=stub is not allowed when APP_ENV=production.")
     return StubScreener()
 
 
@@ -125,11 +137,14 @@ def next_plot_status(current: str, result: str, human_reviewed: bool = False) ->
     """Plot status after a screening run.
 
     - `error` changes nothing: a failed check is never a pass.
-    - A status set by a human reviewer is kept. Screening is evidence for that
-      decision, it does not overrule it.
+    - A status set by a human reviewer is kept, EXCEPT a fresh automated `high_risk`
+      alert against a previously cleared `low_risk` plot escalates to `needs_review`
+      so new deforestation is never silently ignored.
     """
     if result == "error" or result not in RESULTS:
         return current
+    if human_reviewed and current == "low_risk" and result == "high_risk":
+        return "needs_review"
     if human_reviewed and current in ("low_risk", "high_risk"):
         return current
     return result

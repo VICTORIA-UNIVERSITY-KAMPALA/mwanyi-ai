@@ -72,6 +72,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(Text, nullable=False)
     preferred_lang: Mapped[str] = mapped_column(Text, nullable=False, server_default="en")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    tokens_valid_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
 
 
@@ -114,6 +115,7 @@ class FarmPlot(Base):
     estimated_harvest_window: Mapped[str | None] = mapped_column(Text)
     recorded_offline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     synced_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = _now()
 
 
 class IntakeReceipt(Base):
@@ -124,7 +126,7 @@ class IntakeReceipt(Base):
     agent_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
     farmer_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("farmers.id"), nullable=False)
     plot_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("farm_plots.id"))
-    collection_center_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    collection_center_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("collection_centers.id"))
     coffee_form: Mapped[str] = mapped_column(Text, nullable=False)
     gross_weight_kg: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     net_weight_kg: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
@@ -247,6 +249,7 @@ class ConsentRecord(Base):
     recorded_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     recorded_offline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = _now()
 
 
 class PlotDeforestationCheck(Base):
@@ -298,6 +301,7 @@ class SmsMessage(Base):
     provider_message_id: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="queued")
     cost: Mapped[str | None] = mapped_column(Text)
+    last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
 
 
@@ -313,3 +317,30 @@ class AuditLog(Base):
     entity_id: Mapped[str | None] = mapped_column(Text)
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     at: Mapped[datetime] = _now()
+
+
+class BackgroundJob(Base):
+    """Durable Postgres job queue (migration 0002). Survives container restarts and scale-to-zero."""
+
+    __tablename__ = "background_jobs"
+    id: Mapped[uuid.UUID] = _uuid_pk(True)
+    org_id: Mapped[uuid.UUID] = _org_fk()
+    job_type: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="queued")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="5")
+    run_after: Mapped[datetime] = _now()
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = _now()
+
+
+class KvEntry(Base):
+    """UNLOGGED Postgres key-value store for OTP challenges and rate limits (no Redis required)."""
+
+    __tablename__ = "kv_store"
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

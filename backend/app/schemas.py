@@ -8,7 +8,20 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+
+
+def _empty_to_none(value: Any) -> Any:
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
+
+def _check_object_key(value: str) -> str:
+    if ".." in value or "//" in value:
+        raise ValueError("Object key must not contain '..' or '//'.")
+    return value
+
 
 Phone = Annotated[str, StringConstraints(pattern=r"^\+[1-9][0-9]{7,14}$")]
 Role = Literal["org_admin", "exporter_manager", "mill_manager", "buying_agent", "agronomist"]
@@ -21,8 +34,16 @@ LandTenure = Literal["owned", "customary", "leased", "family", "other"]
 ConsentMethod = Literal["read_aloud", "self_read", "paper"]
 PingStatus = Literal["open", "scheduled", "collected", "cancelled"]
 Weight = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
+UnitPrice = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
-ObjectKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,500}$")]
+ObjectKey = Annotated[
+    str,
+    StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,500}$"),
+    AfterValidator(_check_object_key),
+]
+OptionalText50 = Annotated[str | None, BeforeValidator(_empty_to_none), Field(default=None, max_length=50)]
+OptionalText100 = Annotated[str | None, BeforeValidator(_empty_to_none), Field(default=None, max_length=100)]
+OptionalText200 = Annotated[str | None, BeforeValidator(_empty_to_none), Field(default=None, max_length=200)]
 
 
 class Orm(BaseModel):
@@ -61,6 +82,11 @@ class MeOut(UserOut):
     receipt_prefix: str
 
 
+class MeUpdateIn(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    preferred_lang: str | None = Field(default=None, min_length=2, max_length=10)
+
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
@@ -87,8 +113,8 @@ class FarmerOp(BaseModel):
     full_name: str = Field(min_length=1, max_length=200)
     phone_e164: Phone | None = None
     preferred_lang: str = Field(default="lg", min_length=2, max_length=10)
-    maaif_registration_no: str | None = Field(default=None, max_length=50)
-    national_id: str | None = Field(default=None, max_length=50)  # encrypted before storage, never returned
+    maaif_registration_no: OptionalText50 = None
+    national_id: OptionalText50 = None  # encrypted before storage, never returned
     land_tenure: LandTenure | None = None
     labour_declaration: bool | None = None
     recorded_offline_at: datetime
@@ -104,7 +130,7 @@ class PlotOp(BaseModel):
     type: Literal["plot"]
     id: uuid.UUID
     farmer_id: uuid.UUID
-    plot_name: str | None = Field(default=None, max_length=100)
+    plot_name: OptionalText100 = None
     coffee_variety: Literal["robusta", "arabica", "mixed"] | None = None
     geometry: dict[str, Any]  # GeoJSON Point or Polygon, WGS-84
     declared_area_hectares: float | None = Field(default=None, gt=0)
@@ -124,11 +150,11 @@ class ReceiptOp(BaseModel):
     coffee_form: CoffeeForm
     gross_weight_kg: Weight
     net_weight_kg: Weight
-    deduction_reason: str | None = Field(default=None, max_length=200)
+    deduction_reason: OptionalText200 = None
     moisture_pct: Annotated[Decimal, Field(ge=0, le=80, max_digits=4, decimal_places=2)] | None = None
     clerk_grade: Grade = "ungraded"
     sample_photo_key: ObjectKey | None = None
-    unit_price_ugx: Money | None = None
+    unit_price_ugx: UnitPrice | None = None
     total_paid_ugx: Money | None = None
     recorded_offline_at: datetime
 
@@ -444,10 +470,10 @@ class PriceOut(Orm):
 
 
 class PriceIn(BaseModel):
-    district: str | None = Field(default=None, max_length=100)
-    coffee_type: Literal["kiboko", "faq", "arabica_parchment"]
-    price_min_ugx_per_kg: Money
-    price_max_ugx_per_kg: Money
+    district: OptionalText100 = None
+    coffee_type: Literal["kiboko", "faq", "arabica_parchment", "drugar"]
+    price_min_ugx_per_kg: UnitPrice
+    price_max_ugx_per_kg: UnitPrice
     source: str = Field(default="MAAIF", min_length=1, max_length=100)
     valid_date: date | None = None
 
@@ -479,7 +505,7 @@ class CenterIn(BaseModel):
 
 
 class PostedPricesIn(BaseModel):
-    prices: dict[CoffeeForm, Money]  # UGX per kg, per coffee form
+    prices: dict[CoffeeForm, UnitPrice]  # UGX per kg, per coffee form
 
 
 class PingIn(BaseModel):
@@ -516,9 +542,16 @@ class UserCreateIn(BaseModel):
 
 class UserUpdateIn(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    phone_e164: Phone | None = None
     role: Role | None = None
     preferred_lang: str | None = Field(default=None, min_length=2, max_length=10)
     is_active: bool | None = None
+
+
+class JobDrainOut(BaseModel):
+    processed: int
+    succeeded: int
+    failed: int
 
 
 # --- sync pull --------------------------------------------------------------

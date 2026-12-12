@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from shapely.geometry import Point
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -27,8 +27,15 @@ Admin = Annotated[CurrentUser, Depends(require_roles("org_admin"))]
 
 
 @router.get("/users", response_model=list[schemas.UserOut])
-def list_users(user: Admin, db: TenantDb) -> list[schemas.UserOut]:
-    rows = db.scalars(select(models.User).order_by(models.User.full_name)).all()
+def list_users(
+    user: Admin,
+    db: TenantDb,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[schemas.UserOut]:
+    rows = db.scalars(
+        select(models.User).order_by(models.User.full_name, models.User.id).limit(limit).offset(offset)
+    ).all()
     return [schemas.UserOut.model_validate(u) for u in rows]
 
 
@@ -73,9 +80,19 @@ def update_user(user_id: uuid.UUID, body: schemas.UserUpdateIn, user: Admin, db:
         changes.get("is_active") is False or changes.get("role", "org_admin") != "org_admin"
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, "You cannot deactivate or demote your own account.")
+    revoke = (
+        changes.get("is_active") is False
+        or ("role" in changes and changes["role"] != target.role)
+        or ("phone_e164" in changes and changes["phone_e164"] != target.phone_e164)
+    )
     for name, value in changes.items():
         setattr(target, name, value)
-    db.flush()
+    if revoke:
+        target.tokens_valid_after = datetime.now(UTC)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already enrolled.") from exc
     audit.record(
         db,
         org_id=user.org_id,
@@ -83,7 +100,12 @@ def update_user(user_id: uuid.UUID, body: schemas.UserUpdateIn, user: Admin, db:
         action="user.update",
         entity="user",
         entity_id=target.id,
-        detail={"fields": sorted(changes), "is_active": target.is_active, "role": target.role},
+        detail={
+            "fields": sorted(changes),
+            "is_active": target.is_active,
+            "role": target.role,
+            "sessions_revoked": revoke,
+        },
     )
     db.commit()
     return schemas.UserOut.model_validate(target)
@@ -110,8 +132,18 @@ def _apply_center(center: models.CollectionCenter, body: schemas.CenterIn) -> No
 
 
 @router.get("/centers", response_model=list[schemas.CenterOut])
-def list_centers(user: Admin, db: TenantDb) -> list[schemas.CenterOut]:
-    rows = db.scalars(select(models.CollectionCenter).order_by(models.CollectionCenter.name)).all()
+def list_centers(
+    user: Admin,
+    db: TenantDb,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[schemas.CenterOut]:
+    rows = db.scalars(
+        select(models.CollectionCenter)
+        .order_by(models.CollectionCenter.name, models.CollectionCenter.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
     return [center_out(c) for c in rows]
 
 
@@ -158,7 +190,9 @@ def post_prices(
 ) -> schemas.CenterOut:
     """Post the center's buying price per coffee form, in UGX per kg."""
     center = _center_or_404(db, center_id)
-    center.posted_price_ugx = {form: float(price) for form, price in body.prices.items()}
+    center.posted_price_ugx = {
+        form: (int(price) if price == int(price) else float(price)) for form, price in body.prices.items()
+    }
     center.updated_at = datetime.now(UTC)
     db.flush()
     audit.record(
@@ -181,13 +215,17 @@ def post_prices(
 def add_price(body: schemas.PriceIn, user: Admin, db: TenantDb) -> schemas.PriceOut:
     """Enter a published MAAIF indicative range, with source and date (P9).
 
-    The board is public and shared by every organization. If PLATFORM_ORG_ID is
-    set, only that organization's admins may write to it."""
-    platform_org = get_settings().platform_org_id
-    if platform_org and str(user.org_id) != platform_org.strip().lower():
+    Fails closed: PLATFORM_ORG_ID must be configured and match the caller's org.
+    """
+    platform_org = get_settings().platform_org_id.strip().lower()
+    if not platform_org or str(user.org_id) != platform_org:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only Mwanyi Ai admins enter public prices.")
     if body.price_min_ugx_per_kg > body.price_max_ugx_per_kg:
         raise HTTPException(422, "The minimum price is above the maximum.")
+    today = datetime.now(UTC).date()
+    valid_date = body.valid_date or today
+    if valid_date < today - timedelta(days=365) or valid_date > today + timedelta(days=7):
+        raise HTTPException(422, "valid_date must be within the last year and at most 7 days ahead.")
     row = models.PriceBoard(
         id=uuid.uuid4(),
         district=body.district,
@@ -195,7 +233,7 @@ def add_price(body: schemas.PriceIn, user: Admin, db: TenantDb) -> schemas.Price
         price_min_ugx_per_kg=body.price_min_ugx_per_kg,
         price_max_ugx_per_kg=body.price_max_ugx_per_kg,
         source=body.source,
-        valid_date=body.valid_date or date.today(),
+        valid_date=valid_date,
     )
     db.add(row)
     db.flush()

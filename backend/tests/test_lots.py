@@ -320,3 +320,14 @@ def test_colliding_offline_codes_get_a_suffix():
     assert next_free_code("MBL-7K2Q", ["MBL-7K2Q"]) == "MBL-7K2Q-2"
     assert next_free_code("MBL-7K2Q", ["MBL-7K2Q", "MBL-7K2Q-2"]) == "MBL-7K2Q-3"
     assert is_valid_receipt_code("MBL-7K2Q-2")
+
+
+def test_consent_timestamp_tie_fails_closed_and_negative_inputs_flagged():
+    granted = ConsentFacts(granted=True, recorded_offline_at=T0)
+    withdrawn = ConsentFacts(granted=True, withdrawn_at=T0, recorded_offline_at=T0)
+    assert effective_consent([granted, withdrawn]) is withdrawn
+    assert effective_consent([withdrawn, granted]) is withdrawn
+
+    assert check_outturn({"kiboko": -10}, "green", 5).flagged
+    with pytest.raises(ValueError):
+        parse_outturn_ranges('{"kiboko>green": [0.3, 0.4, 0.5]}')

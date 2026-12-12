@@ -15,17 +15,20 @@ from app.sqlsplit import split_sql
 API_ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_migration():
-    path = API_ROOT / "migrations" / "versions" / "0001_schema_v2.py"
-    spec = importlib.util.spec_from_file_location("migration_0001", path)
+def load_migration(filename: str = "0001_schema_v2.py", module_name: str = "migration_0001"):
+    path = API_ROOT / "migrations" / "versions" / filename
+    spec = importlib.util.spec_from_file_location(module_name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 MIGRATION = load_migration()
+MIGRATION_0002 = load_migration("0002_pilot_hardening.py", "migration_0002")
 STATEMENTS = MIGRATION.upgrade_statements()
+STATEMENTS_0002 = MIGRATION_0002.upgrade_statements()
 ALL_SQL = "\n".join(STATEMENTS)
+ALL_SQL_0002 = "\n".join(STATEMENTS_0002)
 
 # --- splitter ---------------------------------------------------------------
 
@@ -61,8 +64,23 @@ EXPECTED_TABLES = {
 }  # fmt: skip
 
 
-def created_tables() -> dict[str, str]:
-    return {m.group(1): s for s in STATEMENTS if (m := re.match(r"CREATE TABLE (\w+)", s))}
+EXPECTED_TABLES_0002 = EXPECTED_TABLES | {"background_jobs", "kv_store"}
+
+
+def created_tables(statements=STATEMENTS) -> dict[str, str]:
+    return {
+        m.group(1): s for s in statements if (m := re.match(r"CREATE (?:UNLOGGED )?TABLE (\w+)", s))
+    }
+
+
+def _columns_from_ddl(ddl: str) -> set[str]:
+    body = ddl[ddl.index("(") + 1 :]
+    ddl_columns = set()
+    for line in body.splitlines():
+        first = line.strip().split(" ")[0] if line.strip() else ""
+        if first and first[0].isalpha() and first.islower():
+            ddl_columns.add(first)
+    return ddl_columns
 
 
 def test_migration_creates_the_17_tables():
@@ -71,15 +89,35 @@ def test_migration_creates_the_17_tables():
 
 
 def test_models_cover_the_same_tables_and_columns():
-    assert set(Base.metadata.tables) == EXPECTED_TABLES
-    for name, ddl in created_tables().items():
-        body = ddl[ddl.index("(") + 1 :]
-        ddl_columns = set()
-        for line in body.splitlines():
-            first = line.strip().split(" ")[0] if line.strip() else ""
-            if first and first.islower() and not first.startswith(")"):
-                ddl_columns.add(first)
+    all_tables = {**created_tables(STATEMENTS), **created_tables(STATEMENTS_0002)}
+    assert set(all_tables) == EXPECTED_TABLES_0002
+    assert set(Base.metadata.tables) == EXPECTED_TABLES_0002
+
+    columns_by_table = {name: _columns_from_ddl(ddl) for name, ddl in all_tables.items()}
+    for stmt in STATEMENTS_0002:
+        if m := re.match(r"ALTER TABLE (\w+) ADD COLUMN (\w+)", stmt):
+            columns_by_table[m.group(1)].add(m.group(2))
+
+    for name, ddl_columns in columns_by_table.items():
         assert ddl_columns == set(Base.metadata.tables[name].columns.keys()), name
+
+
+def test_migration_0002_statements_rls_and_downgrade():
+    assert MIGRATION_0002.down_revision == MIGRATION.revision
+    assert len(STATEMENTS_0002) > 25
+    for statement in STATEMENTS_0002 + MIGRATION_0002.downgrade_statements():
+        assert "%" not in statement, statement[:80]
+        assert not re.search(r"(?<!:):[A-Za-z_]", statement), statement[:80]
+        assert statement.strip() and not statement.rstrip().endswith(";")
+    for fn in (s for s in STATEMENTS_0002 if s.startswith(("CREATE FUNCTION", "DO"))):
+        assert fn.count("$$") == 2
+    assert "ALTER TABLE background_jobs ENABLE ROW LEVEL SECURITY" in STATEMENTS_0002
+    assert "ALTER TABLE background_jobs FORCE ROW LEVEL SECURITY" in STATEMENTS_0002
+    assert "CREATE POLICY tenant_isolation ON background_jobs" in ALL_SQL_0002
+    assert "CREATE POLICY worker_claim ON background_jobs" in ALL_SQL_0002
+    assert "CREATE POLICY sms_delivery_callback ON sms_messages" in ALL_SQL_0002
+    dropped = " ".join(MIGRATION_0002.downgrade_statements())
+    assert "background_jobs" in dropped and "kv_store" in dropped
 
 
 def test_schema_sql_is_the_copy_from_the_docs():
@@ -296,3 +334,27 @@ def test_csv_missing_columns_and_blank_lines():
 def test_csv_tolerates_a_byte_order_mark_and_header_case():
     text = "﻿" + HEADER.upper() + "A,,,,,,yes,v1,paper,2026-11-01,,,,,\n"
     assert len(parse_farmer_csv(text).rows) == 1
+
+
+def test_csv_rejects_extra_cells_and_keeps_valid_rows():
+    result = parse(
+        "A,,,,,,yes,v1,paper,2026-11-01,,,,,,extra_cell",
+        "B,,,,,,yes,v1,paper,2026-11-01,,,,,",
+    )
+    assert [row.full_name for row in result.rows] == ["B"]
+    assert len(result.errors) == 1 and result.errors[0]["line"] == 2
+    assert "more columns than the header" in result.errors[0]["error"]
+
+
+def test_csv_rejects_nul_bytes_bad_labour_and_overlong_names():
+    # NUL byte in upload is rejected cleanly rather than crashing csv.reader.
+    nul = parse_farmer_csv(HEADER + "A\x00B,,,,,,yes,v1,paper,2026-11-01,,,,,\n")
+    assert nul.rows == [] and nul.errors
+
+    # Ambiguous labour_declaration is rejected instead of silently mapping to False.
+    bad_labour = parse("A,,,,,maybe,yes,v1,paper,2026-11-01,,,,,")
+    assert bad_labour.rows == [] and "labour_declaration" in bad_labour.errors[0]["error"]
+
+    # Over-length full_name is rejected.
+    long_name = parse("X" * 201 + ",,,,,,yes,v1,paper,2026-11-01,,,,,")
+    assert long_name.rows == [] and "full_name" in long_name.errors[0]["error"]

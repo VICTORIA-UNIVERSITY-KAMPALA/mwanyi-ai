@@ -1,6 +1,6 @@
-"""AI Plant & Cherry Doctor (feature 4, P1). All output is advisory (T8).
+"""AI Plant & Cherry Doctor + Coffee Assistant (features 4 & 6, P1). All output is advisory (T8).
 
-Sessions are created through POST /v1/sync/push (photos are taken offline).
+Sessions are created through POST /v1/sync/push (photos and written questions work offline).
 """
 
 from __future__ import annotations
@@ -43,15 +43,37 @@ def get_session(session_id: uuid.UUID, user: FieldUser, db: TenantDb) -> schemas
 
 @router.post("/sessions/{session_id}/analyse", response_model=schemas.PlantingSessionOut)
 def analyse(session_id: uuid.UUID, user: FieldUser, db: TenantDb) -> schemas.PlantingSessionOut:
-    """Diagnose the session's photo now. Only the photo goes to the AI provider.
-    Low confidence gives "Show this to your agronomist." and no products."""
-    session = db.get(models.PlantingAiSession, session_id, with_for_update=True)
+    """Run AI analysis for a planting session now (photo diagnosis or written question).
+
+    Releases the request DB transaction before calling S3/Gemini so slow external calls
+    cannot exhaust the connection pool, and refuses repeated re-analysis once answered.
+    """
+    session = db.get(models.PlantingAiSession, session_id)
     if session is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Session not found.")
-    if not session.image_key:
-        raise HTTPException(status.HTTP_409_CONFLICT, "This session has no photo yet.")
-    if not jobs.analyse_session(db, user.org_id, session):
-        db.rollback()
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The photo could not be analysed. Try again later.")
-    db.commit()
-    return schemas.PlantingSessionOut.model_validate(session)
+    if session.ai_recommendation is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This session has already been analysed.")
+    feature_type = session.feature_type
+    has_image = bool(session.image_key)
+    has_prompt = bool(session.user_prompt and session.user_prompt.strip())
+    # End read transaction before external I/O.
+    db.rollback()
+
+    if feature_type == "disease_pest_scan":
+        if not has_image:
+            raise HTTPException(status.HTTP_409_CONFLICT, "This session has no photo yet.")
+        ok = jobs.analyse_plant_photo(user.org_id, session_id, actor_user_id=user.id)
+    elif feature_type == "agronomy_copilot":
+        if not has_prompt:
+            raise HTTPException(status.HTTP_409_CONFLICT, "This session has no question yet.")
+        ok = jobs.answer_copilot_session(user.org_id, session_id, actor_user_id=user.id)
+    else:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Unsupported feature_type '{feature_type}'.")
+
+    if not ok:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not analyse this session. Try again later.")
+
+    updated = db.get(models.PlantingAiSession, session_id)
+    if updated is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Session not found.")
+    return schemas.PlantingSessionOut.model_validate(updated)

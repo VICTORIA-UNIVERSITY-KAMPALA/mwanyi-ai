@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -19,6 +19,7 @@ from app import models, schemas
 from app.db import get_db
 from app.deps import center_out
 from app.security import AnyStaff, TenantDb
+from app.services import audit
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -41,25 +42,39 @@ def price_board(db: Annotated[Session, Depends(get_db)]) -> list[schemas.PriceOu
     type, with source and date. The table holds no organization data."""
     rows = db.scalars(
         select(models.PriceBoard)
-        .order_by(models.PriceBoard.valid_date.desc(), models.PriceBoard.created_at.desc())
-        .limit(1000)
+        .distinct(models.PriceBoard.district, models.PriceBoard.coffee_type)
+        .order_by(
+            models.PriceBoard.district,
+            models.PriceBoard.coffee_type,
+            models.PriceBoard.valid_date.desc(),
+            models.PriceBoard.created_at.desc(),
+        )
     ).all()
-    latest: dict[tuple[str | None, str], models.PriceBoard] = {}
-    for row in rows:
-        latest.setdefault((row.district, row.coffee_type), row)
-    ordered = sorted(latest.values(), key=lambda r: (r.district or "", r.coffee_type))
+    ordered = sorted(rows, key=lambda r: (r.district or "", r.coffee_type))
     return [schemas.PriceOut.model_validate(r) for r in ordered]
 
 
 @router.get("/centers", response_model=list[schemas.CenterOut])
-def list_centers(user: AnyStaff, db: TenantDb) -> list[schemas.CenterOut]:
-    rows = db.scalars(select(models.CollectionCenter).order_by(models.CollectionCenter.name)).all()
+def list_centers(
+    user: AnyStaff,
+    db: TenantDb,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[schemas.CenterOut]:
+    rows = db.scalars(
+        select(models.CollectionCenter)
+        .order_by(models.CollectionCenter.name, models.CollectionCenter.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
     return [center_out(c) for c in rows]
 
 
 @router.get("/pings", response_model=list[schemas.PingOut])
 def list_pings(
-    user: AnyStaff, db: TenantDb, ping_status: schemas.PingStatus | None = None
+    user: AnyStaff,
+    db: TenantDb,
+    ping_status: Annotated[schemas.PingStatus | None, Query(alias="status")] = None,
 ) -> list[schemas.PingOut]:
     query = select(models.SellReadyPing).order_by(models.SellReadyPing.created_at.desc()).limit(500)
     if ping_status:
@@ -72,8 +87,12 @@ def raise_ping(body: schemas.PingIn, user: AnyStaff, db: TenantDb) -> schemas.Pi
     """Raised by the agent on the farmer's behalf. It stays inside the farmer's organization."""
     if db.get(models.Farmer, body.farmer_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Farmer not found.")
-    if body.plot_id and db.get(models.FarmPlot, body.plot_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Plot not found.")
+    if body.plot_id:
+        plot = db.get(models.FarmPlot, body.plot_id)
+        if plot is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Plot not found.")
+        if plot.farmer_id != body.farmer_id:
+            raise HTTPException(status.HTTP_409_CONFLICT, "This plot belongs to another farmer.")
     ping = models.SellReadyPing(
         id=body.id or uuid.uuid4(),
         org_id=user.org_id,
@@ -86,9 +105,19 @@ def raise_ping(body: schemas.PingIn, user: AnyStaff, db: TenantDb) -> schemas.Pi
     )
     db.add(ping)
     try:
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, "This ping already exists.") from exc
+    audit.record(
+        db,
+        org_id=user.org_id,
+        actor_user_id=user.id,
+        action="ping.create",
+        entity="sell_ready_ping",
+        entity_id=ping.id,
+        detail={"farmer_id": body.farmer_id, "coffee_form": body.coffee_form},
+    )
+    db.commit()
     db.refresh(ping)
     return schemas.PingOut.model_validate(ping)
 
@@ -105,6 +134,17 @@ def update_ping(
             raise HTTPException(
                 status.HTTP_409_CONFLICT, f"A ping that is {ping.status} cannot become {body.status}."
             )
+        prev = ping.status
         ping.status = body.status
+        db.flush()
+        audit.record(
+            db,
+            org_id=user.org_id,
+            actor_user_id=user.id,
+            action="ping.update",
+            entity="sell_ready_ping",
+            entity_id=ping.id,
+            detail={"from": prev, "to": body.status},
+        )
         db.commit()
     return schemas.PingOut.model_validate(ping)

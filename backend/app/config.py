@@ -41,18 +41,36 @@ class Settings(BaseSettings):
     s3_secret_key: str = ""
 
     # --- additions, all optional (see .env.example) ---
+    app_env: str = "development"  # development | production
     migration_database_url: str = ""  # owner role for Alembic. Falls back to DATABASE_URL.
-    platform_org_id: str = ""  # if set, only this org's admins may write the public price board
+    platform_org_id: str = ""  # required for writing the public price board (fails closed when unset)
+    internal_cron_token: str = ""  # Bearer token for POST /v1/internal/jobs/drain
+    allow_stub_packs: bool = False  # never issue stub-screened EUDR packs unless explicitly enabled
+    otp_store: str = "auto"  # auto | postgres | redis | memory
+    max_photo_bytes: int = 5_000_000  # 5 MB upper bound on photo reads into memory
+    allowed_sms_prefixes: str = ""  # optional comma-separated E.164 prefixes, e.g. "+256"
     ai_confidence_threshold: float = 0.6
     outturn_ranges: str = ""  # JSON overrides, e.g. {"kiboko>green": [0.5, 0.6]}
     local_storage_dir: str = ".storage"  # used when S3_ENDPOINT is empty
     session_days: int = 30
     otp_phone_limit: int = 3  # OTP requests per phone per 15 minutes
     otp_ip_limit: int = 20  # OTP requests per IP per hour
+    otp_verify_ip_limit: int = 30  # OTP verify attempts per IP per 15 minutes
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() == "production"
 
     @property
     def cors_origins(self) -> list[str]:
-        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+        origins = [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+        if "*" in origins:
+            raise RuntimeError("ALLOWED_ORIGINS must list explicit origins, never '*'")
+        return origins
+
+    @property
+    def sms_prefixes(self) -> tuple[str, ...]:
+        return tuple(p.strip() for p in self.allowed_sms_prefixes.split(",") if p.strip())
 
     @property
     def sqlalchemy_url(self) -> str:

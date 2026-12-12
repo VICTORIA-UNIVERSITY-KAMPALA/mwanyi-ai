@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, UploadFile, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app import jobs, models, schemas
@@ -62,7 +63,7 @@ def plots_for_review(
     db: TenantDb,
     risk_status: Annotated[schemas.RiskStatus, Query(alias="status")] = "needs_review",
 ) -> list[schemas.PlotReviewOut]:
-    """Plots waiting for a person's decision, with the screening evidence."""
+    """Plots waiting for a person's decision, with batched screening evidence (no N+1)."""
     rows = db.execute(
         select(models.FarmPlot, models.Farmer.full_name)
         .join(models.Farmer, models.Farmer.id == models.FarmPlot.farmer_id)
@@ -70,22 +71,27 @@ def plots_for_review(
         .order_by(models.FarmPlot.synced_at)
         .limit(200)
     ).all()
-    out = []
-    for plot, farmer_name in rows:
-        checks = db.scalars(
-            select(models.PlotDeforestationCheck)
-            .where(models.PlotDeforestationCheck.plot_id == plot.id)
-            .order_by(models.PlotDeforestationCheck.checked_at.desc())
-            .limit(5)
-        ).all()
-        out.append(
-            schemas.PlotReviewOut(
-                plot=plot_out(plot),
-                farmer_name=farmer_name,
-                checks=[schemas.ScreeningCheckOut.model_validate(c) for c in checks],
-            )
+    if not rows:
+        return []
+    plot_ids = [plot.id for plot, _ in rows]
+    checks_by_plot: dict[uuid.UUID, list[models.PlotDeforestationCheck]] = defaultdict(list)
+    all_checks = db.scalars(
+        select(models.PlotDeforestationCheck)
+        .where(models.PlotDeforestationCheck.plot_id.in_(plot_ids))
+        .order_by(models.PlotDeforestationCheck.checked_at.desc())
+    ).all()
+    for check in all_checks:
+        bucket = checks_by_plot[check.plot_id]
+        if len(bucket) < 5:
+            bucket.append(check)
+    return [
+        schemas.PlotReviewOut(
+            plot=plot_out(plot),
+            farmer_name=farmer_name,
+            checks=[schemas.ScreeningCheckOut.model_validate(c) for c in checks_by_plot[plot.id]],
         )
-    return out
+        for plot, farmer_name in rows
+    ]
 
 
 @router.post("/plots/{plot_id}/risk-review", response_model=schemas.PlotOut)
@@ -131,17 +137,30 @@ def rescreen_plot(
     """Run screening again, for example after a provider error."""
     if db.get(models.FarmPlot, plot_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Plot not found.")
-    background.add_task(jobs.run_screening, user.org_id, plot_id)
+    jobs.enqueue(db, user.org_id, "run_screening", plot_id)
+    audit.record(
+        db,
+        org_id=user.org_id,
+        actor_user_id=user.id,
+        action="plot.rescreen",
+        entity="farm_plot",
+        entity_id=plot_id,
+    )
+    db.commit()
+    background.add_task(jobs.drain_jobs, 5)
     return {"status": "queued"}
 
 
 @router.post("/import", response_model=schemas.ImportOut)
-async def import_csv(
+def import_csv(
     file: UploadFile, background: BackgroundTasks, user: Reviewer, db: TenantDb
 ) -> schemas.ImportOut:
-    """Import an existing farmer list (P8). See app/services/csv_import.py for the columns.
-    Each row needs a granted consent. Farmers already present are skipped."""
-    raw = await file.read(MAX_CSV_BYTES + 1)
+    """Import an existing farmer list (P8). Synchronous `def` so FastAPI runs it in the
+    worker threadpool instead of blocking the asyncio event loop.
+
+    Each row needs a granted consent. Farmers already present are skipped.
+    """
+    raw = file.file.read(MAX_CSV_BYTES + 1)
     if len(raw) > MAX_CSV_BYTES:
         raise HTTPException(413, "The file is too large.")
     try:
@@ -150,19 +169,28 @@ async def import_csv(
         raise HTTPException(422, "The file must be UTF-8 CSV.") from exc
     parsed = parse_farmer_csv(text)
     errors = list(parsed.errors)
-    created = skipped = 0
-    plot_ids: list[uuid.UUID] = []
+    created = skipped = queued_plots = 0
     now = datetime.now(UTC)
     for row in parsed.rows:
-        duplicate = select(models.Farmer.id).where(
-            func.lower(models.Farmer.full_name) == row.full_name.lower(),
-            models.Farmer.phone_e164.is_not_distinct_from(row.phone_e164),
-        )
+        # Match existing farmer by MAAIF registration number OR (name + phone) when phone is known.
+        match_clauses = []
         if row.maaif_registration_no:
-            duplicate = select(models.Farmer.id).where(
-                models.Farmer.maaif_registration_no == row.maaif_registration_no
+            match_clauses.append(models.Farmer.maaif_registration_no == row.maaif_registration_no)
+        if row.phone_e164:
+            match_clauses.append(
+                and_(
+                    func.lower(models.Farmer.full_name) == row.full_name.lower(),
+                    models.Farmer.phone_e164 == row.phone_e164,
+                )
             )
-        if db.scalar(duplicate.limit(1)) is not None:
+        if not match_clauses:
+            match_clauses.append(
+                and_(
+                    func.lower(models.Farmer.full_name) == row.full_name.lower(),
+                    models.Farmer.phone_e164.is_(None),
+                )
+            )
+        if db.scalar(select(models.Farmer.id).where(or_(*match_clauses)).limit(1)) is not None:
             skipped += 1
             continue
         try:
@@ -194,7 +222,6 @@ async def import_csv(
                         recorded_offline_at=row.consent_recorded_at,
                     )
                 )
-                plot_id = None
                 if row.plot:
                     plot = models.FarmPlot(
                         id=_new_id(),
@@ -210,14 +237,13 @@ async def import_csv(
                     db.add(plot)
                     db.flush()
                     flag_overlaps(db, plot, row.plot["geometry"])
-                    plot_id = plot.id
+                    jobs.enqueue(db, user.org_id, "run_screening", plot.id)
+                    queued_plots += 1
                 db.flush()
         except IntegrityError:
             errors.append({"line": row.line, "error": "This row conflicts with a record already saved."})
             continue
         created += 1
-        if plot_id:
-            plot_ids.append(plot_id)
     audit.record(
         db,
         org_id=user.org_id,
@@ -227,8 +253,8 @@ async def import_csv(
         detail={"created": created, "skipped": skipped, "errors": len(errors)},
     )
     db.commit()
-    for plot_id in plot_ids:
-        background.add_task(jobs.run_screening, user.org_id, plot_id)
+    if queued_plots > 0:
+        background.add_task(jobs.drain_jobs, min(50, queued_plots))
     return schemas.ImportOut(created=created, skipped=skipped, errors=errors)
 
 

@@ -309,3 +309,24 @@ def test_role_dependency_rejects_typos_at_import_time():
 
 def test_roles_match_the_schema():
     assert ROLES == ("org_admin", "exporter_manager", "mill_manager", "buying_agent", "agronomist")
+
+
+def test_in_memory_store_bounds_capacity_and_consumes_atomically(clock):
+    small = InMemoryStore(clock=clock, max_keys=4)
+    for i in range(6):
+        small.set(f"k{i}", str(i), 60 + i)
+    assert len(small._data) <= 4
+    small.set("tok", "expected", 60)
+    assert small.consume_if_match("tok", "wrong") is False
+    assert small.get("tok") == "expected"
+    assert small.consume_if_match("tok", "expected") is True
+    assert small.consume_if_match("tok", "expected") is False
+
+
+def test_verify_ip_rate_limit(store, clock):
+    service = OtpService(store, SECRET, verify_ip_limit=2)
+    service.check_verify_rate("1.2.3.4")
+    service.check_verify_rate("1.2.3.4")
+    assert reason(lambda: service.check_verify_rate("1.2.3.4")) == "rate_limited_ip"
+    clock.advance(901)
+    service.check_verify_rate("1.2.3.4")

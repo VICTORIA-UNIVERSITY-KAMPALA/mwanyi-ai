@@ -264,3 +264,28 @@ def test_refused_for_an_unsupported_geometry():
     bad = replace(PLOTS[0], geometry={"type": "LineString", "coordinates": [[34.1, 1.0], [34.2, 1.0]]})
     with pytest.raises(PackRefused, match="unsupported geometry"):
         build(plots=[bad, PLOTS[1]])
+
+
+def test_refused_when_overlap_or_withdrawn_consent_or_stub_disallowed():
+    with pytest.raises(PackRefused, match="unresolved overlaps"):
+        build(plots=[replace(PLOTS[0], overlap_flag=True), PLOTS[1]])
+    with pytest.raises(PackRefused, match="withdrawn or missing consent"):
+        build(farmers=[replace(FARMERS[0], consent_granted=False), FARMERS[1]])
+    stub_plots = [replace(PLOTS[0], screening_provider="stub"), PLOTS[1]]
+    with pytest.raises(PackRefused, match="lack real deforestation screening evidence"):
+        build_evidence_pack(LOT, stub_plots, FARMERS, CUSTODY, ISSUED, allow_stub_screening=False)
+
+
+def test_csv_formula_injection_is_neutralized_and_art9_metadata_present():
+    evil_farmers = [replace(FARMERS[0], full_name="=CMD|' /C calc'!A0"), FARMERS[1]]
+    pack = build(
+        lot=replace(LOT, country_code="UG", maaif_license_no="LIC-99"),
+        farmers=evil_farmers,
+    )
+    files = unzip(pack)
+    rows = list(csv.DictReader(io.StringIO(files["legality.csv"].decode())))
+    assert rows[0]["producer_name"].startswith("'")
+    assert pack.manifest["commodity_hs_code"] == "0901"
+    assert pack.manifest["deforestation_cutoff_date"] == "2020-12-31"
+    assert pack.manifest["country_code"] == "UG"
+    assert pack.manifest["maaif_license_no"] == "LIC-99"
