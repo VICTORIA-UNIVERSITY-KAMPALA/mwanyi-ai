@@ -67,6 +67,10 @@ class OtpVerifyIn(BaseModel):
     code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
 
 
+class GoogleSignInIn(BaseModel):
+    id_token: Annotated[str, StringConstraints(min_length=10, max_length=4096)]
+
+
 class UserOut(Orm):
     id: uuid.UUID
     org_id: uuid.UUID

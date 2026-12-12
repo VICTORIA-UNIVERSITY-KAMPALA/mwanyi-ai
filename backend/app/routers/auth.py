@@ -1,4 +1,4 @@
-"""Phone OTP sign-in, self-profile updates, logout revocation and 30-day device sessions (T5, S1)."""
+"""Sign-in by code (our own, or one Google sends), profile updates, logout and 30-day sessions (T5, S1)."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from app.security import (
     hash_token,
 )
 from app.services import audit
+from app.services.google_auth import GoogleAuthError, verify_google_id_token
 from app.services.lots import org_prefix
 
 log = logging.getLogger(__name__)
@@ -44,6 +45,39 @@ def _user_by_phone(db: Session, phone: str) -> models.User | None:
     return db.scalar(select(models.User).where(models.User.phone_e164 == phone))
 
 
+def _google_project() -> str:
+    """The Google project that sends sign-in codes. Empty means the app's own code flow is in use."""
+    return get_settings().google_auth_project_id.strip()
+
+
+def _own_code_flow_closed() -> None:
+    """With Google sending the codes, our own flow would be a second way to send paid SMS."""
+    if _google_project():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
+def _start_session(db: Session, user: models.User, method: str) -> schemas.TokenOut:
+    """A 30-day session token for a staff member whose phone number has just been proven."""
+    settings = get_settings()
+    token = create_session_token(
+        user.id, user.org_id, user.role, settings.require("jwt_secret"), days=settings.session_days
+    )
+    set_tenant(db, user.org_id)
+    audit.record(
+        db,
+        org_id=user.org_id,
+        actor_user_id=user.id,
+        action="auth.sign_in",
+        entity="user",
+        entity_id=user.id,
+        detail={"session": hash_token(token)[:12], "method": method},
+    )
+    db.commit()
+    return schemas.TokenOut(
+        access_token=token, expires_in_days=settings.session_days, user=schemas.UserOut.model_validate(user)
+    )
+
+
 def _me_out(user: models.User | AnyStaff, org_name: str) -> schemas.MeOut:
     return schemas.MeOut(
         id=user.id,
@@ -61,6 +95,7 @@ def _me_out(user: models.User | AnyStaff, org_name: str) -> schemas.MeOut:
 def request_otp(body: schemas.OtpRequestIn, request: Request, db: Db, otp: Otp) -> schemas.OtpRequestOut:
     """Send a sign-in code. The answer is the same whether or not the phone is
     enrolled, and an SMS goes only to enrolled, active users."""
+    _own_code_flow_closed()
     try:
         otp.check_rate(body.phone_e164, _client_ip(request))
     except OtpError as exc:
@@ -106,6 +141,7 @@ def request_otp(body: schemas.OtpRequestIn, request: Request, db: Db, otp: Otp) 
 
 @router.post("/otp/verify", response_model=schemas.TokenOut)
 def verify_otp(body: schemas.OtpVerifyIn, request: Request, db: Db, otp: Otp) -> schemas.TokenOut:
+    _own_code_flow_closed()
     try:
         otp.check_verify_rate(_client_ip(request))
     except OtpError as exc:
@@ -122,24 +158,38 @@ def verify_otp(body: schemas.OtpVerifyIn, request: Request, db: Db, otp: Otp) ->
     user = _user_by_phone(db, body.phone_e164)
     if user is None or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "The code is wrong or has expired.")
-    settings = get_settings()
-    token = create_session_token(
-        user.id, user.org_id, user.role, settings.require("jwt_secret"), days=settings.session_days
-    )
-    set_tenant(db, user.org_id)
-    audit.record(
-        db,
-        org_id=user.org_id,
-        actor_user_id=user.id,
-        action="auth.sign_in",
-        entity="user",
-        entity_id=user.id,
-        detail={"session": hash_token(token)[:12]},
-    )
-    db.commit()
-    return schemas.TokenOut(
-        access_token=token, expires_in_days=settings.session_days, user=schemas.UserOut.model_validate(user)
-    )
+    return _start_session(db, user, "otp")
+
+
+@router.post("/google", response_model=schemas.TokenOut)
+def google_sign_in(body: schemas.GoogleSignInIn, request: Request, db: Db, otp: Otp) -> schemas.TokenOut:
+    """Start a session from Google's proof that it verified this phone number.
+
+    A bad proof and a number without an active staff account get the same answer, so
+    the response never says whether a number belongs to a staff member.
+    """
+    project = _google_project()
+    if not project:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    try:
+        otp.check_verify_rate(_client_ip(request))
+    except OtpError as exc:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Too many sign-in attempts. Try again later."
+        ) from exc
+    try:
+        phone = verify_google_id_token(body.id_token, project)
+    except GoogleAuthError as exc:
+        if exc.unavailable:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in is unavailable right now. Try again shortly."
+            ) from exc
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "The code is wrong or has expired.") from exc
+
+    user = _user_by_phone(db, phone)
+    if user is None or not user.is_active:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "The code is wrong or has expired.")
+    return _start_session(db, user, "google")
 
 
 @router.get("/me", response_model=schemas.MeOut)

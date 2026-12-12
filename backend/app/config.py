@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     migration_database_url: str = ""  # owner role for Alembic. Falls back to DATABASE_URL.
     platform_org_id: str = ""  # required for writing the public price board (fails closed when unset)
     internal_cron_token: str = ""  # Bearer token for POST /v1/internal/jobs/drain
+    # The Google project that sends sign-in codes. Empty keeps the app's own code flow.
+    google_auth_project_id: str = ""
     allow_stub_packs: bool = False  # never issue stub-screened EUDR packs unless explicitly enabled
     otp_store: str = "auto"  # auto | postgres | redis | memory
     max_photo_bytes: int = 5_000_000  # 5 MB upper bound on photo reads into memory

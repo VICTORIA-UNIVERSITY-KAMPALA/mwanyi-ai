@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { api, ApiError } from "@/lib/api";
+import { googleProblem, googleSignInEnabled, sendCode, type Confirmation } from "@/lib/google-sign-in";
 import { normalizeUgPhone } from "@/lib/phone";
 import { homeFor, setPin, setSession, usableSession } from "@/lib/session";
 import type { Session } from "@/lib/types";
@@ -57,6 +58,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   // The code was sent: the check draws on the button for a moment before the next step arrives.
   const [sent, setSent] = useState(false);
+  // What Google is holding for this sign-in, when Google sends the code. Nothing when the API sends it.
+  const [google, setGoogle] = useState<Confirmation | null>(null);
   const [demo, setDemo] = useState(false);
   // What a screen reader hears when a step goes through. It stays on the page across the steps.
   const [said, setSaid] = useState("");
@@ -81,7 +84,9 @@ export default function LoginPage() {
         setCut(true);
         setErrors([`No connection to the server. Check the network, then press ${step === "code" ? "Continue" : "the button"} again.`]);
       }
-      else refuse(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+      else if (e instanceof ApiError) refuse(e.message);
+      // With Google sending the code, a refusal from Google has its own words.
+      else refuse(google || googleSignInEnabled() ? googleProblem(e) : "Something went wrong. Try again.");
     }
     finally { working.current = false; setBusy(false); }
   }
@@ -89,6 +94,16 @@ export default function LoginPage() {
   const requestCode = () => run(async () => {
     const e164 = normalizeUgPhone(phone);
     if (!e164) { refuse("Enter a Ugandan mobile number, for example 0772 123 456."); return; }
+    if (googleSignInEnabled()) {
+      // Google sends the code itself. The API hears about it only after the code has been checked.
+      setGoogle(await sendCode(e164, "sign-in-check"));
+      setSent(true);
+      setSaid(`Code sent to ${e164}.`);
+      await checkSeen();
+      setSent(false); setPhone(e164); setStep("code");
+      return;
+    }
+    setGoogle(null);
     let reached = true;
     try {
       await api("/v1/auth/otp/request", { method: "POST", auth: false, json: { phone_e164: e164 } });
@@ -111,8 +126,10 @@ export default function LoginPage() {
 
   const verify = () => run(async () => {
     if (demo) { setPending(demoSession()); setStep("pin"); setSaid("Code accepted. Choose a PIN."); return; }
+    const proof = google ? await google.confirm(code) : null;
     const r = await api<{ access_token: string; expires_in_days: number }>(
-      "/v1/auth/otp/verify", { method: "POST", auth: false, json: { phone_e164: phone, code } });
+      proof ? "/v1/auth/google" : "/v1/auth/otp/verify",
+      { method: "POST", auth: false, json: proof ? { id_token: proof } : { phone_e164: phone, code } });
     const me = await api<{
       id: string; org_id: string; org_name: string; receipt_prefix: string; full_name: string;
       role: Session["role"]; preferred_lang: string;
@@ -181,6 +198,8 @@ export default function LoginPage() {
                 invalid={invalid} rowRef={row}
                 input={{ type: "tel", inputMode: "tel", autoComplete: "tel", placeholder: "0772 123 456", value: phone, onChange: (e) => setPhone(e.target.value) }}
               />
+              {/* Google draws its check for robots and people here. Empty until Google sends a code. */}
+              {googleSignInEnabled() && <div id="sign-in-check" />}
               <Note error={error} cut={cut}>We send a 6-digit code by SMS. Your office adds your number; there is no form to fill.</Note>
             </>
           )}
@@ -194,9 +213,11 @@ export default function LoginPage() {
               <Note error={error} cut={cut}>
                 {demo
                   ? "Demo: no server is connected, so no SMS was sent. Enter any 6 digits."
+                  // Google does not say how long its code lasts, so no time is promised for it.
+                  : google || googleSignInEnabled() ? <>Sent to <span className="num">{phone}</span>.</>
                   : <>Sent to <span className="num">{phone}</span>. It lasts 5 minutes.</>}
               </Note>
-              <button type="button" className="min-h-11 self-start font-medium underline underline-offset-4" onClick={() => { setStep("phone"); setCode(""); setErrors([]); setCut(false); setDemo(false); }}>
+              <button type="button" className="min-h-11 self-start font-medium underline underline-offset-4" onClick={() => { setStep("phone"); setCode(""); setErrors([]); setCut(false); setDemo(false); setGoogle(null); }}>
                 Use a different number
               </button>
             </>
