@@ -14,6 +14,8 @@ from datetime import UTC, datetime
 
 import httpx
 import jwt
+from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 
 # Google's public certificates for ID tokens, as a JSON object from key id to PEM certificate.
 CERTS_URL = (
@@ -25,6 +27,13 @@ _TIMEOUT = httpx.Timeout(5.0)
 # certificate service for nearly every request; an unknown key id fetches again at once.
 _CACHE_SECONDS = 3600
 _cache: tuple[float, dict[str, str]] | None = None
+
+
+def _signing_key(pem: str) -> RSAPublicKey | str:
+    """Google publishes its signing keys as certificates. A bare public key is accepted too."""
+    if "BEGIN CERTIFICATE" in pem:
+        return x509.load_pem_x509_certificate(pem.encode()).public_key()
+    return pem
 
 
 class GoogleAuthError(Exception):
@@ -99,7 +108,7 @@ def verify_google_id_token(
     try:
         claims = jwt.decode(
             token,
-            certificate,
+            _signing_key(certificate),
             algorithms=["RS256"],
             audience=project_id,
             issuer=f"https://securetoken.google.com/{project_id}",

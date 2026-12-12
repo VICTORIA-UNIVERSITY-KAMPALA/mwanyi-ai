@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import base64
 import json
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
 
 from app.services.google_auth import (
     CERTS_URL,
@@ -90,6 +93,29 @@ def test_proof_without_a_phone_number_is_refused(signer):
     token = jwt.encode(claims, key, algorithm="RS256", headers={"kid": "key-1"})
     with pytest.raises(GoogleAuthError):
         check(token, certs)
+
+
+def _certificate(key) -> str:
+    """A self-signed certificate holding the key, the form Google publishes."""
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "mwanyi-test")])
+    moment = datetime.now(UTC)
+    return (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(moment - timedelta(days=1))
+        .not_valid_after(moment + timedelta(days=1))
+        .sign(key, hashes.SHA256())
+        .public_bytes(serialization.Encoding.PEM)
+        .decode()
+    )
+
+
+def test_certificate_from_google_is_accepted_as_the_signing_key(signer):
+    key, _ = signer
+    assert check(_mint(key, "key-1"), {"key-1": _certificate(key)}) == "+256700000001"
 
 
 def test_proof_signed_by_a_key_google_did_not_publish_is_refused(signer):
