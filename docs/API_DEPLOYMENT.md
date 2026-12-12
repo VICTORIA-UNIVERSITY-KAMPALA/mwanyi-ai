@@ -56,8 +56,7 @@ stored.
    `MIGRATION_DATABASE_URL` set to the `mwanyi_owner` connection of the `main`
    branch before the new revision serves traffic. Branch `main` is at
    `0002_pilot_hardening`. The owner connection is not stored in Cloud Run or
-   Secret Manager. It is kept on `mwanyi-vps` in
-   `~/mwanyi-staging/prod-config/migration.env`.
+   Secret Manager. It is kept on `mwanyi-vps`; ask Eden for where.
 
 3. Deploy the new image. Settings already on the service stay as they are:
 
@@ -83,9 +82,15 @@ Jobs are stored in Postgres and retried with a delay. The staging API processes
 them on a timer on its machine. Cloud Run gives a container processor time only
 while it answers a request, so the public API needs a scheduled caller for
 `POST /v1/internal/jobs/drain` that sends `Authorization: Bearer <INTERNAL_CRON_TOKEN>`.
-That caller is not set up yet. It has to wait until the service accepts
-unauthenticated calls, because the same header cannot carry both a Google token
-and the app token.
+That caller is not set up yet. It does not have to wait for the service to
+accept unauthenticated calls: Cloud Run also reads the Google ID token from the
+`X-Serverless-Authorization` header, removes it, and passes `Authorization`
+through to the app untouched. So a caller sends the Google token (from an
+account with the invoker role) in `X-Serverless-Authorization` and the app token
+in `Authorization`. Cloud Scheduler's own OIDC option always writes the Google
+token to `Authorization`, so with Cloud Scheduler alone the job route would have
+to read the app token from another header.
+Source: https://docs.cloud.google.com/run/docs/authenticating/service-to-service
 
 ## Staging
 
