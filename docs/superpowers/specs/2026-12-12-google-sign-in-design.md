@@ -65,7 +65,7 @@ list, checked 2026-12-12). Google sends sign-in codes only. The owner decided on
 - Only Uganda phone numbers (+256) may receive Google's code SMS, using Google's
   SMS regions setting. This limits the cost if the sign-in page is misused.
 - Google's abuse protection for code SMS is switched on.
-- Sign-in is allowed only from the web app's address and from localhost.
+- Sign-in is allowed only from the web app's address. Google does not allow localhost for phone sign-in, so local checks use Google's test phone numbers, which send no SMS.
 - An invalid, expired or wrong proof, and a phone number without an active staff
   account, all get the same 401 answer, as today.
 - The API limits sign-in attempts per network address, as today.
