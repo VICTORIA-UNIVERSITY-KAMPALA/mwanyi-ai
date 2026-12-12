@@ -381,6 +381,66 @@ def test_whisp_request_carries_geometry_and_opaque_id_only():
     assert feature["geometry"] == GEOMETRY and feature["properties"] == {"external_id": "plot-1"}
 
 
+# Response shapes from Whisp's published API document (https://whisp.openforis.org/api/openapi.json).
+WHISP_QUEUED = {
+    "code": "analysis_queued",
+    "message": "Analysis queued, waiting for available worker...",
+    "data": {"token": "abc123", "statusUrl": "/api/status/abc123", "featureCount": 1},
+}
+
+
+@pytest.mark.parametrize(("risk", "expected"), [("low", "low_risk"), ("high", "high_risk"), ("more_info_needed", "needs_review")])
+def test_whisp_completed_response_keeps_the_dataset_version(risk, expected):
+    properties = {
+        "plotId": "1",
+        "Area": 1.939,
+        "Country": "GHA",
+        "Unit": "ha",
+        "In_waterbody": False,
+        "GFC_TC_2020": 0.387,
+        "Ind_01_treecover": "no",
+        "Ind_02_commodities": "no",
+        "Ind_03_disturbance_before_2020": "yes",
+        "Ind_04_disturbance_after_2020": "yes",
+        "risk_pcrop": risk,
+        "whisp_processing_metadata": {
+            "whisp_version": "3.0.0a14",
+            "processing_timestamp_utc": "2026-06-11 01:59:15+0000",
+        },
+    }
+    body = {
+        "code": "analysis_completed",
+        "message": "Analysis completed successfully",
+        "data": {
+            "type": "FeatureCollection",
+            "features": [{"type": "Feature", "geometry": GEOMETRY, "properties": properties}],
+        },
+    }
+
+    result = map_whisp_response(body)
+
+    assert result.provider == "whisp"
+    assert result.result == expected
+    assert result.dataset_version == "3.0.0a14"
+    assert result.payload == {"properties": properties}
+
+
+def test_whisp_queued_response_is_an_error_named_for_the_logs():
+    result = map_whisp_response(WHISP_QUEUED)
+
+    assert result.result == "error"
+    assert result.payload["error"] == "analysis_queued"
+
+
+def test_whisp_http_202_is_an_error_never_a_risk():
+    screener = WhispScreener("key", client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(202, json=WHISP_QUEUED))))
+
+    result = screener.screen("plot-1", GEOMETRY)
+
+    assert result.result == "error"
+    assert result.payload["error"] == "analysis_queued"
+
+
 def test_screener_selection():
     assert isinstance(get_screener("stub"), StubScreener)
     assert isinstance(get_screener("whisp", "key"), WhispScreener)
