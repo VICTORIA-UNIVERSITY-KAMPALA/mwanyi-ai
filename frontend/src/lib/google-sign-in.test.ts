@@ -91,6 +91,7 @@ describe("Google sign-in", () => {
     expect(googleProblem({ code: "auth/too-many-requests" })).toMatch(/Try again later\./);
     expect(googleProblem({ code: "auth/invalid-phone-number" })).toMatch(/mobile number/);
     expect(googleProblem({ code: "auth/captcha-check-failed" })).toMatch(/security check/);
+    expect(googleProblem({ code: "auth/invalid-verification-code" })).toMatch(/wrong or has expired/);
     expect(googleProblem(new Error("x"))).toMatch(/could not send the code/);
     expect(googleProblem(undefined)).not.toMatch(/auth\//);
   });

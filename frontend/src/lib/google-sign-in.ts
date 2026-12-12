@@ -66,6 +66,9 @@ export function googleProblem(error: unknown): string {
       return "Google did not accept that mobile number. Check it and try again.";
     case "auth/captcha-check-failed":
       return "Google's security check could not be completed. Check your connection and try again.";
+    case "auth/invalid-verification-code":
+    case "auth/code-expired":
+      return "That code is wrong or has expired. Check it, or go back and ask for a new one.";
     default:
       return "Google could not send the code. Try again.";
   }
