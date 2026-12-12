@@ -253,7 +253,7 @@ plain `<img>`, no em dashes or emoji in copy, commit only when asked.
 12. **Check and ship** (the lead's): run `npx tsc --noEmit`, `npx eslint src`, `npx vitest run` in `frontend/`; check phone
     375x812, tablet 768, desktop 1280 and 1440 in the browser (sign in by seeding `mwanyi.session` in
     localStorage as done before); confirm nothing overlaps the dock; then commit and push. Deploy to Cloudflare
-    only when the owner asks: `$env:NEXT_PUBLIC_SITE_URL="https://mwanyi-ai.noahdevsug.workers.dev"; npm run deploy`.
+    only when the owner asks: `$env:NEXT_PUBLIC_SITE_URL="https://app.mwanyi.workers.dev"; npm run deploy`.
 
 ### Overlap check (added 10 Dec 2026)
 `npm run check:overlaps` in `frontend/` (dev server running) opens every signed-in page for a buying agent and

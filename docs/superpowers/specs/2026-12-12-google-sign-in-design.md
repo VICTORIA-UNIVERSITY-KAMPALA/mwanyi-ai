@@ -26,7 +26,7 @@ list, checked 2026-12-12). Google sends sign-in codes only. The owner decided on
 ## Constraints
 
 - The web app runs on Cloudflare Workers at
-  https://mwanyi-ai.noahdevsug.workers.dev under a strict Content Security Policy.
+  https://app.mwanyi.workers.dev under a strict Content Security Policy.
 - The public API runs on Cloud Run from the `main` branch. Staging runs on the
   private server.
 - The Google project is `mwanyi-ai`, with billing enabled.
