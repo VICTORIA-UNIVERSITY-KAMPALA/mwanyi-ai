@@ -31,16 +31,20 @@ secrets below and nothing else.
 | `INTERNAL_CRON_TOKEN` | Secret Manager `mwanyi-internal-cron-token` | Protects `POST /v1/internal/jobs/drain` |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Not stored yet | R2 access token |
 | `WHISP_API_KEY` | Not stored yet | Deforestation screening |
-| `AFRICASTALKING_API_KEY` | Not stored yet | Sign-in codes and receipts by SMS |
+| `AFRICASTALKING_API_KEY` | Not stored yet | Farmer receipts by SMS. Google sends the staff sign-in codes |
 
 Plain values set on the service: `APP_ENV=production`, `OTP_STORE=postgres`,
-`ALLOWED_ORIGINS=https://app.mwanyi.workers.dev` (the web app moved here from `mwanyi-ai.noahdevsug.workers.dev` on 2026-12-12; the service still needs this value set),
-`S3_ENDPOINT` and `S3_BUCKET=mwanyi-ai`, `SMS_PROVIDER=africastalking`,
+`ALLOWED_ORIGINS=https://app.mwanyi.workers.dev` (set on 2026-12-12, when the web app moved
+there), `S3_ENDPOINT` and `S3_BUCKET=mwanyi-ai`, `SMS_PROVIDER=africastalking`,
 `AFRICASTALKING_USERNAME=sandbox` and `SCREENING_PROVIDER=whisp`.
 
+`GOOGLE_AUTH_PROJECT_ID=mwanyi-ai` makes Google send the staff sign-in codes.
+With it set, the API's own two code routes answer 404, and the web app needs its
+four Firebase build settings (see `frontend/README.md`).
+
 In production the API refuses to start a feature that is missing its credential,
-so sign-in, photo upload and screening fail until the three secrets above are
-stored.
+so photo upload, screening and receipt SMS fail until the three secrets above are
+stored. Staff sign-in needs none of them, because Google sends the code.
 
 ## Release a new version
 
