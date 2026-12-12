@@ -129,6 +129,14 @@ def test_error_never_repeats_the_proof(signer):
     assert token[:20] not in str(caught.value)
 
 
+def test_certificate_address_is_googles_metadata_address_for_id_tokens():
+    """The address Google's own admin libraries use. A different path answers 404, which the unit tests
+    with stand-in certificates cannot see."""
+    assert CERTS_URL == (
+        "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+    )
+
+
 def test_public_certs_come_from_google_as_key_id_to_certificate():
     seen = {}
 

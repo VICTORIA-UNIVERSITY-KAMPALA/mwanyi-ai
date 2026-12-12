@@ -16,7 +16,7 @@ import jwt
 
 # Google's public certificates for ID tokens, as a JSON object from key id to PEM certificate.
 CERTS_URL = (
-    "https://www.googleapis.com/service-accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+    "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
 )
 _PHONE = re.compile(r"^\+[1-9]\d{7,14}$")
 _TIMEOUT = httpx.Timeout(5.0)
